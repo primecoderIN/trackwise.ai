@@ -1,43 +1,31 @@
-// The theme's React context: the value it holds, how a saved choice is read back, and useTheme to reach it. Part
-// of shared/theme. Used by ThemeProvider (which fills it), ModeToggle and shadcn's Toaster (which read it).
+// The theme's React context: the preference and resolved colour scheme it holds, and useTheme to read or change them.
+// Part of shared/theme. Used by ThemeProvider (which fills it), ModeToggle, CommandPalette, PreferencesCard, and
+// DesignSystemBridge (app/_shell/providers.tsx).
 
 import { createContext, useContext } from "react"
 
-import { DEFAULT_THEME, THEME_STORAGE_KEY, THEMES, type Theme } from "./theme-constants"
+import type { ResolvedTheme } from "./apply-theme"
+import type { Theme } from "./theme-constants"
 
-export type { Theme }
+export type { ResolvedTheme, Theme }
 
-/** What useTheme gives: the chosen theme, and a way to change (and save) it. */
+/** What useTheme gives: the chosen preference, the active light/dark scheme, and a way to change (and save) it. */
 export interface ThemeContextValue {
-  /** The chosen theme ("system" means: whatever the operating system uses). */
+  /** The chosen preference ("system" means follow the operating system). */
   theme: Theme
-  /** Applies a theme and saves it for the next visit. */
+  /** The active concrete scheme ("light" or "dark"). */
+  resolvedTheme: ResolvedTheme
+  /** Applies a theme smoothly and saves it for the next visit. */
   setTheme: (theme: Theme) => void
 }
 
 /**
- * The theme's context: any component can read the theme without passing it down through every prop. Null outside
- * ThemeProvider, which useTheme turns into a clear error.
+ * The theme's context: any component can read or change the theme without prop drilling. Null outside ThemeProvider,
+ * which useTheme turns into a clear wiring error.
  */
 export const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-// Whether a stored value is one of the themes (localStorage can hold anything, e.g. from an older version).
-function isTheme(value: unknown): value is Theme {
-  return THEMES.some((theme) => theme === value)
-}
-
-/** The theme saved by an earlier visit, or DEFAULT_THEME if there's none, it isn't valid, or storage is blocked. */
-export function readSavedTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY)
-    if (isTheme(saved)) return saved
-  } catch {
-    // Storage can be blocked (e.g. some private modes): fall back to the system setting.
-  }
-  return DEFAULT_THEME
-}
-
-/** The current theme and setTheme. Throws if used outside <ThemeProvider> (a wiring mistake, not a runtime state). */
+/** The current theme, resolved scheme, and setTheme. Throws if used outside <ThemeProvider>. */
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext)
   if (!context) throw new Error("useTheme must be used inside <ThemeProvider>")

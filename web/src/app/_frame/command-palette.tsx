@@ -30,7 +30,7 @@ export function CommandPalette({ open, onOpenChange, onToggleChat }: CommandPale
   const tCommon = useTranslations("common")
   const toast = useAppToast()
   const router = useRouter()
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
   const { language, setLanguage } = useLanguage()
   const updatePreferences = useUpdatePreferences()
   const messageOf = useMessageOf()
@@ -86,9 +86,7 @@ export function CommandPalette({ open, onOpenChange, onToggleChat }: CommandPale
             label: t("palette.toggleTheme"),
             icon: <SunMoon />,
             onSelect: () => {
-              const isDark =
-                theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
-              setTheme(isDark ? "light" : "dark")
+              setTheme(resolvedTheme === "dark" ? "light" : "dark")
             },
           },
           ...otherLanguages.map((code) => ({
@@ -109,7 +107,19 @@ export function CommandPalette({ open, onOpenChange, onToggleChat }: CommandPale
         ],
       },
     ]
-  }, [t, tCommon, toast, router, onToggleChat, theme, setTheme, language, setLanguage, updatePreferences, messageOf])
+  }, [
+    t,
+    tCommon,
+    toast,
+    router,
+    onToggleChat,
+    resolvedTheme,
+    setTheme,
+    language,
+    setLanguage,
+    updatePreferences,
+    messageOf,
+  ])
 
   return (
     <FastCommandPalette
