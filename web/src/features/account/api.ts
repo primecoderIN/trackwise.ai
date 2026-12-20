@@ -1,12 +1,8 @@
-// The account feature's API calls and their types: the signed-in person's sessions (the browsers they're signed in
-// on) and their personal access tokens. The only file in this feature that calls the backend. Used by queries.ts.
-// Every call is about the person behind the session cookie: no call names a person, so there's no id to tamper with,
-// and a session or token id that isn't theirs is a 404 on the server (D190).
+// The account feature's API calls and their types: personal access tokens, onboarding welcome acceptance, and
+// persisted user preferences. Every call acts strictly for the signed-in person on the server (D190).
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/http"
 
-/** One browser the person is signed in on; `current` marks the one asking. */
-export type Session = Schemas["SessionRead"]
 /** One access token, as listed: its name, last characters, dates and whether it has expired; never the token itself. */
 export type AccessToken = Schemas["AccessTokenRead"]
 /** A token just made: its details and the token itself, sent this once only. */
@@ -21,21 +17,6 @@ export type WelcomeAcceptance = Schemas["WelcomeAcceptance"]
 export type UserPreferencesChange = Schemas["UserPreferencesChange"]
 /** The updated account details returned by PATCH /account/preferences. */
 export type CurrentUser = Schemas["CurrentUser"]
-
-/** The person's live sessions, most recently used first. Throws ApiError if it fails. */
-export function listSessions(signal?: AbortSignal): Promise<Session[]> {
-  return unwrap(api.GET("/api/v1/account/sessions", { signal }))
-}
-
-/** Signs one of the person's other browsers out (its cookie stops working at once). Throws ApiError if it fails. */
-export function signOutSession(id: number): Promise<void> {
-  return unwrapEmpty(api.DELETE("/api/v1/account/sessions/{session_id}", { params: { path: { session_id: id } } }))
-}
-
-/** Signs every other browser out, keeping this one. Throws ApiError if it fails. */
-export function signOutOtherSessions(): Promise<void> {
-  return unwrapEmpty(api.POST("/api/v1/account/sessions/sign-out-others"))
-}
 
 /** The person's access tokens, newest first. Throws ApiError if it fails. */
 export function listAccessTokens(signal?: AbortSignal): Promise<AccessToken[]> {

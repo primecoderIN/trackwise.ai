@@ -79,37 +79,27 @@ class UserIdentity(SQLModel, table=True):
 
 
 class UserSession(SQLModel, table=True):
-    """A signed-in browser. Its cookie holds a random key; only the key's hash is stored. Private to accounts."""
+    """Legacy server-side session table retained in schema metadata to avoid destructive drops. Private to accounts."""
 
     __tablename__ = "user_session"  # pyright: ignore[reportAssignmentType]  (SQLModel declares it as declared_attr)
 
     id: int | None = Field(default=None, sa_type=BigInt, primary_key=True)
-    # SHA-256 of the cookie's key: a copy of the database can't be turned back into a working cookie.
     key_hash: str = Field(max_length=KEY_HASH_LENGTH, unique=True)
-    # A random public name for the session: the sign-out link carries it, so another site can't sign anyone out.
     handle: str = Field(max_length=HANDLE_LENGTH, unique=True)
     user_id: int = Field(sa_type=BigInt, foreign_key="app_user.id", index=True)
-    # The provider it was signed in with: after a switch of provider, its sessions are no longer accepted.
     issuer: str = Field(max_length=MAX_ISSUER_LENGTH)
-    # The provider's own session (OIDC `sid`), to end this one when the provider says that one ended.
     provider_session_id: str | None = Field(default=None, max_length=MAX_SUBJECT_LENGTH, index=True)
-    # The ID token, sealed (core/sealing.py): signing out names it to the provider.
     sealed_id_token: str | None = Field(default=None, sa_type=Text)
     created_at: datetime = Field(sa_type=DateTime(timezone=True))
     renewed_at: datetime = Field(sa_type=DateTime(timezone=True))
-    # Ends when unused this long (renewed while used)...
     expires_at: datetime = Field(sa_type=DateTime(timezone=True), index=True)
-    # ...and at this moment at the latest.
     absolute_expires_at: datetime = Field(sa_type=DateTime(timezone=True))
-    # Set when it's signed out or revoked; kept until it would have expired anyway.
     revoked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
-    # The browser's User-Agent at sign-in (cut to MAX_USER_AGENT_LENGTH), so the person can tell their sessions apart
-    # in Settings. User data: shown only to them, never logged.
     user_agent: str | None = Field(default=None, max_length=MAX_USER_AGENT_LENGTH)
 
 
 class LoginAttempt(SQLModel, table=True):
-    """A sign-in under way at the provider: what the callback must check. Used once. Private to accounts."""
+    """Legacy sign-in attempt table retained in schema metadata to avoid destructive drops. Private to accounts."""
 
     __tablename__ = "login_attempt"  # pyright: ignore[reportAssignmentType]  (SQLModel declares it as declared_attr)
 

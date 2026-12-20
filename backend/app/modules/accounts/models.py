@@ -1,8 +1,8 @@
 """The accounts module's read models: frozen copies the queries and commands return, never table rows.
 
-Used by several slices and by the use cases (application/). CurrentUser and SignedInUser are also what
-GET /auth/user answers; SessionRead, AccessTokenRead, CreatedAccessToken and NewAccessToken are the account routes'
-(account_api.py); the rest stay inside the module.
+Used by several slices and by the use cases (application/). CurrentUser is returned by GET /auth/user and
+PATCH /account/preferences; AccessTokenRead, CreatedAccessToken, and NewAccessToken are the account routes'
+(account_api.py); IdentityUserView and TokenOwner stay inside the module.
 """
 
 from datetime import datetime
@@ -23,7 +23,6 @@ from app.modules.accounts.values import (
 
 
 # Who is signed in: what the web app shows (name, email, picture, onboarding state, and account preferences).
-# GetCurrentUser returns it.
 class CurrentUser(BaseModel):
     model_config = ConfigDict(frozen=True, from_attributes=True)
 
@@ -66,62 +65,20 @@ class UserPreferencesChange(BaseModel):
         return self
 
 
-# GET /auth/user's answer: the person, and the link that signs this browser out (it carries the session's handle).
-class SignedInUser(CurrentUser):
-    logout_url: str
-
-
-# One of the sign-in page's buttons (GET /auth/options): what it sends back as ?option=, and what it says.
-class LoginOptionRead(BaseModel):
+# A local user resolved from an external identity (issuer, subject), used by SessionGate during authentication.
+class IdentityUserView(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    key: str
-    label: str
-
-
-# A live session, as GetSession finds it: whose it is, its public handle, when it was renewed, and preferences.
-class SessionView(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    session_id: int
     user_id: int
-    handle: str
-    renewed_at: datetime
+    subject: str
+    is_active: bool
+    name: str | None
+    email: str | None
+    avatar_url: str | None
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
     timezone: str = DEFAULT_TIMEZONE
-    display_name: str | None = None
-
-
-# What the callback checks a sign-in against: TakeLoginAttempt returns it, once.
-class LoginAttemptView(BaseModel):
-    model_config = ConfigDict(frozen=True, from_attributes=True)
-
-    state: str
-    nonce: str
-    code_verifier: str
-    return_to: str
-
-
-# What signing out needs from a session: the sealed ID token, to name it to the provider.
-class SignOutView(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    sealed_id_token: str | None
-
-
-# One of the signed-in person's live sessions, as Settings lists them (GET /account/sessions). `current` is the
-# session the request came from (this browser); ListSessions leaves it False and the route sets it.
-class SessionRead(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    id: int
-    created_at: UtcDateTime
-    # When it was last renewed: the session was used then (renewal is written at most every RENEW_AFTER).
-    last_active_at: UtcDateTime
-    # The browser's own description at sign-in (user data: shown as it is, to its owner only).
-    user_agent: str | None
-    current: bool = False
+    updated_at: datetime
 
 
 # One of the person's access tokens, as Settings lists them (GET /account/tokens): never the token itself.
@@ -130,12 +87,10 @@ class AccessTokenRead(BaseModel):
 
     id: int
     name: str
-    # The token's last few characters, to match it to the one copied.
     hint: str
     created_at: UtcDateTime
     expires_at: UtcDateTime
     last_used_at: UtcDateTime | None
-    # Whether it has stopped working, by the server's clock (the one that decides): ListAccessTokens sets it.
     expired: bool = False
 
 

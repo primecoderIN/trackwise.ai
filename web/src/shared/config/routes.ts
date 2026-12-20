@@ -1,6 +1,5 @@
 // Every page's address, in one place. Part of shared/config, so features can link to a page without importing the app.
-// Used by app/_frame/pages.tsx (the menu), app/robots.ts and app/sitemap.ts, the sign-in page's gate, and links such as
-// the Dashboard's "View all".
+// Used by app/_frame/pages.tsx (the menu), app/robots.ts and app/sitemap.ts, the sign-in gate, and internal links.
 
 import { AUTH } from "@/shared/api/contracts.gen"
 import { DEFAULT_LANGUAGE, type Language } from "@/shared/i18n/languages"
@@ -22,8 +21,8 @@ export const ROUTES = {
   categories: "/categories",
   reports: "/reports",
   settings: "/settings",
-  // The server sends people here when a sign-in fails and after signing out, so the path comes from the contract.
   signIn: AUTH.signInPage,
+  signUp: AUTH.signUpPage,
 } as const
 
 /** Signed-in unprefixed workspace route prefixes (shared by Next.js proxy.ts and robots.ts). */

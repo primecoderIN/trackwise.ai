@@ -1,7 +1,6 @@
 // What a change touched. A mutation says which kind of data it changed (its `meta.changes`), and the app
 // decides, in one place (app/_shell/query-client.ts), which cached data that makes out of date. Features don't
-// need to know which other features show the same data. Part of shared/config. Used by the features' mutations,
-// app/_shell/query-client.ts (STALE_AFTER) and app/_shell/providers.tsx (the assistant's changes).
+// need to know which other features show the same data. Part of shared/config.
 
 /**
  * The kinds of data a change can touch. Adding one here makes app/_shell/query-client.ts fail to compile until it says
@@ -13,8 +12,7 @@ export const DATA_SCOPES = {
   budgets: "budgets",
   // Splits contacts, groups, invites, splits, settlements, and UPI profile (the Splits page).
   splits: "splits",
-  // The signed-in person's own account (the Settings page and welcome state).
-  sessions: "sessions",
+  // The signed-in person's own account (personal access tokens, profile preferences, and welcome state).
   accessTokens: "accessTokens",
   account: "account",
 } as const

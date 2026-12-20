@@ -21,57 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Login Options */
-        get: operations["login_options_api_v1_auth_options_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Login */
-        get: operations["login_api_v1_auth_login_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Callback */
-        get: operations["callback_api_v1_auth_callback_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/user": {
         parameters: {
             query?: never;
@@ -83,40 +32,6 @@ export interface paths {
         get: operations["current_user_api_v1_auth_user_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Logout */
-        get: operations["logout_api_v1_auth_logout_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/backchannel-logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Backchannel Logout */
-        post: operations["backchannel_logout_api_v1_auth_backchannel_logout_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -718,57 +633,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Sessions */
-        get: operations["list_sessions_api_v1_account_sessions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/sessions/{session_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Sign Out Session */
-        delete: operations["sign_out_session_api_v1_account_sessions__session_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/sessions/sign-out-others": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sign Out Other Sessions */
-        post: operations["sign_out_other_sessions_api_v1_account_sessions_sign_out_others_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/account/tokens": {
         parameters: {
             query?: never;
@@ -958,11 +822,6 @@ export interface components {
             metadata?: unknown | null;
         } & {
             [key: string]: unknown;
-        };
-        /** BackchannelLogoutForm */
-        BackchannelLogoutForm: {
-            /** Logout Token */
-            logout_token: string;
         };
         /**
          * BalanceContextKind
@@ -1640,13 +1499,6 @@ export interface components {
             /** Expense Id */
             expense_id: number;
         };
-        /** LoginOptionRead */
-        LoginOptionRead: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-        };
         /** MemberCurrencyBalanceRead */
         MemberCurrencyBalanceRead: {
             /** Member Id */
@@ -2156,28 +2008,6 @@ export interface components {
             /** Notices */
             notices: string[];
         };
-        /** SessionRead */
-        SessionRead: {
-            /** Id */
-            id: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Last Active At
-             * Format: date-time
-             */
-            last_active_at: string;
-            /** User Agent */
-            user_agent: string | null;
-            /**
-             * Current
-             * @default false
-             */
-            current?: boolean;
-        };
         /** SettlementList */
         SettlementList: {
             /** Items */
@@ -2234,37 +2064,6 @@ export interface components {
              * @description Major-unit settlement amount in `currency`.
              */
             readonly amount: string;
-        };
-        /** SignedInUser */
-        SignedInUser: {
-            /** Id */
-            id: number;
-            /** Name */
-            name: string | null;
-            /** Email */
-            email: string | null;
-            /** Avatar Url */
-            avatar_url: string | null;
-            /** @default en */
-            preferred_language?: components["schemas"]["Language"];
-            /**
-             * Default Currency
-             * @default USD
-             */
-            default_currency?: string;
-            /**
-             * Timezone
-             * @default UTC
-             */
-            timezone?: string;
-            /** Welcomed At */
-            welcomed_at?: string | null;
-            /** Terms Version */
-            terms_version?: string | null;
-            /** Terms Accepted At */
-            terms_accepted_at?: string | null;
-            /** Logout Url */
-            logout_url: string;
         };
         /** SimplifiedTransferRead */
         SimplifiedTransferRead: {
@@ -2694,7 +2493,7 @@ export interface components {
         WelcomeAcceptance: {
             /**
              * Terms Version
-             * @default 2026-11
+             * @default 2026-11-27
              */
             terms_version?: string;
             /** @default en */
@@ -2743,87 +2542,6 @@ export interface operations {
             };
         };
     };
-    login_options_api_v1_auth_options_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginOptionRead"][];
-                };
-            };
-        };
-    };
-    login_api_v1_auth_login_get: {
-        parameters: {
-            query?: {
-                option?: string | null;
-                return_to?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    callback_api_v1_auth_callback_get: {
-        parameters: {
-            query?: {
-                code?: string | null;
-                state?: string | null;
-                error?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     current_user_api_v1_auth_user_get: {
         parameters: {
             query?: never;
@@ -2839,69 +2557,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SignedInUser"];
-                };
-            };
-        };
-    };
-    logout_api_v1_auth_logout_get: {
-        parameters: {
-            query?: {
-                sid?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    backchannel_logout_api_v1_auth_backchannel_logout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/x-www-form-urlencoded": components["schemas"]["BackchannelLogoutForm"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["CurrentUser"];
                 };
             };
         };
@@ -4513,73 +4169,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-        };
-    };
-    list_sessions_api_v1_account_sessions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionRead"][];
-                };
-            };
-        };
-    };
-    sign_out_session_api_v1_account_sessions__session_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sign_out_other_sessions_api_v1_account_sessions_sign_out_others_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

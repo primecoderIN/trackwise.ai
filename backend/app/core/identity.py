@@ -1,10 +1,9 @@
-"""Signing people in through an outside identity provider, independent of which one: the IdentityProvider port.
+"""Signing people in through an outside identity provider: the IdentityProvider port (core layer).
 
-The provider (which one is configuration: docs/identity_provider.md) shows its own login page, perhaps with
-Google or GitHub behind it, and proves who signed in.
-SpendWise depends only on this port, never on a provider (D185): the composition root picks the adapter, today
-infrastructure/identity's standard OpenID Connect one, configured from settings, so another provider is a change of
-settings or, at most, one more adapter. The accounts module's sign-in use cases call it; a check passes a fake.
+The web app signs people in through the configured identity provider and sends the resulting session JWT to the
+backend. The backend verifies that JWT against the provider's signing keys and fetches the user's profile when
+provisioning or refreshing their local account record. Only the composition root selects the adapter
+(`infrastructure/identity/`), so modules depend only on this port; checks can pass a fake.
 
 Core layer: plain types and a Protocol, no framework and no I/O.
 """
@@ -19,49 +18,37 @@ from app.core.money import DEFAULT_USER_CURRENCY
 
 
 @dataclass(frozen=True)
-class LoginOption:
-    """A way to sign in that the sign-in page offers as its own button, e.g. "google" / "Google"."""
+class ProviderProfile:
+    """The user's profile details from the identity provider: display metadata, never used to match people."""
 
-    key: str
-    label: str
+    name: str | None = None
+    email: str | None = None
+    email_verified: bool = False
+    picture: str | None = None
 
 
 @dataclass(frozen=True)
-class VerifiedLogin:
-    """Who signed in, as the provider proved it: every check on its answer has passed.
+class VerifiedSession:
+    """Who a verified session token stands for: every cryptographic and claim check has passed.
 
-    `issuer` and `subject` identify the person at that provider for good; the rest is their profile as it is now.
-    `session_id` is the provider's own session (OIDC `sid`), to match a back-channel logout. `id_token` is the signed
-    token itself, kept (sealed) with the session so signing out can name it to the provider.
+    `issuer` and `subject` identify the person at that provider for good; `session_id` names their provider session.
+    Optional profile claims are populated when the token carries them; otherwise the accounts module fetches them
+    through `IdentityProvider.fetch_user_profile`.
     """
 
     issuer: str
     subject: str
-    id_token: str
-    session_id: str | None = None
-    email: str | None = None
-    email_verified: bool = False
-    name: str | None = None
-    picture: str | None = None
+    session_id: str
     roles: frozenset[str] = field(default_factory=frozenset)
-
-
-@dataclass(frozen=True)
-class LogoutNotice:
-    """The provider says a session ended there (back-channel logout): end ours for that `session_id` or `subject`."""
-
-    issuer: str
-    subject: str | None
-    session_id: str | None
+    profile: ProviderProfile | None = None
 
 
 @dataclass(frozen=True)
 class Principal:
-    """The person a request comes from: their user id, session, display name, and account preferences."""
+    """The person a request comes from: their user id, provider session id, display name, and account preferences."""
 
     user_id: int
-    session_id: int
-    session_handle: str
+    session_id: str
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
     timezone: str = DEFAULT_TIMEZONE
@@ -83,7 +70,7 @@ class IdentityError(ExternalServiceError):
 
 
 class InvalidTokenError(AppError):
-    """A token from the provider failed a check (signature, issuer, audience, time, nonce...): it isn't trusted."""
+    """A token from the provider failed a check (signature, issuer, time, authorized party...): it isn't trusted."""
 
     status = 400
     slug = "invalid-token"
@@ -91,35 +78,23 @@ class InvalidTokenError(AppError):
 
 
 class IdentityProvider(Protocol):
-    """An outside service that signs people in (OpenID Connect's authorization code flow, with PKCE)."""
+    """An outside service that signs people in and issues verifiable session JWTs."""
 
-    # The provider's issuer identifier (a URL), or None when sign-in isn't configured. Sessions remember it, so a
-    # session from another provider (after a switch) is never accepted.
+    # The provider's issuer URL, or None when sign-in isn't configured (fail closed).
     issuer: str | None
+    # Optional same-origin cookie name that carries the provider's session JWT when no Bearer header is sent.
+    session_cookie_name: str | None
 
-    def login_options(self) -> list[LoginOption]:
-        """The sign-in page's own buttons, in order; empty when it offers only the provider's page."""
-        ...
+    def verify_session_token(self, token: str) -> VerifiedSession:
+        """Verify a session JWT locally against the provider's signing keys and claims.
 
-    def authorization_url(
-        self, redirect_uri: str, state: str, nonce: str, code_verifier: str, option: str | None
-    ) -> str:
-        """Where to send the browser to sign in. `option` (a LoginOption key) skips straight to that way of signing
-        in. Raises IdentityError if the provider can't be used."""
-        ...
-
-    def complete_login(self, code: str, redirect_uri: str, code_verifier: str, nonce: str) -> VerifiedLogin:
-        """Exchange the code the provider returned for who signed in, checking every token on the way.
-
-        Raises InvalidTokenError if an answer fails a check, IdentityError if the provider can't be used.
+        Raises InvalidTokenError if the token fails any check, IdentityError if the provider can't be used.
         """
         ...
 
-    def end_session_url(self, id_token: str | None, post_logout_redirect_uri: str) -> str | None:
-        """Where to send the browser to sign out at the provider too; None if it offers no such page."""
-        ...
+    def fetch_user_profile(self, subject: str) -> ProviderProfile | None:
+        """Read the user's current profile (name, verified email, avatar) from the provider's API for `subject`.
 
-    def read_logout_token(self, logout_token: str) -> LogoutNotice:
-        """Check a back-channel logout token and say which session ended. Raises InvalidTokenError if it fails a
-        check, IdentityError if the provider can't be used."""
+        Returns None if the provider can't return a profile right now (caller keeps any stored profile).
+        """
         ...

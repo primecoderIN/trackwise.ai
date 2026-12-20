@@ -40,7 +40,7 @@ from app.modules.accounts import (  # noqa: E402
     MAX_ACCESS_TOKENS,
     MAX_TOKEN_NAME_LENGTH,
     SIGN_IN_PAGE,
-    SignInFailure,
+    SIGN_UP_PAGE,
     SignInParam,
     TokenLifetime,
 )
@@ -100,15 +100,14 @@ def _camel(name: str) -> str:
 
 
 def _auth_contract() -> dict[str, object]:
-    """Signing in (Phase 22): the header every API call carries, the sign-in and dashboard pages' paths (the server
-    sends people there), the query parameters the sign-in routes and that page read, and the reasons a sign-in fails."""
+    """Signing in (D228): the CSRF header, the sign-in/sign-up/dashboard paths, and shared query parameter names."""
     return {
         "csrfHeader": CSRF_HEADER,
         "csrfValue": CSRF_VALUE,
         "signInPage": SIGN_IN_PAGE,
+        "signUpPage": SIGN_UP_PAGE,
         "dashboardPage": DASHBOARD_PAGE,
         "params": {_camel(param.name): param.value for param in SignInParam},
-        "failures": {_camel(failure.name): failure.value for failure in SignInFailure},
     }
 
 

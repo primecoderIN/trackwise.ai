@@ -40,7 +40,6 @@ export const STALE_AFTER: Readonly<Record<DataScope, readonly QueryKey[]>> = {
   [DATA_SCOPES.expenses]: [expenseKeys.all, dashboardKeys.all, budgetKeys.all, categoryKeys.all, reportKeys.all],
   [DATA_SCOPES.budgets]: [budgetKeys.all],
   [DATA_SCOPES.splits]: [splitKeys.all],
-  [DATA_SCOPES.sessions]: [accountKeys.sessions],
   [DATA_SCOPES.accessTokens]: [accountKeys.tokens],
   [DATA_SCOPES.account]: [authKeys.user],
 }

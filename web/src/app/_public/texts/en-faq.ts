@@ -8,7 +8,7 @@ import type { FaqPageTexts } from "./types"
 /** English texts for `/faq`. */
 export const EN_FAQ_TEXTS: FaqPageTexts = {
   title: "Frequently Asked Questions",
-  metaDescription: `Clear answers about ${APP_NAME}: passwordless sign-in, AI expense logging, Personal & Shared bill splitting with UPI QR codes, receipt scanning, global currencies, monthly budgets, reports, and data privacy.`,
+  metaDescription: `Clear answers about ${APP_NAME}: email and Google sign-in, AI expense logging, Personal & Shared bill splitting with UPI QR codes, receipt scanning, global currencies, monthly budgets, reports, and data privacy.`,
   keywords: [
     "expense tracker FAQ",
     "bill splitting FAQ",
@@ -30,7 +30,7 @@ export const EN_FAQ_TEXTS: FaqPageTexts = {
       items: [
         {
           question: `How do I sign in to ${APP_NAME}?`,
-          answer: `${APP_NAME} uses passwordless sign-in through trusted identity providers rather than asking you to create another password. Click Sign in, verify with your provider, and our server sets a secure private session for your browser.`,
+          answer: `${APP_NAME} supports signing in with email and password or your Google account through our managed authentication provider. Click Sign in, authenticate securely, and your private workspace opens immediately.`,
         },
         {
           question: "What happens during the first-time welcome setup?",

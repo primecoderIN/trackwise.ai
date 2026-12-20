@@ -16,7 +16,7 @@ are generated from it).
 | **Language** | send `Accept-Language` (`hi`, `hi-IN,hi;q=0.9,en;q=0.5`): error `detail`s, and `/chat`'s and `/agent`'s texts (cards, chip labels, fixed replies, the model's reply), come in the best language the server speaks (English, Hindi), else English. Data (category names, merchants, notes) is never translated; problem `title`s stay English. |
 | **Caching** | every API answer is `Cache-Control: no-store`: it's one person's data (D193) |
 | **Unknown fields** | rejected (422), in bodies and query strings, so a typo like `merchnat` is an error, not a silent no-op. |
-| **Auth** | every route below except `/health` and [Signing in](#signing-in) needs **a session cookie and `X-CSRF: 1`** (D186): without the header, 403; without a live session, 401. `/mcp/` takes a personal access token instead (`Authorization: Bearer <token>`, D191). **Everything is the signed-in
+| **Auth** | every route below except `/health` needs **`X-CSRF: 1` and a valid session JWT** (`Authorization: Bearer <jwt>` or the provider's same-origin session cookie, D228): without `X-CSRF: 1`, 403; without a valid session, 401. `/mcp/` takes a personal access token instead (`Authorization: Bearer <token>`, D191). **Everything is the signed-in
 person's own** (D190): lists, totals and searches cover only their data, and an id that isn't theirs is a 404, exactly
 like one that doesn't exist. No request names an owner: an `owner_id` in a body or query string is a 422. The API sends no CORS headers: in a browser, only pages on the API's own origin can read its answers (D184). |
 
@@ -74,102 +74,41 @@ value sent):
 `{"status": "ok"}` (200) when the server is up and its database answers, or `{"status": "unavailable"}` (503) if the
 database cannot be reached (`Cache-Control: no-store`). Cheap: meant for monitors. Needs no session.
 
-## Signing in
+## Auth
 
-The accounts module's routes (Phase 22, D185–D187). `login`, `callback` and `logout` are **browser navigations**
-answered with redirects (302, `Cache-Control: no-store`), not API calls; `options` and `user` are API calls and need
-`X-CSRF: 1`. None of them needs a session to be reached.
-
-### `GET /api/v1/auth/options`
-
-The sign-in page's buttons, from `OIDC_LOGIN_OPTIONS`: `[{"key": "google", "label": "Google"}]`, or `[]` when the page
-should offer the provider's own page (or sign-in isn't configured).
-
-### `GET /api/v1/auth/login?option=google&return_to=/expenses`
-
-Starts signing in: 302 to the provider's login page, with a short-lived login cookie (`__Host-spendwise-login`,
-HttpOnly, Secure, SameSite=Lax, 10 minutes) that ties the sign-in to this browser. `option` (a button's key) skips to
-that way of signing in; an unknown one is ignored. `return_to` is the page to come back to: only a path in the web
-app is kept, anything else becomes `/`. A session this browser already has is ended first. If sign-in isn't
-configured or the provider can't be reached: 302 to `/sign-in?error=unavailable`.
-
-### `GET /api/v1/auth/callback?code=...&state=...`
-
-The redirect URI registered at the provider; only the provider sends people here. On success: 302 to `return_to`,
-with the session cookie (`__Host-spendwise-session`, HttpOnly, Secure, SameSite=Strict, 14 days). On failure: 302 to
-`/sign-in?error=<code>`:
-
-| `error` | Meaning |
-|---|---|
-| `cancelled` | the person cancelled at the provider, or it refused them |
-| `expired` | the sign-in took over 10 minutes, was already used, or started in another browser |
-| `rejected` | something in the provider's answer failed a check (state, signature, nonce, ...) |
-| `not-allowed` | signed in, but may not use trackwise.ai (no required role, or the account is switched off) |
-| `unavailable` | the provider couldn't be used (not configured, unreachable, an error) |
-
-Either way the login cookie is cleared.
+The accounts module's auth route (D228). Sign-in, sign-up, password reset, Google OAuth, and sign-out are handled in
+the web app through the configured identity provider (Clerk today, behind `features/auth/providers/`); the backend
+verifies the resulting session JWT on every `/api/v1/*` request.
 
 ### `GET /api/v1/auth/user`
 
-Who is signed in, their account preferences (`preferred_language`, `default_currency`, `timezone`), onboarding state,
-and the link that signs this browser out (401 when nobody is):
+Who is signed in, their profile (provisioned automatically on first visit and refreshed from the provider every
+5 minutes), account preferences (`preferred_language`, `default_currency`, `timezone`), and onboarding state
+(401 when nobody is signed in):
 
 ```json
 {"id": 1, "name": "Asha Rao", "email": "asha@example.com", "avatar_url": "https://...",
  "preferred_language": "en", "default_currency": "USD", "timezone": "UTC",
- "welcomed_at": "2026-11-23T09:12:00Z", "terms_version": "2026-11",
- "terms_accepted_at": "2026-11-23T09:12:00Z",
- "logout_url": "/api/v1/auth/logout?sid=4f1c...e2"}
+ "welcomed_at": "2026-11-23T09:12:00Z", "terms_version": "2026-11-27",
+ "terms_accepted_at": "2026-11-23T09:12:00Z"}
 ```
-
-### `GET /api/v1/auth/logout?sid=<handle>`
-
-Signs this browser out: the session ends, the cookie is cleared, and 302 to the provider's sign-out page (with the ID
-token as a hint, so it ends its own session too), or to `/sign-in` if it has none. `sid` must be this session's handle
-(from `logout_url`): otherwise 403, so a link on another site can't sign anyone out. Without a session: 302 to
-`/sign-in`.
-
-### `POST /api/v1/auth/backchannel-logout`
-
-The provider, server to server (OpenID Connect Back-Channel Logout 1.0): `application/x-www-form-urlencoded` with a
-signed `logout_token`. Ends the sessions it names (the provider's session, else all of that user's). 200 with an empty
-body; 400 `invalid-token` if the token fails a check.
 
 ### Calling the API from a script
 
-A script needs what the browser has: the session cookie and the header. Sign in in the browser, copy the
-`__Host-spendwise-session` cookie's value from the developer tools, then:
+Send `X-CSRF: 1` together with a live session JWT (`Authorization: Bearer <jwt>` or the `__session` cookie from a
+signed-in browser session):
 
 ```powershell
-curl.exe -H "X-CSRF: 1" -b "__Host-spendwise-session=<value>" http://localhost:5173/api/v1/categories
+curl.exe -H "X-CSRF: 1" -H "Authorization: Bearer <session-jwt>" http://localhost:5173/api/v1/categories
 ```
 
-(`-b "name=value"` sends the cookie as it is. Treat the value like a password: it's the session.) The examples below
-leave the cookie and header out for brevity. MCP clients use `/mcp/` and a personal access token instead.
+The examples below omit those headers for brevity. MCP clients use `/mcp/` with a personal access token (`spw_...`) instead.
 
 ## Account
 
-The signed-in person's own sessions and personal access tokens, for the web app's Settings page (D191). A session
-or token id that isn't theirs is a 404.
-
-### `GET /api/v1/account/sessions`
-
-Their live sessions (the browsers they're signed in on), most recently used first. `current` marks the one asking;
-`user_agent` is the browser's own description at sign-in.
-
-```json
-[{"id": 7, "created_at": "2026-11-15T09:12:00Z", "last_active_at": "2026-11-15T10:01:00Z",
-  "user_agent": "Mozilla/5.0 (Windows NT 10.0; ...) Edg/157.0", "current": true}]
-```
-
-### `DELETE /api/v1/account/sessions/{session_id}`
-
-Signs that browser out: its cookie stops working at once. **204**. (This browser is better signed out with the
-sign-out link, which also signs out at the provider.)
-
-### `POST /api/v1/account/sessions/sign-out-others`
-
-Signs out every other browser, keeping this one. **204**.
+The signed-in person's personal access tokens, onboarding completion, and preferences, for the web app's Settings page
+(D191). A token id that isn't theirs is a 404. Password, Google connection, and active devices are managed via the
+auth provider's Security dialog.
 
 ### `GET /api/v1/account/tokens`
 

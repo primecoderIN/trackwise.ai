@@ -1,45 +1,37 @@
 // The sidebar footer's account menu: who is signed in, a shortcut to Settings, and Sign out. Part of the auth feature
-// (components/); the sidebar (app/_frame/app-sidebar.tsx) draws it. Signing out is a navigation to the server's logout
-// link, which ends the session there and at the provider (D186), so the page unloads cleanly.
+// (components/); provider-agnostic. Signing out notifies other tabs, clears cached server data, and delegates session
+// termination to the active auth provider adapter (D192).
 
 import { Button, Menu, MenuItem, MenuLinkItem, MenuSeparator } from "@primecoderin/fast-ui-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { ChevronsUpDown, LogOut, Settings } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 
-import { ROUTES } from "@/shared/config/routes"
-import { reportUnexpected } from "@/shared/lib/errors"
+import { localizedPath, ROUTES } from "@/shared/config/routes"
+import { useLanguage } from "@/shared/i18n"
 import { cn } from "@/shared/lib/utils"
 
+import { useAuthRuntime } from "../provider-contract"
 import { useSignedInUser } from "../queries"
-import { ownSitePath } from "../sign-in-urls"
 import { broadcastSessionChange } from "../use-session-sync"
 import { UserAvatar } from "./user-avatar"
 
-// For the browser console only (developers): the server sent a sign-out link that leaves this site.
-const FOREIGN_SIGN_OUT_LINK = "The sign-out link isn't on this site, so it wasn't followed."
-
-// Leaves for the server's sign-out link, which ends the session here and at the provider. The link is the server's
-// answer, so it's followed only if it stays on this site; anything else is a bug worth reporting, never a navigation.
-function signOut(logoutUrl: string): void {
-  const path = ownSitePath(logoutUrl, window.location.origin)
-  if (path) {
-    broadcastSessionChange()
-    window.location.assign(path)
-  } else {
-    reportUnexpected(new Error(FOREIGN_SIGN_OUT_LINK))
-  }
-}
-
-/**
- * The person's picture and name; opened, their email, Settings link, and Sign out. Nothing while signed out.
- * `compact` shows only the picture, for the sidebar's narrow icon rail.
- */
+/** The person's picture and name; opened, their email, Settings link, and Sign out. Nothing while signed out. */
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("auth")
+  const { language } = useLanguage()
+  const queryClient = useQueryClient()
+  const auth = useAuthRuntime()
   const user = useSignedInUser().data
   if (!user) return null
   const name = user.name ?? user.email ?? t("userMenu.you")
+
+  function handleSignOut(): void {
+    broadcastSessionChange()
+    queryClient.clear()
+    void auth.signOut(localizedPath(ROUTES.signIn, language))
+  }
 
   return (
     <Menu
@@ -70,7 +62,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       <MenuLinkItem icon={<Settings />} render={<Link href={ROUTES.settings} />}>
         {t("userMenu.settings")}
       </MenuLinkItem>
-      <MenuItem icon={<LogOut />} tone="danger" onClick={() => signOut(user.logout_url)}>
+      <MenuItem icon={<LogOut />} tone="danger" onClick={handleSignOut}>
         {t("userMenu.signOut")}
       </MenuItem>
     </Menu>

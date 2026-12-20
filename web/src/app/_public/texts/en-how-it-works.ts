@@ -8,7 +8,7 @@ import type { HowItWorksPageTexts } from "./types"
 /** English texts for `/how-it-works`. */
 export const EN_HOW_IT_WORKS_TEXTS: HowItWorksPageTexts = {
   title: "How It Works — Simple Daily Expense Tracking, Splits & Monthly Reports",
-  metaDescription: `See how ${APP_NAME} works in four simple steps: passwordless sign-in, natural chat, receipt scanning or bill splitting, human review before saving or deleting, and monthly budget reports.`,
+  metaDescription: `See how ${APP_NAME} works in four simple steps: email or Google sign-in, natural chat, receipt scanning or bill splitting, human review before saving or deleting, and monthly budget reports.`,
   keywords: [
     "how expense tracker works",
     "how bill splitting works",
@@ -31,7 +31,7 @@ export const EN_HOW_IT_WORKS_TEXTS: HowItWorksPageTexts = {
       step: "01",
       title: "Sign in safely & set your preferences",
       description:
-        "Use your existing Google or supported sign-in account—no extra passwords to remember. Choose English or Hindi, your default currency, and your timezone, and optionally set a monthly spending goal during first-time setup.",
+        "Sign in with email and password or your Google account in seconds. Choose English or Hindi, your default currency, and your timezone, and optionally set a monthly spending goal during first-time setup.",
       detail: "Ready in under a minute across desktop and mobile browsers.",
     },
     {

@@ -1,116 +1,67 @@
 # Identity provider
 
-How trackwise.ai signs people in, what it needs from an identity provider, how to set up today's provider (ZITADEL),
-and how to switch to another. See D185–D187 in [decisions.md](decisions.md) and [security.md](security.md).
+How trackwise.ai signs people in, how to configure today's provider (**Clerk**, supporting **Email + Password** and
+**Google** sign-in only), and how to switch providers without touching domain modules or UI features. See **D187** and
+**D228** in [decisions.md](decisions.md), and [security.md](security.md).
 
-## How trackwise.ai uses a provider
+## Architecture: zero tight coupling
 
-trackwise.ai is a **confidential web client** of any provider that implements **OpenID Connect** (D185). It uses only
-the published standards: Discovery, the authorization code flow with PKCE (S256), the ID token's checks, UserInfo,
-RP-Initiated Logout and Back-Channel Logout. The provider's name appears nowhere in the code; it's configuration.
+Both halves isolate the identity vendor behind narrow adapters enforced by `backend/scripts/check_rules.py` (rule 8):
 
-| The provider does | trackwise.ai does |
-|---|---|
-| shows the login page, and the Google / GitHub (later Apple) buttons on it | starts the sign-in, checks the answer, keeps the session (one HttpOnly cookie, D186) |
-| keeps the person's account, their linked social logins, MFA | keeps its own user (its own id), found by the provider's issuer and subject (D187) |
-| decides who may sign in at all (grants) | can also require a role (`OIDC_REQUIRED_ROLE`), and can switch a user off (`app_user.is_active`) |
-| branding of its pages | the web app's own sign-in page (`/sign-in`), which sends people to the provider |
-
-What the provider must offer:
-
-- a discovery document at `<issuer>/.well-known/openid-configuration`;
-- the authorization code flow with PKCE, for a client with a secret (`client_secret_basic` or `client_secret_post`);
-- ID tokens signed with an asymmetric key (RS, PS, ES or EdDSA), carrying the nonce it was sent;
-- a UserInfo endpoint, when the ID token doesn't carry the email and name;
-- optionally an `end_session_endpoint` (sign-out there too) and back-channel logout.
-
-## Registered at the provider
-
-Exactly these addresses, all on `PUBLIC_URL` (the origin people open the web app at, D184):
-
-| | Development | Production |
+| Responsibility | Managed provider (Clerk today) | trackwise.ai |
 |---|---|---|
-| Redirect URI | `http://localhost:5173/api/v1/auth/callback` | `https://<your host>/api/v1/auth/callback` |
-| Post-logout redirect URI | `http://localhost:5173/sign-in` | `https://<your host>/sign-in` |
-| Back-channel logout URI (optional) | not reachable by a cloud provider | `https://<your host>/api/v1/auth/backchannel-logout` |
+| Sign-in, sign-up, passwords, email verification, password reset, Google OAuth, device sessions | Handled end-to-end by Clerk (`<SignIn />`, `<SignUp />`, `<UserProfile />`) inside `web/src/features/auth/providers/clerk/` | Provider-agnostic `AuthRuntime` contract (`provider-contract.ts`) consumed by `AuthGate`, `UserMenu`, `SignInPage`, `SignUpPage`, and `SecurityCard` |
+| Session verification on every API call | Issues signed RS256 session JWTs verified locally against cached JWKS | `core/identity.IdentityProvider` port, selected via `AUTH_PROVIDER` in `bootstrap.py` (`infrastructure/identity/clerk.py`) |
+| Local account, preferences, onboarding, MCP tokens, and data isolation | Never touches app tables | Maps `(issuer, subject)` → `app_user.id` (`D187`), scopes every domain query by `owner_id` (`D190`), and manages `spw_` MCP Personal Access Tokens (`D191`) |
 
-## Settings
+## Quick setup with Clerk (Email + Password & Google only)
 
-The full table is in [configuration.md](configuration.md#sign-in). In short, in `.env`:
+1. **Create a Clerk application** at [clerk.com](https://clerk.com).
+2. **Enable Email + Password and Google sign-in only** in the Clerk Dashboard:
+   - Go to **Configure → User & authentication → Email, phone, username** (or **Sign-up & sign-in**):
+     - Turn **Email address** **ON** (require email verification as preferred).
+     - Turn **Password** **ON**.
+     - Turn **Username**, **Phone number**, **Email verification code / magic link**, and **Passkeys** **OFF** if you want strictly Email + Password and Google.
+   - Go to **Configure → SSO connections** (Social connections):
+     - Turn **Google** **ON** (Clerk's shared dev credentials work immediately in development; configure your own Google OAuth Client ID/Secret before production).
+     - Leave all other social providers **OFF**.
+3. **Copy your API keys** from **Configure → API keys** (`pk_test_...` / `sk_test_...` for development; `pk_live_...` / `sk_live_...` for production):
+   - In root `.env` (backend):
+     ```ini
+     AUTH_PROVIDER=clerk
+     CLERK_PUBLISHABLE_KEY=pk_test_...
+     CLERK_SECRET_KEY=sk_test_...
+     PUBLIC_URL=http://localhost:5173
+     ```
+   - In `web/.env` (frontend):
+     ```ini
+     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+     CLERK_SECRET_KEY=sk_test_...
+     ```
+4. **Restart both servers** (`.\run.ps1` and `npm --prefix web run dev`) and open `http://localhost:5173/sign-in` (or `/sign-up`).
 
-```ini
-OIDC_ISSUER=https://<your instance>
-OIDC_CLIENT_ID=<the client id>
-OIDC_CLIENT_SECRET=<the client secret>
-SESSION_ENCRYPTION_KEYS=["<a Fernet key>"]
-# Optional: one button per login option, the provider's role claim, a required role
-OIDC_LOGIN_OPTIONS=[{"key":"google","label":"Google","extra_scopes":["..."]}]
-OIDC_ROLE_CLAIM=...
-OIDC_REQUIRED_ROLE=...
-```
+The backend derives Clerk's JWT issuer (`https://<frontend-api>`) and JWKS endpoint (`/.well-known/jwks.json`)
+automatically from `CLERK_PUBLISHABLE_KEY`. Until both keys are set, sign-in fails closed: every protected API route
+returns `401` and `/sign-in` displays an honest configuration notice.
 
-Make a key with `.\.venv\Scripts\python.exe -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
-Until the issuer, client id, secret and a key are all set, nobody can sign in and every API route answers 401
-(fail closed); the server log says which settings are missing when someone tries.
+## Optional settings
 
-## ZITADEL (today's provider)
+Full table in [configuration.md](configuration.md#sign-in):
 
-These steps follow ZITADEL's standard PKCE OIDC application setup. Part 4
-walks through them in the console and corrects anything that differs.
+- `CLERK_ISSUER`, `CLERK_JWKS_URL`: override the issuer or JWKS URL if you use a custom Clerk domain or proxy.
+- `AUTH_AUTHORIZED_PARTIES`: JSON list of extra allowed origins for the session JWT `azp` claim alongside `PUBLIC_URL`.
+- `AUTH_ROLE_CLAIM`, `AUTH_REQUIRED_ROLE`: restrict workspace access to users whose session JWT contains a required role (for example, via a Clerk custom session token claim).
 
-1. **Instance.** Create a ZITADEL Cloud instance. Its address is the issuer: `OIDC_ISSUER=https://<instance>.zitadel.cloud`.
-2. **Project and who may sign in.** Create a project, e.g. "trackwise.ai", and a role in it, e.g. `trackwise-user`.
-   Assign the role to each person who may use trackwise.ai. Turn on the project's **"Check Role Assignment on
-   Authentication"** (older consoles: "Check authorization on Authentication"): then only people with a role in the
-   project can sign in at all. Turn on **"Assert Roles on Authentication"** too if trackwise.ai should check the role
-   itself (`OIDC_REQUIRED_ROLE`): it sends the roles through UserInfo (and in tokens, by the application's settings).
-3. **Application.** In the project, add a **Web** application with the authentication method that uses a client
-   secret ("Code"). Add the redirect and post-logout URIs above. Turn on **development mode** for the
-   `http://localhost` addresses (it allows plain http); never in production. Copy the client id and secret into `.env`.
-4. **Social logins.** Add Google and GitHub as identity providers (each needs an OAuth app at Google or GitHub, with
-   the callback address ZITADEL shows), and allow external login in the login settings. Whether a first login creates
-   a ZITADEL user, and whether ZITADEL links accounts, is set there; trackwise.ai never merges people by email itself.
-5. **Buttons (optional).** For a "Continue with Google" button that skips ZITADEL's page, give each option the
-   provider-hint scope with that identity provider's id. If the identity provider belongs to one organization, add the
-   organization's scope too:
-   ```ini
-   OIDC_LOGIN_OPTIONS=[{"key":"google","label":"Google","extra_scopes":["urn:zitadel:iam:org:idp:id:<google idp id>"]},{"key":"github","label":"GitHub","extra_scopes":["urn:zitadel:iam:org:idp:id:<github idp id>"]}]
-   ```
-6. **Roles (optional).** `OIDC_ROLE_CLAIM=urn:zitadel:iam:org:project:roles` (an object keyed by role name) and
-   `OIDC_REQUIRED_ROLE=trackwise-user`. trackwise.ai reads the claim from the ID token, or from UserInfo when the ID token
-   doesn't carry it.
-7. **Branding.** Logo and colours of the login page are set in ZITADEL's branding settings.
-8. **Back-channel logout (production).** Set the application's back-channel logout URI. ZITADEL then tells trackwise.ai
-   when a session ends there, and trackwise.ai ends the matching sessions.
+## Switching to another identity provider
 
-By ZITADEL's claims reference, the email and name are in the ID token only for `response_type=id_token`; for
-trackwise.ai's code flow they come from UserInfo, which trackwise.ai asks whenever the ID token lacks them (or lacks the
-role claim).
+Because no domain module or UI feature imports Clerk directly:
 
-## Another provider
-
-Only the settings change. Two things differ between providers and are written as data:
-
-| | How to skip to one login option | Where roles are |
-|---|---|---|
-| ZITADEL | an extra scope: `urn:zitadel:iam:org:idp:id:<id>` | `urn:zitadel:iam:org:project:roles` |
-| Keycloak | an extra parameter: `"extra_params": {"kc_idp_hint": "google"}` | wherever its role mapper puts them, e.g. `realm_access.roles` |
-
-`OIDC_ROLE_CLAIM` takes a claim's exact name, or a dotted path. A provider that doesn't implement OpenID Connect at
-all would need one new adapter for the `IdentityProvider` port (`core/identity.py`) and one line in `bootstrap.py`.
-
-## Switching providers
-
-1. Set up the new provider, with the people who use trackwise.ai (imported, or signing up there).
-2. Register trackwise.ai there with the same addresses (above).
-3. Change `OIDC_*` in `.env` and restart. Every session from the old provider stops working (a session remembers its
-   issuer), so everyone signs in again.
-4. A person's first sign-in at the new provider has a new issuer and subject. Unless it's linked to their existing
-   trackwise.ai user, it becomes a new user. Two ways to link, to be built when a switch is planned (the tables already
-   allow it: a user can have several identities):
-   - **a mapping import:** a list of old subject → new subject, added as identities of the existing users;
-   - **a time-limited email-match mode:** during the switch only, a first sign-in from the new issuer joins the user
-     whose old identity has the same *verified* email. Outside that window trackwise.ai never matches people by email.
-
-Since Phase 23 a person's data points at their user id (`owner_id`), so a new user id starts with no data. After Phase
-23, link identities before switching.
+1. **Backend:** Implement `core/identity.IdentityProvider` (`issuer`, `session_cookie_name`, `verify_session_token`,
+   `fetch_user_profile`) in `backend/app/infrastructure/identity/<vendor>.py`, register it in
+   `bootstrap._IDENTITY_PROVIDERS` and `config.AUTH_PROVIDERS`, and update `check_rules.py` allowed adapter files.
+2. **Frontend:** Implement `AuthProvider`, `SignInWidget`, and `SignUpWidget` against `AuthRuntime` in
+   `web/src/features/auth/providers/<vendor>/`, switch the re-exports in `features/auth/providers/index.ts`, and update
+   `web/src/auth-proxy.ts` and `web/security-headers.ts`.
+3. **Existing accounts:** Users are matched strictly by `(issuer, subject)` (`D187`). Switching to a new issuer starts
+   with clean identities unless you explicitly link old `app_user.id` rows to the new `(issuer, subject)` pairs in
+   `user_identity`.

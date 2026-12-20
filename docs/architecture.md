@@ -58,9 +58,8 @@ backend/
       ids.py             RecordId, MAX_ID, UserId (apart from the database, so a contract doesn't load it)
       clock.py           Clock (today, now), instead of date.today()
       files.py           FileStore: the port for uploaded files' bytes (save, read, delete by a key it makes up)
-      identity.py        IdentityProvider: the sign-in port (D185), with VerifiedLogin, LogoutNotice, Principal
-                         (who a request comes from), IdentityError and InvalidTokenError
-      sealing.py         Sealer: the port for keeping a secret text unreadable where it's stored (seal, unseal)
+      identity.py        IdentityProvider: the sign-in port (D228), with VerifiedSession, ProviderProfile, Principal
+                         (who a request comes from), TokenCaller, IdentityError, and InvalidTokenError
       sql.py             rows_affected: how many rows a DELETE or UPDATE touched
       months.py          YearMonth: "2026-11", its range and arithmetic
       money.py           major <-> minor units, CURRENCY_EXPONENTS / currency_exponent(), SUPPORTED_CURRENCIES,
@@ -79,28 +78,25 @@ backend/
       logging.py         console logging for our own loggers ("app.*")
       files.py           UnconfiguredFileStore (fail-closed when storage isn't configured), KEY_PATTERN, normalize_storage_prefix
       storage/           cloud object-storage adapters implementing FileStore: b2.py (B2FileStore over httpx), b2_wire.py
-      identity/          the sign-in adapters: oidc.py (OidcIdentityProvider: standard OpenID Connect only),
-                         documents.py (discovery and signing keys, cached), exchange.py (token and UserInfo
-                         endpoints), tokens.py (checking ID and logout tokens), options.py (OIDC_LOGIN_OPTIONS),
-                         unconfigured.py (refuses every sign-in while a setting is missing)
-      sealing.py         FernetSealer: the Sealer port with Fernet (SESSION_ENCRYPTION_KEYS, rotatable)
+      identity/          sign-in adapters behind IdentityProvider: clerk.py (ClerkIdentityProvider: local RS256 JWKS
+                         verification + Backend API profile sync), clerk_keys.py (publishable key parsing + JWKS cache),
+                         unconfigured.py (fail-closed when keys are missing, D228)
       llm/               the Gemini adapter (gemini.py: GeminiModel, SDK calls and errors; gemini_wire.py: pure
                          translation to and from Gemini's wire format, and the stream's step assembly)
     web/                 the FastAPI plumbing every route shares; imports only core/
       dependencies.py    BusDep, ClockDep, IdPath, LanguageDep (the request's Accept-Language) for routes
-      auth.py            the session cookie and the login cookie (SessionCookies), require_csrf (X-CSRF and
-                         Sec-Fetch-Site), require_user / CurrentUserDep (the session check main.py puts on app.state)
+      auth.py            read_session_token (Bearer JWT or configured session cookie), require_csrf (X-CSRF and
+                         Sec-Fetch-Site), require_user / CurrentUserDep (delegates to app.state.authenticate)
       problems.py        RFC 9457 problem details for every error, the detail in the request's language: the
                          error handlers and the unexpected-error middleware
-      rate_limits.py     MODEL_QUOTA (D194), REPORTS_QUOTA, RECEIPTS_QUOTA, AUTH_QUOTA, and INVITE_QUOTA +
+      rate_limits.py     MODEL_QUOTA (D194), REPORTS_QUOTA, RECEIPTS_QUOTA, and INVITE_QUOTA +
                          invalid-attempt throttling for shared-group invites (D226)
       security_headers.py  the headers on every answer; no-store under the API and MCP (D193)
       i18n/              the web layer's own texts (a bug's generic detail, "Sign in to continue.", a refused request)
     modules/
-      accounts/          people, how they sign in, their sessions (D187); the same shape, plus domain/ (keys.py,
-                         return_paths.py, rules.py) and application/ (sign_in.py: SignInFlow; sign_out.py:
-                         SignOutFlow; sessions.py: SessionGate, the check behind every protected route), which call
-                         the identity provider and so aren't bus messages
+      accounts/          people, session JWT verification, preferences, and personal access tokens (D187, D191, D228);
+                         the same slice layout, plus domain/ (keys.py, rules.py) and application/ (sessions.py:
+                         SessionGate; access_tokens.py: AccessTokens)
       categories/        a domain module, as vertical slices (rule 2):
                            commands/     one file per command: the message and its handler (create_category.py)
                            queries/      one file per query: the message, its handler and its result
@@ -678,7 +674,9 @@ source's imports (Python's `ast`) and checks:
 5. Inside the assistant, imports run `api/` → `application/` → the rest, never back.
 6. Each module package imports on its own, in a fresh interpreter (which catches import cycles).
 7. Only a module's HTTP adapters (`api.py`, `account_api.py`, `group_api.py`, `http.py`, `routes.py`) import `web/`.
-8. No identity provider's name in `backend/app` or `web/src` (D185).
+8. Removed legacy identity vendor names are banned, and active identity vendor adapter references stay confined to
+   `bootstrap.py` + `infrastructure/identity/` (backend) and `features/auth/providers/<vendor>/` + `auth-proxy.ts`
+   (web) (D228).
 9. A person's data is never read by its id alone (`session.get(`): every read names the owner in the same statement
    (D190, D217).
 10. The agents use only the backend's `core/` (plus the Gemini adapter and logging in a `server.py`); in the backend

@@ -1,53 +1,68 @@
-// The security headers every page is sent with (D193): what the browser may load and run, who may frame the app, and
-// what it tells other sites. Build configuration, read by next.config.ts (its headers()), next to it for the same
-// reason: it imports only files without path aliases. The API's responses aren't covered here: the backend sends its
-// own (backend/app/web/security_headers.py), and Next passes them through.
+// The security headers every page is sent with (D193, D228): Content-Security-Policy, framing, sniffing, referrer,
+// permissions, and HSTS. Read by next.config.ts (headers()). API responses carry the backend's own security headers.
 
 import { API_PREFIX } from "./src/shared/api/contracts.gen"
 import { DEFAULT_PUBLIC_URL, PUBLIC_URL_SETTING } from "./src/shared/config/site"
 
-// `next dev` runs with this NODE_ENV; it needs eval (fast refresh) and a websocket (hot reload).
 const DEVELOPMENT = "development"
-// Two years: the usual HSTS lifetime for a site that serves HTTPS only.
 const HSTS_MAX_AGE_SECONDS = 63_072_000
 const HTTPS = "https:"
+const CLERK_PK_PREFIXES = ["pk_test_", "pk_live_"] as const
 
-/** One response header, as Next.js's headers() takes it. */
 interface Header {
   key: string
   value: string
 }
 
-/**
- * The Content-Security-Policy: only this origin's scripts, styles, fonts and API, and https pictures (the identity
- * provider's profile pictures can be on any host). Inline scripts are allowed: Next.js writes its own bootstrap inline
- * and the theme script runs before React. Nonces would remove that need but make every page render per request, so
- * the trade-off is recorded in D193; the policy still blocks scripts from anywhere else, plugins, framing, <base> and
- * form hijacking.
- */
+/** Derive the auth provider's Frontend API origin from NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY when present. */
+function clerkFrontendOrigin(): string | null {
+  const raw = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()
+  if (!raw) return null
+  const prefix = CLERK_PK_PREFIXES.find((candidate) => raw.startsWith(candidate))
+  if (!prefix) return null
+  try {
+    const host = Buffer.from(raw.slice(prefix.length), "base64").toString("utf8").replace(/\$$/, "").trim()
+    if (!host || !host.includes(".") || host.includes("/") || /\s/.test(host)) return null
+    return `https://${host}`
+  } catch {
+    return null
+  }
+}
+
+function authCspSources(development: boolean) {
+  const origin = clerkFrontendOrigin()
+  const fapi = origin ? [origin] : development ? ["https://*.clerk.accounts.dev"] : []
+  return {
+    script: [...fapi, "https://challenges.cloudflare.com", "https://*.protect.clerk.com"],
+    connect: [...fapi, "https://clerk-telemetry.com", "https://*.clerk-telemetry.com", "https://*.protect.clerk.com"],
+    frame: ["'self'", "https://challenges.cloudflare.com", "https://*.protect.clerk.com"],
+    formAction: ["'self'", ...fapi],
+  }
+}
+
 function contentSecurityPolicy(development: boolean, https: boolean): string {
+  const auth = authCspSources(development)
+  const scriptSrc = ["'self'", "'unsafe-inline'", ...(development ? ["'unsafe-eval'"] : []), ...auth.script]
+  const connectSrc = ["'self'", ...(development ? ["ws:"] : []), ...auth.connect]
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`,
+    `script-src ${scriptSrc.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self'${development ? " ws:" : ""}`,
+    "worker-src 'self' blob:",
+    `connect-src ${connectSrc.join(" ")}`,
+    `frame-src ${auth.frame.join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action ${auth.formAction.join(" ")}`,
     "frame-ancestors 'none'",
   ]
-  // Over HTTPS, any stray http:// request is upgraded instead of sent in the clear (on http://localhost it'd break).
   if (https) directives.push("upgrade-insecure-requests")
   return directives.join("; ")
 }
 
-/**
- * The headers for every page: the CSP, no framing, no type sniffing, no referrer to other sites, no camera or
- * microphone, a separate browsing context group, and, when PUBLIC_URL is https, HSTS. Fixed when the app is built,
- * like the rewrite (PUBLIC_URL must be set before `next build`).
- */
+/** Security headers applied to all non-API pages (fixed at build/dev start alongside NEXT_PUBLIC_* / PUBLIC_URL). */
 export function securityHeaders(): Header[] {
   const development = process.env.NODE_ENV === DEVELOPMENT
   const https = new URL(process.env[PUBLIC_URL_SETTING] || DEFAULT_PUBLIC_URL).protocol === HTTPS
@@ -63,5 +78,5 @@ export function securityHeaders(): Header[] {
   return headers
 }
 
-/** Which paths get them: every one but the API's (the backend's headers cover those). */
+/** Which paths get these headers: every path except the proxied backend API (which sets its own). */
 export const PAGES_SOURCE = `/((?!${API_PREFIX.slice(1)}(?:/|$)).*)`

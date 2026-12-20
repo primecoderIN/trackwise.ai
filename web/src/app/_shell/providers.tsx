@@ -8,14 +8,15 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { useMemo, type ReactNode } from "react"
 
-import { useLanguage } from "@/shared/i18n/use-language"
+import { AuthProvider } from "@/features/auth"
 import { ToastBridge } from "@/shared/components/toast-bridge"
-import { ThemeProvider, useTheme } from "@/shared/theme"
+import { useLanguage } from "@/shared/i18n/use-language"
+import { ThemePersistGuard, ThemeProvider, useTheme } from "@/shared/theme"
 
 import { queryClient } from "./query-client"
 
 function DesignSystemBridge({ children }: { children: ReactNode }) {
-  const { theme } = useTheme()
+  const { resolvedTheme } = useTheme()
   const { dir } = useLanguage()
   const t = useTranslations("common")
 
@@ -34,7 +35,8 @@ function DesignSystemBridge({ children }: { children: ReactNode }) {
   )
 
   return (
-    <DesignSystemProvider themeMode={theme} direction={dir} toastLabels={toastLabels}>
+    <DesignSystemProvider themeMode={resolvedTheme} direction={dir} toastLabels={toastLabels}>
+      <ThemePersistGuard />
       <ToastBridge />
       {children}
     </DesignSystemProvider>
@@ -42,14 +44,16 @@ function DesignSystemBridge({ children }: { children: ReactNode }) {
 }
 
 /**
- * Everything the whole app shares: server data (TanStack Query), theme state, and @primecoderin/fast-ui-react's
- * DesignSystemProvider (which applies `data-theme` and `dir` on <html>, shared tooltip timing, and the app toaster).
+ * Everything the whole app shares: server data (TanStack Query), theme state, @primecoderin/fast-ui-react's
+ * DesignSystemProvider, and the decoupled auth provider (`AuthProvider`).
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <DesignSystemBridge>{children}</DesignSystemBridge>
+        <DesignSystemBridge>
+          <AuthProvider>{children}</AuthProvider>
+        </DesignSystemBridge>
       </ThemeProvider>
     </QueryClientProvider>
   )

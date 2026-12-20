@@ -1,5 +1,5 @@
-// The localized sign-in page (`/sign-in` and `/hi/sign-in`), part of `[lang]` public routes so visitors coming from
-// `/hi/...` stay in Hindi and search engines receive localized metadata + hreflang alternates.
+// Localized sign-in catch-all route (`/sign-in` and `/hi/sign-in`, plus provider sub-steps such as SSO callback).
+// Dynamic rendering keeps static marketing pages SSG while allowing auth callbacks and `?return_to=` handling.
 
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -13,6 +13,8 @@ import { SignInPage } from "@/app/_views/client-pages"
 import { BOOT_MESSAGE_NAMESPACES } from "@/i18n/messages"
 import { ROUTES } from "@/shared/config/routes"
 import { isLanguage } from "@/shared/i18n/languages"
+
+export const dynamic = "force-dynamic"
 
 /** Localized metadata and hreflang alternates for `/sign-in` and `/hi/sign-in`. */
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {

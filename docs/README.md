@@ -22,16 +22,16 @@ Technical and product documentation for **trackwise.ai**, organized by topic.
 |---|---|
 | [System Architecture](architecture.md) | Modular Monolith domain boundaries, CQRS-lite `MessageBus`, Ports & Adapters, Next.js feature slices, and 14 automated static checks |
 | [Assistant & Multi-Agent Architecture](assistant_architecture.md) | AG-UI SSE streaming, server-validated A2UI cards/forms, DB-backed approvals, hosted A2A agents (`receipt`, `currency`, `insights`), and sandboxed Agent Skills |
-| [Architecture Decisions (ADRs)](decisions.md) | Curated log of key architectural choices and rationale (`D1–D221`) |
+| [Architecture Decisions (ADRs)](decisions.md) | Curated log of key architectural choices and rationale (`D1–D228`) |
 
 ### 3. Security, APIs & Data Model
 *Review multi-tenant isolation, authentication, trust boundaries, HTTP contracts, and database design.*
 
 | Document | Summary |
 |---|---|
-| [Security Architecture](security.md) | BFF OIDC auth, CSRF protection, `owner_id` query isolation, PAT hashing, upload/prompt-injection guardrails, A2UI safety, and CSP headers |
-| [API Reference](api_endpoints.md) | REST `/api/v1/*` routes, OIDC auth endpoints, streaming `POST /api/v1/agent`, `/mcp/`, and RFC 9457 error responses |
-| [Database Schema](database_schema.md) | PostgreSQL table layout across Alembic migrations `0001`–`0013`, 64-bit `BigInteger` money storage, indexes, and cross-module ID discipline |
+| [Security Architecture](security.md) | Decoupled Clerk JWT auth, CSRF protection, `owner_id` query isolation, PAT hashing, upload/prompt-injection guardrails, A2UI safety, and CSP headers |
+| [API Reference](api_endpoints.md) | REST `/api/v1/*` routes, auth & account endpoints, streaming `POST /api/v1/agent`, `/mcp/`, and RFC 9457 error responses |
+| [Database Schema](database_schema.md) | PostgreSQL table layout across Alembic migrations `0001`–`0014`, 64-bit `BigInteger` money storage, indexes, and cross-module ID discipline |
 
 ### 4. Setup, Operations & Contributor Guides
 *Run the project locally, configure external providers, or add new backend and frontend slices.*
@@ -39,8 +39,8 @@ Technical and product documentation for **trackwise.ai**, organized by topic.
 | Document | Summary |
 |---|---|
 | [Getting Started](getting_started.md) | Local development setup, Neon PostgreSQL, Alembic migrations, seed script, and MCP desktop/HTTP connection |
-| [Configuration](configuration.md) | Environment variables (`.env`), Gemini model limits, timeouts, body-size limits, and rate quotas |
-| [Identity Provider Setup](identity_provider.md) | Step-by-step OpenID Connect configuration (ZITADEL / generic PKCE OIDC) and provider switching |
+| [Configuration](configuration.md) | Environment variables (`.env` and `web/.env`), Gemini model limits, timeouts, body-size limits, and rate quotas |
+| [Identity Provider Setup](identity_provider.md) | Step-by-step Clerk setup (Email + Password & Google only) and decoupled provider switching |
 | [Backend Onboarding](backend_onboarding.md) | Adding vertical slices, CQRS commands/queries, modules, translations, and migrations |
 | [Frontend Onboarding](frontend_onboarding.md) | Building Next.js feature slices, TanStack Query scopes, and typed EN/HI `next-intl` namespaces |
 | [Repository Rules (`AGENTS.md`)](../AGENTS.md) | Coding rules, size limits, localization rules, and definition of done verified by CI |

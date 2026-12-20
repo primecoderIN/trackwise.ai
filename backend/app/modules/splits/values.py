@@ -38,7 +38,7 @@ MAX_INVITE_TOKEN_LENGTH = 128
 # Strict UPI VPA syntax (e.g. "ravi@okhdfcbank"). Syntax-only: does not verify bank ownership (D226).
 UPI_ID_PATTERN = r"^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,32}$"
 
-# Default fallback display label when an OIDC profile omits a user's name.
+# Default fallback display label when an identity provider profile omits a user's name.
 DEFAULT_MEMBER_NAME = "Member"
 
 

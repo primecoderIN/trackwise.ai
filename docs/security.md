@@ -10,9 +10,9 @@ What protects trackwise.ai today, why, and what's still missing before it could 
 
 | Measure | How |
 |---|---|
-| Kept out of code and git | `DATABASE_URL`, `GEMINI_API_KEY`, `OIDC_CLIENT_SECRET`, `SESSION_ENCRYPTION_KEYS` and `B2_APPLICATION_KEY` live in `.env`, which is git-ignored; `.env.example` holds no real values. Personal access tokens are shown once and stored only as their SHA-256 |
-| Never printed | settings hold them as `SecretStr` (masked when printed); the key is passed to the Gemini client explicitly and nowhere else |
-| Never in the browser | the web app has no secrets; anything in a `NEXT_PUBLIC_` variable would ship to every visitor, so none is used; the Next.js server's own settings (`API_PROXY_TARGET`, `PUBLIC_URL`) aren't secrets either |
+| Kept out of code and git | `DATABASE_URL`, `GEMINI_API_KEY`, `CLERK_SECRET_KEY`, and `B2_APPLICATION_KEY` live in `.env` / `web/.env`, which are git-ignored; `.env.example` and `web/.env.example` hold no real values. Personal access tokens are shown once and stored only as their SHA-256 |
+| Never printed | settings hold them as `SecretStr` (masked when printed); secrets are passed explicitly to their adapters and never logged |
+| Never in the browser | no secret is ever placed in a `NEXT_PUBLIC_` variable; only the public non-secret publishable key (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`) reaches browser code, while `CLERK_SECRET_KEY` stays strictly server-side |
 | Checked before commits | each commit is checked so that the key's value doesn't appear in the staged changes, and no `.env` or `*.db` is staged |
 
 ## The browser and the API
@@ -35,30 +35,26 @@ What protects trackwise.ai today, why, and what's still missing before it could 
   the server log too; a `RUN_ERROR`'s `code` is the problem kind, not a class name. In the browser, an error that
   isn't written for people (a crash) shows a generic text; its details go to the browser console.
 
-## Signing in and sessions
+## Signing in and sessions (D187, D228)
 
-People sign in at an OpenID Connect provider (ZITADEL today, configured in [identity_provider.md](identity_provider.md));
-the backend is the client, and the browser never sees a token (D185, D186: the backend-for-frontend pattern).
+People sign in through the configured managed authentication provider (**Clerk** today: Email + Password and Google
+only, configured in [identity_provider.md](identity_provider.md)). The web app attaches a fresh short-lived session JWT
+(`Authorization: Bearer <jwt>`) alongside `X-CSRF: 1` (falling back to the same-origin `__session` cookie on static
+public probes), and the FastAPI backend verifies every JWT locally against cached JWKS behind `core/identity.IdentityProvider`.
 
 | Risk | Defence |
 |---|---|
-| A token stolen from the browser (by an injected script) | No token is ever in the browser. It holds one cookie, a random 256-bit key, **HttpOnly** (scripts can't read it), **Secure**, **SameSite=Strict**, with the `__Host-` prefix (no other host or subdomain can set or read it) |
-| A copy of the database | Only the SHA-256 of each cookie's key is stored, which can't be turned back into a cookie; the ID token kept with a session is sealed (Fernet: AES with an HMAC, `SESSION_ENCRYPTION_KEYS`) |
-| A forged or replayed answer from "the provider" | The callback needs this browser's login cookie (the attempt is stored on the server and used once), the `state` it was sent, and a code that only works with the PKCE verifier the server kept. The ID token's signature is checked against the provider's published keys (asymmetric algorithms only: no `none`, no HMAC with the client secret), and its issuer, audience, `azp`, times (60 s of skew, against the app's clock) and the nonce this sign-in sent |
-| The provider's answer about someone else | UserInfo's `sub` must be the ID token's; a back-channel logout token must be signed for this client, announce the logout event, and carry no nonce |
-| Someone taking over an account by email | People are found only by the provider's issuer and subject; the same email at two providers is two people (D187). Linking accounts is the provider's job |
-| A stolen session kept alive for ever | Sessions end after a day unused and after 14 days whatever happens; signing out, signing in again in the same browser, being switched off (`is_active`) and the provider's back-channel logout all end them on the server at once |
-| Session fixation | A new session (new key) at every sign-in; the browser's old one is ended first. A session key is never accepted from anywhere but the server's own Set-Cookie |
-| A link that signs you out (or in as someone else) | Sign-out needs the session's random handle (`sid`), which another site can't know. Signing in as someone else needs the login cookie, which only your browser has |
-| An "open redirect" through the sign-in (`return_to=//evil.com`) | Only a path in the web app is kept: no `//`, backslash, control character, scheme or host; anything else returns to `/` |
-| The provider's words reaching people | A failed sign-in goes to `/sign-in?error=<code>`, one of five codes; the details go to the server log only (D180) |
-| Sign-in half configured | Fail closed: while a setting is missing, nobody can sign in and every protected route answers 401 |
-| Flooding the sign-in with attempts | Attempts expire after 10 minutes and at most 500 are kept (the oldest go first) |
-| A page still showing data after the session ended | The web app keeps nothing of the session; any 401 makes it ask who is signed in and go to the sign-in page. Signing out is a navigation, so the page and its cached data are unloaded (D189) |
-| The provider's picture used against the page | It's shown only from an `https:` address, as an `<img>` (no script runs), with `referrerPolicy="no-referrer"`, so its host isn't told which page asked |
+| A forged, tampered, or expired session JWT | Signature is verified locally with PyJWT against cached JWKS (asymmetric algorithms only: no `none`, no `HS*`), checking `iss`, `exp`/`nbf`/`iat` (60 s skew against the injected clock), active session status (`sts`), and authorized party (`azp` against `PUBLIC_URL` + `AUTH_AUTHORIZED_PARTIES`) |
+| Someone taking over an account by email | People are found strictly by `(issuer, subject)`, never by email; the same email at two providers stays two separate users (D187) |
+| A disabled or unauthorized user keeping access | `SessionGate` enforces `app_user.is_active` and optional `AUTH_REQUIRED_ROLE` on every request; switched-off accounts get `401` immediately |
+| An open redirect through `?return_to=` | Only a path on this origin (`ownSitePath`, `afterSignIn`) that isn't `/sign-in`, `/sign-up`, `/api/v1`, or `/mcp` is followed; anything else falls back to `/dashboard` |
+| Sign-in half configured | Fail closed on both halves: missing backend keys inject `UnconfiguredIdentityProvider` (every API route returns `401`), and missing web keys render an honest configuration notice without mocking sign-in |
+| A page still showing data after sign-out or account switch | Signing out clears React Query cache, broadcasts across tabs, and ends the provider session; `useSessionBoundary` unloads/reloads the page if the active person changes (D192) |
+| Tight vendor lock-in | `check_rules.py` rule 8 confines all backend Clerk code to `bootstrap.py` and `infrastructure/identity/` and all `@clerk/*` imports to `features/auth/providers/clerk/` and `auth-proxy.ts` |
+| Profile image URL abuse | Avatar URLs are restricted to `http(s)` URLs with a host, rendered as `<img>` with `referrerPolicy="no-referrer"` |
 
-Who may sign in at all is the provider's decision (with ZITADEL, a role in the project); `OIDC_REQUIRED_ROLE` lets
-trackwise.ai check a role too.
+Who may sign in is controlled at the identity provider (Email + Password and Google in Clerk Dashboard);
+`AUTH_REQUIRED_ROLE` lets trackwise.ai enforce an additional JWT role check.
 
 ## Each person's own data (BOLA)
 
@@ -104,7 +100,7 @@ conversations, receipts, and contacts stay strictly single-owner (`D190`).
 
 | Where | Headers |
 |---|---|
-| every page (Next.js, `web/security-headers.ts`) | a Content-Security-Policy (this site's scripts, styles, fonts and requests only; pictures from this site or `https:`; `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a Permissions-Policy refusing camera, microphone, location, payment and USB, `Cross-Origin-Opener-Policy: same-origin`; over https, HSTS and `upgrade-insecure-requests` |
+| every page (Next.js, `web/security-headers.ts`) | a Content-Security-Policy (this site's scripts, styles, fonts and API plus the configured Clerk Frontend API origin and Cloudflare Turnstile bot-protection frames/scripts; pictures from this site or `https:`; `worker-src 'self' blob:`; `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a Permissions-Policy refusing camera, microphone, location, payment and USB, `Cross-Origin-Opener-Policy: same-origin`; over https, HSTS and `upgrade-insecure-requests` |
 | every backend answer (`web/security_headers.py`) | nosniff, `DENY`, `same-origin`; over https, HSTS |
 | the API and MCP's answers | also **`Cache-Control: no-store`** (a person's data never sits in a cache that could hand it to someone else) and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` |
 
@@ -113,10 +109,7 @@ conversations, receipts, and contacts stay strictly single-owner (`D190`).
 The routes that call the model (`/agent`, which also reads attached receipts, `/chat`, `/parse`) spend Gemini quota,
 so each person may make 10 such requests a minute and 300 a day (`MODEL_REQUESTS_PER_MINUTE`,
 `MODEL_REQUESTS_PER_DAY`); clicking **Approve** or **Cancel** on a delete card uses no model and does not consume
-`MODEL_QUOTA`. Report routes (`REPORTS_QUOTA`), receipt uploads (`RECEIPTS_QUOTA`), MCP over HTTP (`mcp_quota`),
-sign-in routes (`AUTH_QUOTA`, keyed per client IP), and shared-group invite preview/accept (`INVITE_QUOTA`, keyed by
-both user and client IP with stricter failure throttling on invalid tokens) also have per-minute and per-day
-allowances. One more is a 429 problem with `Retry-After`.
+`MODEL_QUOTA`. Report routes (`REPORTS_QUOTA`), receipt uploads (`RECEIPTS_QUOTA`), MCP over HTTP (`mcp_quota`), and shared-group invite preview/accept (`INVITE_QUOTA`, keyed by both user and client IP with stricter failure throttling on invalid tokens) also have per-minute and per-day allowances. One more is a 429 problem with `Retry-After`.
 
 ## MCP
 

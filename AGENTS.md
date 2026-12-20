@@ -18,7 +18,7 @@ doc before working in an area, and check [decisions.md](docs/decisions.md) befor
 2. **Don't write automated tests** or add test tooling (pytest, vitest, fixtures), even if a task or prompt asks for
    them: the owner adds tests. Make code testable instead (section 5).
 3. **Secrets stay secret.** Never read, print, log or commit `.env` values (`DATABASE_URL`, `GEMINI_API_KEY`,
-   `OIDC_CLIENT_SECRET`, `SESSION_ENCRYPTION_KEYS`) or a personal access token. Never
+   `CLERK_SECRET_KEY`, `B2_APPLICATION_KEY`) or a personal access token. Never
    stage `.env`, `*.db`, `.venv/`, `node_modules/`, `web/.next/` or `__pycache__/`. Before each commit, confirm the
    staged diff contains no secrets, tokens, or `.env` values.
 4. **No live model calls without permission.** Calling Gemini spends the owner's quota. Verify with a fake model
@@ -91,7 +91,7 @@ modules need it. Recipes: [backend_onboarding.md](docs/backend_onboarding.md).
   the backend's process (D207; the `multi-server` branch runs them as services). An agent knows no person: the owner
   is checked in the monolith before anything is sent, and the agent refuses requests without its key (D197).
 
-**Composition root.** `bootstrap.build(clock, llm, tools, engine, files, identity, sealer, agents, skills, settings)`
+**Composition root.** `bootstrap.build(clock, llm, tools, engine, files, identity, agents, skills, settings)`
 creates everything replaceable (a module that needs another's work without depending on it defines a port the other
 implements, plugged in here: expenses' `SaveWatcher`, implemented by budgets, D212); `main.create_app(services)` serves
 it; nothing is built at import (uvicorn runs with `--factory`).
@@ -101,19 +101,18 @@ it; nothing is built at import (uvicorn runs with `--factory`).
 (`infrastructure/llm/`). The expense tools sit behind `ExpenseTools`, uploaded files' bytes behind `FileStore`
 (`core/files.py`; never a path built from a user's file name), the A2A agents behind `RemoteAgents`
 (`core/agents.py`; only `infrastructure/a2a/` imports the A2A SDK, D201, and every answer is checked as outside data,
-D199), the sign-in provider behind
-`IdentityProvider` (`core/identity.py`) and sealed secrets behind `Sealer` (`core/sealing.py`). Time comes from the injected clock
-(`ctx.clock`, `ClockDep`), never `date.today()` or `datetime.now()`.
+D199), and the sign-in provider behind `IdentityProvider` (`core/identity.py`, D228). Time comes from the injected
+clock (`ctx.clock`, `ClockDep`), never `date.today()` or `datetime.now()`.
 
-**Signing in (D185–D187).**
-- The provider is configuration: speak only OpenID Connect through `IdentityProvider`. Never write a provider's name,
-  SDK or special case into `backend/app` or `web/src` (scan 8 in architecture.md); a difference between providers
-  is a setting (`OIDC_LOGIN_OPTIONS`, `OIDC_ROLE_CLAIM`).
-- Every module's routes are behind `require_csrf` and `require_user` (`main.py`); only the accounts module's sign-in
-  routes and `/health` aren't. A route that needs the person takes `principal: CurrentUserDep` (`web/auth.py`).
-- No token or session data reaches the browser: the session cookie holds a random key only, the server stores its
-  hash, and the ID token is kept sealed. Never log a key, a token or a cookie.
-- A user is found by their identity (issuer, subject), never by email. Other modules will point at `UserId`, never at
+**Signing in (D187, D228).**
+- Keep authentication strictly decoupled from any specific vendor: the backend verifies session JWTs and refreshes user
+  profiles through `IdentityProvider` (`core/identity.py`), selected by `AUTH_PROVIDER` in `bootstrap.py` (today
+  `clerk`, confined to `infrastructure/identity/` and `bootstrap.py`), and the web app confines the vendor SDK to
+  `web/src/features/auth/providers/<vendor>/` and `web/src/auth-proxy.ts` (enforced by `check_rules.py` scan 8).
+- Every module's REST routes are behind `require_csrf` and `require_user` (`main.py`); only `/health` isn't. A route
+  that needs the person takes `principal: CurrentUserDep` (`web/auth.py`).
+- Never log a key, a session JWT, a cookie, or a personal access token.
+- A user is found by their identity (issuer, subject), never by email. Other modules point at `UserId`, never at
   a provider's subject.
 
 **Each person's own data (D190, D191).**
@@ -193,15 +192,17 @@ files, not new branches in shared code.
 
 - **Next.js 16, App Router (D188, D225).** This version differs from older ones: check the docs bundled in
   `web/node_modules/next/dist/docs/` before using a Next.js API.
-  - `src/proxy.ts` runs Next.js 16 `next-intl` locale routing (`localePrefix: "as-needed"` for public routes and
-    `/sign-in`, plus cookie/`Accept-Language` locale negotiation for workspace routes).
+  - `src/proxy.ts` runs Next.js 16 `next-intl` locale routing (`localePrefix: "as-needed"` for public routes,
+    `/sign-in`, and `/sign-up`, plus cookie/`Accept-Language` locale negotiation for workspace routes) wrapped by
+    `src/auth-proxy.ts` (the single server middleware seam for the active auth provider, D228).
   - `src/i18n/` holds `routing.ts`, `navigation.ts` (`PublicLink`), `request.ts`, `messages.ts` (per-namespace dynamic
     loaders and `pickMessages`), and `global.d.ts` (`AppConfig` over per-feature `AppMessages`).
   - `src/app/` holds only Next's own root files at its top (`global-error.tsx`, `global-not-found.tsx`, icons,
     `manifest.ts`, `opengraph-image.tsx`, `robots.ts`, `sitemap.ts`); composition lives in private folders (`_shell/`,
     `_frame/`, `_views/`, `_i18n/`, `_public/`, `_seo/`, `_styles/`). Never leave a loose file there.
   - Routes live under `src/app/[lang]/` (static SSG public pages via `generateStaticParams` + `setRequestLocale`, plus
-    `sign-in/`) and `src/app/(client)/(app)/` (unprefixed signed-in workspace pages). A route file is a server
+    dynamic `sign-in/[[...sign-in]]/` and `sign-up/[[...sign-up]]/`) and `src/app/(client)/(app)/` (unprefixed
+    signed-in workspace pages). A route file is a server
     component that exports `metadata` or `generateMetadata` (`privatePage` or `publicPage` from `_seo/seo.ts`), wraps
     client views in `<MessageScope namespaces={[...]} />`, and renders from `_views/client-pages.ts` or
     `_public/components/`.
@@ -232,8 +233,9 @@ files, not new branches in shared code.
 - **API calls** go through `api` (openapi-fetch) with `unwrap` or `unwrapEmpty`, and types come from `Schemas[...]`.
   - The API is on the page's own origin (D184): call relative paths (`/api/v1/...`), never an absolute API address;
     Next.js's rewrite (`next.config.ts`) forwards them. The backend sends no CORS headers.
-  - Every call carries `apiHeaders()` (the language and `X-CSRF`, D186): `api` adds them itself; anything that calls
-    `fetch` directly (the assistant's stream) spreads them in. Never store a token or session data in the browser.
+  - Every call carries `requestHeaders()` (the language, `X-CSRF: 1`, and the active session JWT from the registered
+    auth token provider, D228): `api` adds them itself; anything that calls `fetch` directly (the assistant's stream)
+    awaits `requestHeaders()`. Never persist secrets or user data in browser storage.
   - Never hand-copy a backend type or value: use `schema.gen.ts` and `contracts.gen.ts`.
   - Never edit `*.gen.ts` or `openapi.json`.
 - **Pages** are exported from their feature's `index.ts` through `lazyWithRetry`, re-exported by
@@ -302,13 +304,12 @@ Everything outside a unit can be passed in, so the owner's future tests (and you
 engine = create_db_engine("sqlite://")                  # in memory, or a copy of the database
 migrations.upgrade_to_latest(engine)
 services = bootstrap.build(clock=FixedClock(), llm=FakeModel(), engine=engine,
-                           identity=FakeIdentityProvider(), sealer=FernetSealer([Fernet.generate_key().decode()]))
-client = TestClient(create_app(services), base_url="https://localhost")   # https: the cookies are Secure
+                           identity=FakeIdentityProvider())
+client = TestClient(create_app(services), base_url="https://localhost")
 # The A2A agents: pass agents= a fake core.agents.RemoteAgents, or A2AAgents({name: AgentEndpoint(url, key)},
 # {name: httpx.ASGITransport(app=<the agent's build_app(...)>)}) for the real agents in-process.
-# Sign in through the real routes: GET /api/v1/auth/login, then /auth/callback with the state the fake was given.
-# Send X-CSRF: 1 on every API call. A fake provider implements core/identity.IdentityProvider; the OIDC adapter
-# itself takes httpx2.MockTransport (transport=...) to talk to a fake provider without a network.
+# Send X-CSRF: 1 and Authorization: Bearer <token> on API calls. A fake provider implements
+# core/identity.IdentityProvider; the Clerk adapter itself takes an injected httpx2.Client (http=...) without network.
 ```
 
 Use cases take their ports in their constructors. Keep it that way: new code gets its collaborators passed in, and

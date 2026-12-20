@@ -31,20 +31,19 @@ All backend settings are one Pydantic `Settings` class in `backend/app/infrastru
 
 ### Sign-in
 
-Signing in through an OpenID Connect provider (Phase 22, D185). Until the issuer, client id, secret and an
-encryption key are all set, **nobody can sign in, and every API route answers 401** (fail closed). Setting up a
-provider, and the values each one needs: [identity_provider.md](identity_provider.md).
+Authentication is decoupled behind `AUTH_PROVIDER` (default `clerk`, **D228**). Until the provider's keys are set,
+**nobody can sign in and every API route answers 401** (fail closed). Step-by-step setup (including enabling Email +
+Password and Google sign-in only in Clerk): [identity_provider.md](identity_provider.md).
 
 | Setting | Default | Used for |
 |---|---|---|
-| `OIDC_ISSUER` | not set | The provider's issuer URL (its discovery document is at `<issuer>/.well-known/openid-configuration`). Changing it ends every session (a session remembers its issuer) |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | not set | This app's registration at the provider, a confidential web client. The secret never leaves the server |
-| `OIDC_SCOPES` | `openid profile email` | Scopes every sign-in asks for, space-separated |
-| `OIDC_LOGIN_OPTIONS` | `[]` | The sign-in page's buttons, a JSON list of `{"key", "label", "extra_scopes", "extra_params"}`: what each adds to the request so the provider skips to that way of signing in. A parameter the flow sets itself (`state`, `redirect_uri`...) is refused at startup. Empty: one button, the provider's own page |
-| `OIDC_ROLE_CLAIM`, `OIDC_REQUIRED_ROLE` | not set | Where the tokens list roles (a claim's name or a dotted path) and the role a person must have. Unset: anyone the provider lets sign in may |
-| `PUBLIC_URL` | `http://localhost:5173` | The origin people open the web app at (no path). The redirect URI is `<PUBLIC_URL>/api/v1/auth/callback` and signing out ends at `<PUBLIC_URL>/sign-in`: register both at the provider exactly. When it's `https://`, the backend's answers also carry HSTS (D193) |
-| `SESSION_ENCRYPTION_KEYS` | `[]` | Fernet keys, a JSON list, newest first, that seal the ID token each session keeps. Rotate by putting a new one first and removing the old one 14 days later. Make one: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
-| `COOKIE_SECURE` | `true` | The cookies' Secure flag and `__Host-` prefix. Browsers accept Secure cookies on `http://localhost`; turn it off only for one that doesn't, never in production |
+| `AUTH_PROVIDER` | `clerk` | Which `IdentityProvider` adapter `bootstrap.py` builds (`_IDENTITY_PROVIDERS`, currently `clerk`, D228) |
+| `CLERK_PUBLISHABLE_KEY` | not set | Clerk publishable key (`pk_test_...` or `pk_live_...`); the backend derives Clerk's JWT issuer and JWKS URL from it automatically |
+| `CLERK_SECRET_KEY` | not set | Clerk secret key (`sk_test_...` or `sk_live_...`), kept server-side (`SecretStr`) to read user profiles (`name`, verified `email`, `avatar_url`) on first sign-in and periodic refresh |
+| `CLERK_ISSUER`, `CLERK_JWKS_URL` | derived | Optional explicit overrides for the Clerk JWT issuer and JWKS endpoint |
+| `AUTH_AUTHORIZED_PARTIES` | `[]` | Optional JSON list of extra origins allowed in session JWT `azp` claims alongside `PUBLIC_URL` |
+| `AUTH_ROLE_CLAIM`, `AUTH_REQUIRED_ROLE` | not set | Optional JWT claim name/dotted path and required role name to restrict access to a subset of users |
+| `PUBLIC_URL` | `http://localhost:5173` | The origin people open the web app at (no path). Included in allowed `azp` origins; when `https://`, backend responses also carry HSTS (D193) |
 
 Example `.env`:
 
@@ -52,10 +51,10 @@ Example `.env`:
 GEMINI_API_KEY=AIza...your key...
 GEMINI_MODEL=gemini-3.5-flash-lite
 DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require
-OIDC_ISSUER=https://trackwise-abc.zitadel.cloud
-OIDC_CLIENT_ID=...
-OIDC_CLIENT_SECRET=...
-SESSION_ENCRYPTION_KEYS=["...a Fernet key..."]
+AUTH_PROVIDER=clerk
+CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+PUBLIC_URL=http://localhost:5173
 ```
 
 Get the connection string from the Neon Console. Change its scheme from `postgresql://` to
@@ -84,26 +83,25 @@ These are deliberate design values, each defined once, next to the code it gover
 | `DEFAULT_CURRENCY = "USD"`, `BASE_CURRENCY`, `DEFAULT_USER_CURRENCY`, `SUPPORTED_CURRENCIES`, `CURRENCY_SYMBOLS` (a chart's unit) | `core/money.py` | the default/base currency (`USD`) and supported 2-decimal currencies; amounts are written in their currency's CLDR format (Babel) |
 | the server's languages (English, Hindi), each one's CLDR locale and English name (for the model) | `core/i18n/languages.py` | which `Accept-Language` the server answers in; the web app's table is typed against them |
 | Log level `INFO` for `app.*` | `infrastructure/logging.py` | message text and tool arguments appear only at `DEBUG` |
-| `SESSION_IDLE = 1 day`, `SESSION_LIFETIME = 14 days`, `RENEW_AFTER = 12 h` | `accounts/values.py` | when a session ends unused, when it ends anyway, how often its renewal is written |
-| `LOGIN_ATTEMPT_TTL = 10 min`, `MAX_LOGIN_ATTEMPTS = 500` | `accounts/values.py` | how long a sign-in may take at the provider, how many unfinished ones are kept |
-| `SIGN_IN_PAGE = "/sign-in"`, `CALLBACK_PATH = "/auth/callback"` | `accounts/values.py` | where failed sign-ins and sign-outs end; the callback's path (shared with the web app) |
-| `CSRF_HEADER = "X-CSRF"`, the cookies' names (`__Host-spendwise-session`, `__Host-spendwise-login`) | `web/auth.py` | the header every API call carries; the cookies the browser holds |
-| `CLOCK_SKEW = 60 s`, `ALLOWED_ALGORITHMS` (RS, PS, ES, EdDSA) | `infrastructure/identity/tokens.py` | how far the provider's clock may be off; which token signatures are accepted |
-| `METADATA_TTL = 1 h`, `KEYS_REFETCH_INTERVAL = 1 min`, `HTTP_TIMEOUT_SECONDS = 10` | `infrastructure/identity/` | how long the provider's metadata is trusted, how often its keys may be fetched again, how long a call to it may take |
+| `PROFILE_REFRESH_AFTER = 5 min` | `accounts/values.py` | how often `GET /api/v1/auth/user` syncs profile changes from the identity provider |
+| `SIGN_IN_PAGE = "/sign-in"`, `SIGN_UP_PAGE = "/sign-up"`, `DASHBOARD_PAGE = "/dashboard"` | `accounts/values.py` | shared web auth & landing paths (exported to `contracts.gen.ts`) |
+| `CSRF_HEADER = "X-CSRF"`, `CSRF_VALUE = "1"` | `web/auth.py` | the header every API call carries alongside the session JWT |
+| `CLOCK_SKEW = 60 s`, `ALLOWED_ALGORITHMS` (RS, PS, ES, EdDSA) | `infrastructure/identity/clerk.py` | clock tolerance and allowed asymmetric JWT signature algorithms |
+| `KEYS_TTL = 1 h`, `KEYS_REFETCH_INTERVAL = 1 min`, `HTTP_TIMEOUT_SECONDS = 10` | `infrastructure/identity/` | JWKS cache lifetime, key-rotation refetch interval, and provider HTTP timeout |
 
 ## Web settings (`web/.env`)
 
-The browser code reads no settings: it calls the API on its own origin (`/api/v1/...`, D184). The Next.js server
-has two, read in Node and never shipped to the browser (D188):
+Next.js reads `web/.env` (a real environment variable wins). Never put a secret in a `NEXT_PUBLIC_` variable (only
+non-secret publishable identifiers may be prefixed with `NEXT_PUBLIC_`).
 
 | Setting | Default | Used for |
 |---|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | not set | Clerk publishable key (`pk_test_...` / `pk_live_...`) read by `features/auth/providers/clerk/` and `security-headers.ts` (CSP origin). Leave unset in CI builds; sign-in fails closed until set |
+| `CLERK_SECRET_KEY` | not set | Clerk server secret (`sk_test_...` / `sk_live_...`), read only on the Next.js server by `src/auth-proxy.ts` (never exposed to browser JS) |
 | `API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where Next.js forwards `/api/v1/...`: the backend. Read by `next.config.ts` when `next dev` starts, and **compiled into the build** by `next build`: for production, set it before building (`next start` doesn't read it) |
 | `PUBLIC_URL` | `http://localhost:5173` | The address people open the app at: link previews, the sitemap and robots.txt are built on it (`app/_seo/seo.ts`). The same value as the backend's `PUBLIC_URL`; robots.txt and the sitemap are generated at build time, so set it before building too. When it's `https://`, the pages also get HSTS and `upgrade-insecure-requests` (D193); set it before `next build` |
 
-Next.js reads `web/.env` (a real environment variable wins). Restart `npm run dev` after a change, and rebuild
-for production. Anything in a `NEXT_PUBLIC_` variable would be baked into the JavaScript every visitor downloads, so
-none is used, and a secret never goes in one.
+Restart `npm run dev` after changing `web/.env`, and rebuild for production.
 
 App-wide constants, each defined once:
 

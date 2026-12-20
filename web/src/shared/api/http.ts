@@ -1,7 +1,6 @@
-// The one HTTP client for the SpendWise API. Its types are generated from the backend's OpenAPI
-// document (schema.gen.ts), so a request or response that doesn't match the API is a compile error.
-// Part of shared/ (it knows no feature). Every feature's api.ts calls the backend through `api` and `unwrap`;
-// ApiError is also read by app/_shell/query-client.ts (its retry rule) and the assistant's stream.
+// The one HTTP client for the trackwise.ai API. Its types are generated from the backend's OpenAPI document
+// (schema.gen.ts), so a request or response that doesn't match the API is a compile error. Part of shared/ (it knows
+// no feature and no identity vendor): the active auth provider registers a token getter via setAuthTokenProvider().
 
 import createClient from "openapi-fetch"
 
@@ -23,11 +22,15 @@ import { isObject } from "@/shared/lib/guards"
 /** The API's data shapes, by their backend names: Schemas["ExpenseRead"], Schemas["CategoryRead"]... */
 export type Schemas = components["schemas"]
 
+/** Supplies a fresh bearer session token for authenticated API calls, or null when signed out. */
+export type AuthTokenProvider = () => Promise<string | null>
+
+const AUTHORIZATION_HEADER = "Authorization"
+const BEARER_PREFIX = "Bearer "
+
 /**
- * The typed client (openapi-fetch): api.GET("/api/v1/expenses", { params, signal }) and so on. A path, parameter or
- * body the API doesn't accept is a compile error. Wrap each call in unwrap() or unwrapEmpty().
- * No base URL: every call goes to the page's own origin (/api/v1/...), where the dev server or a reverse proxy
- * forwards it to the backend (D184).
+ * The typed client (openapi-fetch): api.GET("/api/v1/expenses", { params, signal }) and so on. No base URL: every
+ * call goes to the page's own origin (/api/v1/...), where Next.js's rewrite forwards it to the backend (D184).
  */
 export const api = createClient<paths>()
 
@@ -37,17 +40,32 @@ function requestLanguage(): Language {
 }
 
 /**
- * The headers every API call carries: the language on now (the server writes its texts, an error's detail, in it),
- * and X-CSRF, which says the app's own page sent it (the server refuses any call without it, D186). Used by `api`
- * and by the assistant's stream, which calls fetch itself.
+ * Synchronous base headers every API call carries: active language and X-CSRF (D186, D228). Used directly by
+ * lightweight same-origin probes and extended with the bearer session token by `requestHeaders()`.
  */
 export function apiHeaders(): Record<string, string> {
   return { [ACCEPT_LANGUAGE]: requestLanguage(), [AUTH.csrfHeader]: AUTH.csrfValue }
 }
 
-// Called whenever an API call (other than GET /auth/user itself) answers 401: app/_shell/query-client.ts registers
-// it to invalidate the signed-in user query so AuthGate sends the browser to /sign-in.
+let authTokenProvider: AuthTokenProvider | undefined
 let onUnauthorized: (() => void) | undefined
+
+/** Register the active auth provider's fresh session-token getter (called once by the auth feature). */
+export function setAuthTokenProvider(provider: AuthTokenProvider | undefined): void {
+  authTokenProvider = provider
+}
+
+/**
+ * Full request headers for authenticated API calls and streams: base `apiHeaders()` plus `Authorization: Bearer <jwt>`
+ * whenever the registered auth provider supplies an active session token.
+ */
+export async function requestHeaders(): Promise<Record<string, string>> {
+  const headers = apiHeaders()
+  if (!authTokenProvider) return headers
+  const token = await authTokenProvider().catch(() => null)
+  if (token) headers[AUTHORIZATION_HEADER] = `${BEARER_PREFIX}${token}`
+  return headers
+}
 
 /** Register the app's handler for unexpected 401 answers (expired or revoked session). */
 export function setUnauthorizedHandler(handler: () => void): void {
@@ -60,8 +78,8 @@ export function notifyUnauthorized(): void {
 }
 
 api.use({
-  onRequest({ request }) {
-    for (const [name, value] of Object.entries(apiHeaders())) request.headers.set(name, value)
+  async onRequest({ request }) {
+    for (const [name, value] of Object.entries(await requestHeaders())) request.headers.set(name, value)
     return request
   },
   onResponse({ request, response }) {
@@ -72,21 +90,14 @@ api.use({
   },
 })
 
-// The lowest server-error status. A 5xx without a problem body comes from whatever is in front of the backend, which
-// couldn't reach it: Next.js answers 500 "Internal Server Error" in plain text, a reverse proxy 502, 503 or 504. The
-// backend's own 5xx answers (a bug, a service it depends on failing) are always problems, so they're never mistaken
-// for these (D188).
 const SERVER_ERROR = 500
 
 /**
- * A failed API call. `message` is for people (the backend's own `detail`, which the server writes for people, or one
- * of the client's own messages translated dynamically via `translation`), `status` is the HTTP status (0 when no
- * answer came back), and `problemType` is the problem's `type`, when it had one.
+ * A failed API call. `message` is written for people (the backend's own `detail` or a translated client error key),
+ * `status` is the HTTP status (0 when unreachable), and `problemType` is the RFC 9457 `type` if present.
  */
 export class ApiError extends UserFacingError {
-  /** The HTTP status; 0 when the backend couldn't be reached or its answer couldn't be read. */
   readonly status: number
-  /** The RFC 9457 problem's `type` (which kind of failure), when the backend sent one. */
   readonly problemType?: string
 
   constructor(message: string, status: number, problemType?: string, translation?: ErrorTranslation) {
@@ -95,21 +106,11 @@ export class ApiError extends UserFacingError {
     this.problemType = problemType
   }
 
-  /**
-   * An ApiError whose message is one of the client's own `common.errors` keys, translated on display via
-   * `useMessageOf()` so cached query errors automatically follow language switches.
-   */
   static ofText(key: CommonErrorKey, status: number, values: ErrorTranslationValues = {}): ApiError {
     const message = formatErrorTemplate(commonEn.errors[key], values)
     return new ApiError(message, status, undefined, { key, values })
   }
 
-  /**
-   * An ApiError from an error answer's body. Every backend error is an RFC 9457 problem:
-   * {"type", "title", "status", "detail", ...}; its `detail` becomes the message. A server error that isn't one came
-   * from the server in front of the backend, which couldn't reach it, so it's unreachableError(); any other body gives
-   * a plain "Request failed (status)".
-   */
   static fromProblem(body: unknown, status: number): ApiError {
     if (isObject(body) && typeof body.detail === "string" && body.detail.trim() !== "") {
       return new ApiError(body.detail, status, typeof body.type === "string" ? body.type : undefined)
@@ -119,70 +120,53 @@ export class ApiError extends UserFacingError {
   }
 }
 
-/**
- * The error when no answer came from the backend: the page's server can't be reached, or the server in front of the
- * backend answered for it (a 5xx without a problem). Its status is 0, "no answer", so queries still retry it. It
- * doesn't name an address (the browser console's failed request, or the web server's terminal, does, for developers).
- */
+/** The error when no answer came from the backend (status 0 so queries may still retry once). */
 export function unreachableError(): ApiError {
   return ApiError.ofText("unreachable", 0, { app: APP_NAME })
 }
 
-// What an openapi-fetch call resolves to: the data (on success) or the problem (on error).
 interface Outcome<T> {
   data?: T
   error?: unknown
   response: Response
 }
 
-// Await an openapi-fetch call; throw an ApiError with the problem's message if it failed.
 async function settle<T>(pending: Promise<Outcome<T>>): Promise<Outcome<T>> {
   let outcome: Outcome<T>
   try {
     outcome = await pending
   } catch (error) {
-    // Cancelled on purpose: let the caller (TanStack Query, the Stop button) see that as it is.
     if (isAbort(error)) throw error
-    // fetch throws a TypeError when there's no response at all: the page's server is down or the network is.
-    // Anything else (a body that isn't valid JSON) means the backend answered, but unreadably.
     throw error instanceof TypeError ? unreachableError() : ApiError.ofText("unreadable", 0)
   }
   if (!outcome.response.ok) throw ApiError.fromProblem(outcome.error, outcome.response.status)
   return outcome
 }
 
-/**
- * Awaits a call that answers with data, and returns the data. Throws ApiError if the request failed or the answer
- * was empty; an aborted request is re-thrown as it is (so TanStack Query or the Stop button can ignore it).
- */
+/** Awaits a call that answers with data, throwing ApiError on failure or empty body. */
 export async function unwrap<T>(pending: Promise<Outcome<T>>): Promise<T> {
   const { data, response } = await settle(pending)
   if (data === undefined) throw ApiError.ofText("emptyAnswer", response.status, { status: response.status })
   return data
 }
 
-/** A file the API sent as an attachment: its bytes, and the name the server gave it (null if it gave none). */
+/** A file the API sent as an attachment: its bytes, and the filename header if present. */
 export interface DownloadedFile {
   blob: Blob
   name: string | null
 }
 
-// The file name in a Content-Disposition header: attachment; filename="spendwise-2026-11.csv" (quoted, unquoted or RFC 5987).
 const ATTACHMENT_NAME = /filename\*?=(?:UTF-8''|"?)([^";\r\n\\/]+)"?/i
 
-/**
- * Awaits a call made with `parseAs: "blob"` that answers with a file, and returns its bytes and the name the server
- * gave it. Throws like unwrap().
- */
+/** Awaits a `parseAs: "blob"` download call, returning bytes and server filename. */
 export async function unwrapFile(pending: Promise<Outcome<Blob>>): Promise<DownloadedFile> {
   const blob = await unwrap(pending)
-  // Read again from the same answer: settle() already checked it, so this only reads its header.
   const { response } = await pending
   const match = ATTACHMENT_NAME.exec(response.headers.get("Content-Disposition") ?? "")
   return { blob, name: match ? match[1] : null }
 }
 
-/** Awaits a call that answers with nothing (204 No Content), like a delete. Throws like unwrap(). */
+/** Awaits a 204 No Content API call, throwing ApiError on failure. */
 export async function unwrapEmpty(pending: Promise<Outcome<unknown>>): Promise<void> {
   await settle(pending)
 }

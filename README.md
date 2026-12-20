@@ -19,7 +19,7 @@
 
 - **Modular Monolith (`backend/`):** Nine domain modules communicate through public module contracts (`__init__.py`) and a typed CQRS `MessageBus`, with cross-module database joins forbidden and automated rule checks enforced in CI (`backend/scripts/check_rules.py`).
 - **Multi-Protocol AI Architecture:** Combines **AG-UI** event streaming, server-validated **A2UI** interactive cards/charts/forms, an embedded/HTTP **MCP** server for user-scoped AI client access, **Agent Skills** with isolated `python -I` report computation, and three **A2A** specialist agents (`receipt`, `currency`, `insights`) hosted in-process on `main`.
-- **Security by Construction:** Backend-for-Frontend (**BFF**) OIDC authentication with `HttpOnly` / `SameSite=Strict` session cookies and CSRF checks, `owner_id` scoping on every owned query and mutation, streaming request-body size limits, database-backed destructive action approvals, and localized **RFC 9457** errors that never leak internal exceptions or third-party error strings.
+- **Security by Construction:** Managed authentication decoupled behind backend (`IdentityProvider` / `AUTH_PROVIDER=clerk`) and frontend (`features/auth/providers/`) seams with local RS256 JWKS JWT verification and CSRF checks, `owner_id` scoping on every owned query and mutation, streaming request-body size limits, database-backed destructive action approvals, and localized **RFC 9457** errors that never leak internal exceptions or third-party error strings.
 - **Public Website & SEO (`web/`):** Server-rendered global marketing routes (`/`, `/how-it-works`, `/features`, `/faq`, `/contact`, and `/hi/...` mirrors) in plain consumer language, plus `/privacy-policy` and `/terms-of-service` for onboarding consent and sign-in, with `hreflang` alternates, JSON-LD structured data, dynamic Open Graph images, custom vector/adaptive favicons, and an interactive walkthrough player alongside the client-rendered workspace.
 
 ---
@@ -54,11 +54,11 @@ flowchart LR
 
     Next --- Public
     Next --- Workspace
-    Next -->|"Relative /api/v1/* + Session Cookie + X-CSRF"| API["FastAPI Modular Monolith (backend/app)"]
+    Next -->|"Relative /api/v1/* + Session JWT + X-CSRF"| API["FastAPI Modular Monolith (backend/app)"]
     MCP --> Bus
 
     subgraph Backend["CQRS Modular Monolith"]
-        Guards["Security Headers, BodySizeLimit, Rate Limits, OIDC Auth, RFC 9457"]
+        Guards["Security Headers, BodySizeLimit, Rate Limits, JWT Auth, RFC 9457"]
         Bus["MessageBus & Unit of Work (core/cqrs.py)"]
         Modules["accounts · categories · expenses · budgets · receipts · reports · conversations · assistant · mcp"]
         Guards --> Bus
@@ -72,7 +72,7 @@ flowchart LR
         Skills["Sandboxed Skills: categorization · monthly-report"]
     end
 
-    Infra["Infrastructure: Gemini · OpenID Connect · Neon PostgreSQL · FileStore (Backblaze B2)"]
+    Infra["Infrastructure: Gemini · Clerk Auth (AUTH_PROVIDER) · Neon PostgreSQL · FileStore (Backblaze B2)"]
 
     Modules --> Agents
     Modules --> Skills
@@ -90,7 +90,7 @@ For deeper diagrams and boundary rules, see [How trackwise.ai Works](docs/how_tr
 2. **Generated Full-Stack Contracts:** [`backend/scripts/export_contracts.py`](backend/scripts/export_contracts.py) exports FastAPI's OpenAPI specification (`web/openapi.json`) and shared enums/limits/A2UI/AG-UI constants (`contracts.gen.ts`), and `npm run gen:api` generates `schema.gen.ts` for compile-time typed `openapi-fetch` queries.
 3. **Untrusted Data & AI Guardrails:** Receipts and LLM extractions are treated as untrusted data (no tools allowed during image extraction, Pydantic `model_validate`, allow-listed categories/payment methods), A2UI trees enforce strict depth (`<= 12`), component count (`<= 300`), and safe client actions, and CSV exports sanitize formula triggers (`=`, `+`, `-`, `@`).
 4. **Full Localization (`en` / `hi`):** Both the React UI (`i18next` lazy namespaces typed against `en.ts`) and server-generated cards, tool chips, and RFC 9457 error details (`Accept-Language` + Babel CLDR money/date formatting) stay aligned.
-5. **100% Seam-Driven Testability:** `bootstrap.build(clock, llm, tools, engine, files, identity, sealer, agents, skills, settings)` accepts fakes/in-memory engines without monkeypatching.
+5. **100% Seam-Driven Testability:** `bootstrap.build(clock, llm, tools, engine, files, identity, agents, skills, settings)` accepts fakes/in-memory engines without monkeypatching.
 
 ---
 
@@ -103,26 +103,28 @@ For deeper diagrams and boundary rules, see [How trackwise.ai Works](docs/how_tr
 | **Product** | [Roadmap](docs/roadmap.md) | Completed phases and planned extensions (recurring expenses, multi-currency, billing) |
 | **Architecture** | [Architecture](docs/architecture.md) | Modular monolith layers, CQRS bus, vertical slices, feature slices, and 14 scans |
 | **Architecture** | [Assistant Architecture](docs/assistant_architecture.md) | AG-UI loop, A2UI surfaces, approvals, A2A delegation, and Agent Skills |
-| **Architecture** | [Architecture Decisions (ADRs)](docs/decisions.md) | Key technical choices and trade-offs (`D1–D221`) |
-| **Security** | [Security Architecture](docs/security.md) | BFF sessions, OIDC, BOLA/IDOR isolation, A2A/MCP hardening, A2UI safety, and CSP |
-| **API & Data** | [API Reference](docs/api_endpoints.md) | REST `/api/v1`, `/mcp`, OIDC routes, streaming chat, and RFC 9457 problems |
-| **API & Data** | [Database Schema](docs/database_schema.md) | 9 tables (`0001`–`0013`), `BigInteger` money storage, and module ownership |
+| **Architecture** | [Architecture Decisions (ADRs)](docs/decisions.md) | Key technical choices and trade-offs (`D1–D228`) |
+| **Security** | [Security Architecture](docs/security.md) | Decoupled Clerk JWT auth, CSRF, BOLA/IDOR isolation, A2A/MCP hardening, A2UI safety, and CSP |
+| **API & Data** | [API Reference](docs/api_endpoints.md) | REST `/api/v1`, `/mcp`, auth/account routes, streaming chat, and RFC 9457 problems |
+| **API & Data** | [Database Schema](docs/database_schema.md) | Tables (`0001`–`0014`), `BigInteger` money storage, and module ownership |
 | **Setup** | [Getting Started](docs/getting_started.md) | Environment setup, Neon PostgreSQL, migrations, seed data, and MCP clients |
-| **Setup** | [Configuration](docs/configuration.md) | `.env` reference, timeouts, quotas, upload limits, and rate limits |
-| **Setup** | [Identity Provider Setup](docs/identity_provider.md) | OIDC configuration (ZITADEL / Keycloak / Authentik) and switching providers |
+| **Setup** | [Configuration](docs/configuration.md) | `.env` and `web/.env` reference, timeouts, quotas, upload limits, and rate limits |
+| **Setup** | [Identity Provider Setup](docs/identity_provider.md) | Clerk setup (Email + Password & Google only) and decoupled provider switching |
 | **Contributing** | [Backend Onboarding](docs/backend_onboarding.md) · [Frontend Onboarding](docs/frontend_onboarding.md) | Vertical slice and React feature-slice implementation recipes + [AGENTS.md](AGENTS.md) |
 
 ---
 
 ## Quick Start
 
-> **Prerequisites:** Python 3.11+, Node.js 20+, a PostgreSQL connection string (e.g. Neon), a Gemini API key, and an OpenID Connect provider. Full step-by-step instructions live in [Getting Started](docs/getting_started.md).
+> **Prerequisites:** Python 3.11+, Node.js 20+, a PostgreSQL connection string (e.g. Neon), a Gemini API key, and a Clerk application (Email + Password & Google). Full step-by-step instructions live in [Getting Started](docs/getting_started.md).
 
 ### 1. Configure Environment & Seed Database
 
 ```powershell
 Copy-Item .env.example .env
-# Populate DATABASE_URL, GEMINI_API_KEY, SESSION_ENCRYPTION_KEYS, OIDC_*, and B2_* values in .env
+Copy-Item web\.env.example web\.env
+# Populate DATABASE_URL, GEMINI_API_KEY, CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, and B2_* in .env
+# Populate NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in web\.env
 
 python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
@@ -179,7 +181,7 @@ trackwise.ai/
 │   ├── scripts/                      # check.py (9 CI gates), check_rules.py, export_contracts.py
 │   └── app/
 │       ├── core/                     # CQRS bus, errors, money/month/clock primitives, ports
-│       ├── infrastructure/           # Gemini LLM, A2A client, OIDC, Fernet, Neon DB, FileStore (storage/b2)
+│       ├── infrastructure/           # Gemini LLM, A2A client, identity (Clerk), Neon DB, FileStore (storage/b2)
 │       ├── web/                      # Auth deps, CSRF, BodySizeLimit, rate limits, security headers
 │       ├── modules/                  # accounts, assistant, budgets, categories, conversations,
 │       │                             # expenses, mcp, receipts, reports

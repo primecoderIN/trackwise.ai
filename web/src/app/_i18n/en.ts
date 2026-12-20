@@ -18,8 +18,9 @@ const en = {
     categories: "Categories",
     reports: "Reports",
     settings: "Settings",
-    // Only the browser tab's title (the sign-in page has its own heading).
+    // Only the browser tab's title (the auth pages have their own headings).
     signIn: "Sign in",
+    signUp: "Sign up",
   },
   palette: {
     open: "Search or jump to…",

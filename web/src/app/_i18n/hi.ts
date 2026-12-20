@@ -23,6 +23,7 @@ const hi: Translation<typeof en> = {
     reports: "रिपोर्ट",
     settings: "सेटिंग्स",
     signIn: "साइन इन",
+    signUp: "साइन अप",
   },
   palette: {
     open: "खोजें या पेज पर जाएँ…",

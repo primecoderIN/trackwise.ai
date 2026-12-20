@@ -6,7 +6,7 @@
 // texts load with it.
 
 export { SettingsPage } from "@/features/account"
-export { SignInPage } from "@/features/auth"
+export { SignInPage, SignUpPage } from "@/features/auth"
 export { BudgetsPage } from "@/features/budgets"
 export { CategoriesPage } from "@/features/categories"
 export { DashboardPage } from "@/features/dashboard"

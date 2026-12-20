@@ -72,8 +72,25 @@ STORAGE_PROVIDER_FILES = {
     "backend/app/infrastructure/storage/b2.py",
     "backend/app/infrastructure/storage/b2_wire.py",
 }
-# No identity provider's name in the code (D185).
+# Legacy removed identity vendor names stay banned across backend and web source.
 PROVIDER_NAMES = re.compile(r"zitadel", re.IGNORECASE)
+# Active identity vendor adapter references stay confined to backend adapter + bootstrap and web adapter + auth-proxy.
+IDENTITY_BACKEND_PATTERN = re.compile(
+    r"infrastructure\.identity\.clerk|\bClerkIdentityProvider\b|\bClerkJwksCache\b|\bparse_publishable_key\b"
+)
+IDENTITY_BACKEND_FILES = {
+    "backend/app/bootstrap.py",
+    "backend/app/infrastructure/identity/__init__.py",
+    "backend/app/infrastructure/identity/clerk.py",
+    "backend/app/infrastructure/identity/clerk_keys.py",
+}
+IDENTITY_WEB_PATTERN = re.compile(r"@clerk/")
+IDENTITY_WEB_FILES = {
+    "web/src/auth-proxy.ts",
+    "web/src/features/auth/providers/clerk/appearance.ts",
+    "web/src/features/auth/providers/clerk/clerk-provider.tsx",
+    "web/src/features/auth/providers/clerk/clerk-widgets.tsx",
+}
 # A person's data is read with its owner in the same statement (D190), never session.get(Table, id).
 OWNED_DATA_MODULES = ("accounts", "expenses", "budgets", "conversations", "receipts", "assistant", "splits")
 SESSION_GET = re.compile(r"session\.get\(")
@@ -201,10 +218,15 @@ def text_rules() -> list[str]:
     sources = [*python_files(APP, AGENTS, *ENTRY_SCRIPTS), *WEB_SRC.rglob("*.ts"), *WEB_SRC.rglob("*.tsx")]
     for path in sources:
         content = path.read_text(encoding="utf-8")
+        rel = relative(path)
         if PROVIDER_NAMES.search(content):
-            problems.append(f"{relative(path)} names an identity provider")
-        if STORAGE_PROVIDER_PATTERN.search(content) and relative(path) not in STORAGE_PROVIDER_FILES:
-            problems.append(f"{relative(path)} references a file-storage vendor adapter directly")
+            problems.append(f"{rel} names a removed identity provider")
+        if IDENTITY_BACKEND_PATTERN.search(content) and rel not in IDENTITY_BACKEND_FILES:
+            problems.append(f"{rel} references the backend identity vendor adapter directly")
+        if IDENTITY_WEB_PATTERN.search(content) and rel not in IDENTITY_WEB_FILES:
+            problems.append(f"{rel} imports the web identity vendor SDK outside its adapter")
+        if STORAGE_PROVIDER_PATTERN.search(content) and rel not in STORAGE_PROVIDER_FILES:
+            problems.append(f"{rel} references a file-storage vendor adapter directly")
     for module in OWNED_DATA_MODULES:
         for path in python_files(MODULES / module):
             if relative(path) not in SESSION_GET_ALLOWED and SESSION_GET.search(path.read_text(encoding="utf-8")):

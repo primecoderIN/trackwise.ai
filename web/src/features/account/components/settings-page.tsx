@@ -10,7 +10,7 @@ import { PageHeader } from "@/shared/components/page-header"
 
 import { PreferencesCard } from "./preferences-card"
 import { ProfileCard } from "./profile-card"
-import { SessionsCard } from "./sessions/sessions-card"
+import { SecurityCard } from "./security-card"
 import { TokensCard } from "./tokens/tokens-card"
 
 type SettingsSection = "profile" | "preferences" | "security" | "developer"
@@ -118,7 +118,7 @@ export function SettingsPage() {
         >
           {section === "profile" && <ProfileCard />}
           {section === "preferences" && <PreferencesCard />}
-          {section === "security" && <SessionsCard />}
+          {section === "security" && <SecurityCard />}
           {section === "developer" && <TokensCard />}
         </div>
       </div>

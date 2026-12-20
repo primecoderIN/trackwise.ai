@@ -198,19 +198,10 @@ export const AUTH = {
   "csrfHeader": "X-CSRF",
   "csrfValue": "1",
   "signInPage": "/sign-in",
+  "signUpPage": "/sign-up",
   "dashboardPage": "/dashboard",
   "params": {
-    "option": "option",
-    "returnTo": "return_to",
-    "session": "sid",
-    "error": "error"
-  },
-  "failures": {
-    "cancelled": "cancelled",
-    "expired": "expired",
-    "rejected": "rejected",
-    "notAllowed": "not-allowed",
-    "unavailable": "unavailable"
+    "returnTo": "return_to"
   }
 } as const
 

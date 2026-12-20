@@ -5,7 +5,7 @@
 const en = {
   page: {
     title: "Settings",
-    description: "Your profile, display preferences, signed-in browsers, and developer access.",
+    description: "Your profile, display preferences, account security, and developer access.",
   },
   sections: {
     label: "Settings sections",
@@ -36,24 +36,12 @@ const en = {
     themeDescription: "Switch between light and dark mode, or follow your device (saved on this browser).",
     saved: "Preferences saved.",
   },
-  sessions: {
-    title: "Where you're signed in",
-    description: "Every browser signed in to your account. To sign out of this one, use the menu at the top right.",
-    loadFailed: "Couldn't load where you're signed in",
-    // A browser and its system, e.g. "Edge on Windows" (both are product names, not translated).
-    deviceOn: "{browser} on {system}",
-    unknownDevice: "Unknown browser",
-    thisBrowser: "This browser",
-    times: "Signed in {signedIn} · Last active {lastActive}",
-    signOut: "Sign out",
-    // What a screen reader says for a row's Sign out button.
-    signOutLabel: "Sign out {device}, signed in {signedIn}",
-    signedOut: "That browser is signed out.",
-    signOutOthers: "Sign out everywhere else",
-    signOutOthersTitle: "Sign out everywhere else?",
-    signOutOthersDescription:
-      "Every other browser signed in to your account will be signed out. This one stays signed in.",
-    othersSignedOut: "Every other browser is signed out.",
+  security: {
+    title: "Account security",
+    description: "Manage your password, connected Google account, and active devices in one place.",
+    accountTitle: "Sign-in methods and active devices",
+    accountHint: "Update your password, manage your Google sign-in link, or sign out of other browsers.",
+    manage: "Manage security",
   },
   tokens: {
     title: "Access tokens",

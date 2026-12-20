@@ -1,12 +1,10 @@
 """Settings and fixed values the whole backend reads (infrastructure).
 
-Values that differ between machines (the Gemini key and model, the database URL, Backblaze B2 settings, the
-sign-in provider and its keys) come from the environment or .env, into one Settings object that get_settings() reads
-on first use and keeps: importing this file reads nothing. Values that are part of the design (the API prefix and
-version, the MCP path) are constants instead: they change in code, together with the contract, never per machine. Read
-by db.py (the default engine), the composition root (which hands the Gemini key and model to the Gemini adapter, the
-object-storage credentials to the FileStore adapter, and the OIDC_* settings, PUBLIC_URL and the session keys to
-sign-in), main.py (the constants), the migrations and the export script. docs/configuration.md lists every setting.
+Values that differ between machines (the Gemini key and model, the database URL, object storage settings, and the
+configured identity provider settings) come from the environment or .env, into one Settings object that get_settings()
+reads on first use and keeps: importing this file reads nothing. Values that are part of the design (the API prefix
+and version, the MCP path) are constants instead: they change in code, together with the contract, never per machine.
+docs/configuration.md lists every setting.
 """
 
 from functools import cache
@@ -20,7 +18,6 @@ from sqlalchemy import make_url
 from sqlalchemy.exc import ArgumentError
 
 from app.infrastructure.files import normalize_storage_prefix
-from app.infrastructure.identity.options import OidcLoginOption
 
 # This file is backend/app/infrastructure/config.py, so parents[2] is backend/ and its parent is the project folder.
 # Absolute paths mean it works no matter which folder the app is started from.
@@ -41,102 +38,108 @@ POSTGRESQL_DRIVER = "psycopg"
 # Supported file-storage backends; adding another provider means registering a builder in bootstrap._FILE_STORES.
 STORAGE_PROVIDERS = ("b2",)
 DEFAULT_STORAGE_PROVIDER = "b2"
+# Supported identity providers; adding another provider means registering a builder in bootstrap._IDENTITY_PROVIDERS.
+AUTH_PROVIDERS = ("clerk",)
+DEFAULT_AUTH_PROVIDER = "clerk"
+MAX_ISSUER_LENGTH = 255
 
 
-# Every setting that can differ between machines. pydantic-settings fills each field from the environment
-# variable of the same name, in any letter case (GEMINI_MODEL -> gemini_model), or else from .env. A value
-# of the wrong type stops the app at startup with a validation error, instead of failing later on first use.
+def _validate_origin(value: str, setting_name: str) -> str:
+    """Validate `value` as an http(s) origin (scheme + host[:port], no path, query, fragment, or credentials)."""
+    parts = urlsplit(value.rstrip("/"))
+    bad_parts = parts.path or parts.query or parts.fragment or parts.username or parts.password
+    if parts.scheme not in ("http", "https") or not parts.hostname or bad_parts:
+        raise ValueError(f"{setting_name} must be an origin such as https://trackwise.ai (no path)")
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def _validate_http_url(value: str | None, setting_name: str, *, max_length: int = 2048) -> str | None:
+    """Validate an optional http(s) URL without query, fragment, or embedded credentials."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    parts = urlsplit(cleaned)
+    bad_parts = parts.query or parts.fragment or parts.username or parts.password
+    if len(cleaned) > max_length or parts.scheme not in ("http", "https") or not parts.hostname or bad_parts:
+        raise ValueError(
+            f"{setting_name} must be an http(s) URL (at most {max_length} characters, no query or fragment)"
+        )
+    return cleaned
+
+
 class Settings(BaseSettings):
+    """Machine-specific runtime settings loaded lazily from environment variables and `.env`."""
+
     model_config = SettingsConfigDict(
         env_file=PROJECT_DIR / ".env",
-        # Treat "KEY=" (empty) as not set, so the "is it missing?" checks are simple.
         env_ignore_empty=True,
-        # .env may hold settings for other parts of the project; don't fail on them.
         extra="ignore",
     )
 
-    # SecretStr keeps the key out of logs and error messages if settings get printed.
+    # SecretStr keeps keys out of logs and error messages if settings get printed.
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
-    # How many requests each person may make per minute, and per day, to the routes that call the language model
-    # (POST /agent, /chat, /parse): each one spends Gemini quota (D194). Counted in memory, per server process.
+    # Per-person rate limits for model-backed routes (POST /agent, /chat, /parse, D194).
     model_requests_per_minute: int = Field(default=10, ge=1)
     model_requests_per_day: int = Field(default=300, ge=1)
-    # The Neon/PostgreSQL connection string is required at runtime and must never appear in logs.
+    # Neon/PostgreSQL connection string (required at runtime).
     database_url: SecretStr | None = None
-    # Object storage provider for uploaded receipts (required at runtime to upload/read receipts; D221).
-    # Defaults to "b2" (Backblaze B2); set B2_KEY_ID, B2_APPLICATION_KEY and B2_BUCKET_NAME together.
+    # Object storage provider for uploaded receipts (default: Backblaze B2, D221).
     storage_provider: str = DEFAULT_STORAGE_PROVIDER
     b2_key_id: str | None = None
     b2_application_key: SecretStr | None = None
     b2_bucket_name: str | None = None
     b2_bucket_id: str | None = None
     b2_prefix: str = "receipts/"
-    # The Agent Skills the assistant may read (D208): one folder per skill, each with its SKILL.md. Part of the
-    # repository; read once, at the first turn.
+    # Agent Skills directory (D208).
     skills_dir: Path = PROJECT_DIR / "skills"
 
-    # Sign-in (Phase 22): the OpenID Connect provider people sign in with (D185). Any provider that implements the
-    # standard works; these are its issuer URL and this app's registration there (a confidential "web" client).
-    # Until the issuer, client id and secret and SESSION_ENCRYPTION_KEYS are all set, nobody can sign in, and
-    # every route but /health and the sign-in routes answers 401.
-    oidc_issuer: str | None = None
-    oidc_client_id: str | None = None
-    oidc_client_secret: SecretStr | None = None
-    # The scopes every sign-in asks for, space-separated. Add a provider's own when it needs one for roles.
-    oidc_scopes: str = "openid profile email"
-    # The sign-in page's buttons, a JSON list (identity/options.py). Empty: one button, the provider's own page.
-    oidc_login_options: list[OidcLoginOption] = Field(default_factory=list)
-    # Where the tokens list the person's roles, and the role they must have to sign in. Both unset: anyone the
-    # provider lets sign in may (then limit who that is at the provider: docs/identity_provider.md).
-    oidc_role_claim: str | None = None
-    oidc_required_role: str | None = None
-    # The address people open the web app at (scheme, host and port: no path). The provider sends them back to
-    # <PUBLIC_URL>/api/v1/auth/callback, which must be registered there exactly; the browser reaches the API here too
-    # (one origin, D184).
+    # Identity provider selection & generic auth controls (D228). Another provider registers in bootstrap.py.
+    auth_provider: str = DEFAULT_AUTH_PROVIDER
+    # Optional extra origins allowed in session JWT `azp` alongside PUBLIC_URL (e.g. preview deployments).
+    auth_authorized_parties: list[str] = Field(default_factory=list)
+    # Optional JWT claim path and required role name to restrict access to a subset of users.
+    auth_role_claim: str | None = None
+    auth_required_role: str | None = None
+    # Clerk adapter settings (when AUTH_PROVIDER=clerk). Issuer & JWKS URL derive automatically from publishable key.
+    clerk_publishable_key: str | None = None
+    clerk_secret_key: SecretStr | None = None
+    clerk_issuer: str | None = None
+    clerk_jwks_url: str | None = None
+    # The origin people open the web app at (scheme, host and port: no path). Used as default `azp` and HTTPS flag.
     public_url: str = "http://localhost:5173"
-    # Keys that seal the ID token each session keeps (Fernet, a JSON list, newest first). Make one with:
-    # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-    session_encryption_keys: list[SecretStr] = Field(default_factory=list)
-    # The session cookie's Secure flag (and its __Host- prefix). Leave it on: browsers accept Secure cookies on
-    # http://localhost; turn it off only for a browser that doesn't.
-    cookie_secure: bool = True
 
-    # A pydantic validator: it runs as the settings are read.
     @field_validator("public_url")
     @classmethod
     def _origin_only(cls, value: str) -> str:
-        """PUBLIC_URL as an origin: http(s), a host (no credentials), no path. Raises ValueError otherwise."""
-        parts = urlsplit(value.rstrip("/"))
-        bad_parts = parts.path or parts.query or parts.fragment or parts.username or parts.password
-        if parts.scheme not in ("http", "https") or not parts.hostname or bad_parts:
-            raise ValueError("PUBLIC_URL must be an origin such as https://spendwise.example (no path)")
-        return f"{parts.scheme}://{parts.netloc}"
+        return _validate_origin(value, "PUBLIC_URL")
 
-    @field_validator("oidc_issuer")
+    @field_validator("auth_provider")
     @classmethod
-    def _valid_issuer(cls, value: str | None) -> str | None:
-        """OIDC_ISSUER must be an http(s) URL with a host, no query/fragment, and fit the 255-char DB column."""
-        if value is None:
-            return None
-        parts = urlsplit(value)
-        bad_parts = parts.query or parts.fragment or parts.username or parts.password
-        if len(value) > 255 or parts.scheme not in ("http", "https") or not parts.hostname or bad_parts:
-            raise ValueError("OIDC_ISSUER must be an http(s) URL (at most 255 characters, no query or fragment)")
-        return value
+    def _valid_auth_provider(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in AUTH_PROVIDERS:
+            raise ValueError(f"AUTH_PROVIDER must be one of {', '.join(AUTH_PROVIDERS)}")
+        return cleaned
 
-    @field_validator("oidc_scopes")
+    @field_validator("auth_authorized_parties")
     @classmethod
-    def _includes_openid(cls, value: str) -> str:
-        """OIDC_SCOPES must include the required `openid` scope (OpenID Connect Core 1.0, 3.1.2.1)."""
-        if "openid" not in value.split():
-            raise ValueError("OIDC_SCOPES must include 'openid'")
-        return value
+    def _valid_authorized_parties(cls, values: list[str]) -> list[str]:
+        return [_validate_origin(item, "AUTH_AUTHORIZED_PARTIES") for item in values]
+
+    @field_validator("clerk_issuer")
+    @classmethod
+    def _valid_clerk_issuer(cls, value: str | None) -> str | None:
+        return _validate_http_url(value, "CLERK_ISSUER", max_length=MAX_ISSUER_LENGTH)
+
+    @field_validator("clerk_jwks_url")
+    @classmethod
+    def _valid_clerk_jwks_url(cls, value: str | None) -> str | None:
+        return _validate_http_url(value, "CLERK_JWKS_URL")
 
     @field_validator("storage_provider")
     @classmethod
     def _valid_storage_provider(cls, value: str) -> str:
-        """Require a supported STORAGE_PROVIDER name (case-insensitive, trimmed)."""
         cleaned = value.strip().lower()
         if cleaned not in STORAGE_PROVIDERS:
             raise ValueError(f"STORAGE_PROVIDER must be one of {', '.join(STORAGE_PROVIDERS)}")
@@ -145,7 +148,6 @@ class Settings(BaseSettings):
     @field_validator("b2_key_id", "b2_bucket_name", "b2_bucket_id")
     @classmethod
     def _valid_b2_name(cls, value: str | None) -> str | None:
-        """Trim storage identifiers/bucket names and reject blank strings or path separators."""
         if value is None:
             return None
         cleaned = value.strip()
@@ -156,12 +158,10 @@ class Settings(BaseSettings):
     @field_validator("b2_prefix")
     @classmethod
     def _valid_b2_prefix(cls, value: str) -> str:
-        """Normalize B2_PREFIX to '' or '<prefix>/' and reject '..' or backslashes."""
         return normalize_storage_prefix(value, setting_name="B2_PREFIX")
 
     @model_validator(mode="after")
     def _complete_b2_group(self) -> Self:
-        """Require B2_KEY_ID, B2_APPLICATION_KEY and B2_BUCKET_NAME together when any B2_* value is set."""
         any_set = any(
             value is not None
             for value in (self.b2_key_id, self.b2_application_key, self.b2_bucket_name, self.b2_bucket_id)
@@ -189,15 +189,18 @@ class Settings(BaseSettings):
         """Whether Backblaze B2 settings are complete."""
         return not self.missing_for_b2()
 
-    def missing_for_sign_in(self) -> list[str]:
-        """The names of the settings sign-in still needs; empty when it can work."""
-        needed = {
-            "OIDC_ISSUER": self.oidc_issuer,
-            "OIDC_CLIENT_ID": self.oidc_client_id,
-            "OIDC_CLIENT_SECRET": self.oidc_client_secret,
-            "SESSION_ENCRYPTION_KEYS": self.session_encryption_keys or None,
-        }
-        return [name for name, value in needed.items() if value is None]
+    def allowed_auth_parties(self) -> frozenset[str]:
+        """All origins permitted in session JWT `azp` claims (PUBLIC_URL plus any configured extras)."""
+        return frozenset({self.public_url, *self.auth_authorized_parties})
+
+    def missing_for_clerk(self) -> list[str]:
+        """The names of the Clerk settings still needed; empty when Clerk sign-in can work."""
+        missing: list[str] = []
+        if self.clerk_issuer is None and self.clerk_publishable_key is None:
+            missing.append("CLERK_PUBLISHABLE_KEY")
+        if self.clerk_secret_key is None:
+            missing.append("CLERK_SECRET_KEY")
+        return missing
 
     def require_database_url(self) -> str:
         """Return a PostgreSQL connection URL, or fail without exposing its credentials."""
@@ -217,7 +220,5 @@ class Settings(BaseSettings):
 
 @cache
 def get_settings() -> Settings:
-    """The settings, read from the environment and .env on the first call, then kept for the process. Real
-    environment variables override .env. Called by the composition root, main.py, the migrations and db.py's default
-    engine, never at import, so importing the backend reads no file."""
+    """The settings, read from the environment and .env on first call, then kept for the process."""
     return Settings()

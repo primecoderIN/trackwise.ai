@@ -104,7 +104,7 @@ export const EN_SITE_TEXTS: SiteCoreTexts = {
         eyebrow: "Privacy & Control",
         title: "Built so your personal spending stays yours",
         description:
-          "Passwordless sign-in, strict per-account isolation (personal expenses never leak into shared groups), session management, and explicit confirmations.",
+          "Email & password or Google sign-in, strict per-account isolation (personal expenses never leak into shared groups), device management, and explicit confirmations.",
         hrefKey: "faq",
         hash: "#privacy-security-languages",
         linkLabel: "Read privacy & safety FAQ",
@@ -117,7 +117,7 @@ export const EN_SITE_TEXTS: SiteCoreTexts = {
         step: "01",
         title: "Sign in safely & set your preferences",
         description:
-          "Sign in with your trusted provider account, pick your language (English or Hindi), default currency, and timezone, and optionally set an initial monthly limit.",
+          "Sign in with email and password or Google, pick your language (English or Hindi), default currency, and timezone, and optionally set an initial monthly limit.",
       },
       {
         step: "02",

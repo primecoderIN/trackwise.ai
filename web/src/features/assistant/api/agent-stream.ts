@@ -8,7 +8,7 @@ import { EventSchemas } from "@ag-ui/core/schemas"
 
 import { A2UI, AGUI } from "@/shared/api/contracts.gen"
 import * as http from "@/shared/api/http"
-import { ApiError, apiHeaders, unreachableError } from "@/shared/api/http"
+import { ApiError, requestHeaders, unreachableError } from "@/shared/api/http"
 import type { paths } from "@/shared/api/schema.gen"
 import { isAbort, UserFacingError } from "@/shared/lib/errors"
 import { newId } from "@/shared/lib/ids"
@@ -105,9 +105,8 @@ async function startRun(
     // fetch, not EventSource: EventSource can only send GET requests, and a run needs a POST body.
     response = await fetch(AGENT_PATH, {
       method: "POST",
-      // The headers every API call carries: the run's language (the server writes its cards, progress labels and
-      // errors in it, and the model replies in it) and X-CSRF.
-      headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...apiHeaders() },
+      // The headers every API call carries: active language, X-CSRF, and the current session JWT.
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...(await requestHeaders()) },
       body: JSON.stringify(runInput(threadId, prompt, dataVersion, receipt)),
       signal,
     })
