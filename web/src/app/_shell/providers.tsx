@@ -12,6 +12,7 @@ import { AuthProvider } from "@/features/auth"
 import { ToastBridge } from "@/shared/components/toast-bridge"
 import { useLanguage } from "@/shared/i18n/use-language"
 import { ThemePersistGuard, ThemeProvider, useTheme } from "@/shared/theme"
+import { readDocumentTheme } from "@/shared/theme/apply-theme"
 
 import { queryClient } from "./query-client"
 
@@ -34,8 +35,12 @@ function DesignSystemBridge({ children }: { children: ReactNode }) {
     [t],
   )
 
+  // Read the boot-scripted attribute first so DesignSystemProvider's mount effect is a no-op during hydration,
+  // while ThemeProvider owns every user and OS switch through applyResolvedTheme.
+  const providerTheme = readDocumentTheme() ?? resolvedTheme
+
   return (
-    <DesignSystemProvider themeMode={resolvedTheme} direction={dir} toastLabels={toastLabels}>
+    <DesignSystemProvider themeMode={providerTheme} direction={dir} toastLabels={toastLabels}>
       <ThemePersistGuard />
       <ToastBridge />
       {children}
