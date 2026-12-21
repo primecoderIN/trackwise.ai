@@ -44,6 +44,7 @@ const hi: Translation<typeof en> = {
     allCategories: "सभी श्रेणियाँ",
     from: "कब से",
     to: "कब तक",
+    presetsLabel: "त्वरित तिथि सीमाएँ",
     presetThisMonth: "इस महीने",
     presetLastMonth: "पिछला महीना",
     presetLast30Days: "पिछले 30 दिन",

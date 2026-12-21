@@ -1,6 +1,6 @@
 // Full detail view of one Personal or Shared group: members, net balances, simplified settlements, invites, and ledger.
 
-import { Button, Card, SkeletonItem, Tag } from "@primecoderin/fast-ui-react"
+import { AvatarGroup, Button, Card, Popconfirm, SkeletonItem, Tag } from "@primecoderin/fast-ui-react"
 import { CardContent, CardHeader, CardTitle } from "@/shared/components/card-parts"
 import { toast } from "@/shared/lib/toast"
 import {
@@ -103,6 +103,9 @@ export function GroupDetailView({
   const isOwner = group.my_role === "owner"
   const isShared = group.kind === "shared"
   const archived = Boolean(group.archived_at)
+  const activeAvatarItems = detail.members
+    .filter((member) => member.is_active)
+    .map((member) => ({ id: String(member.id), name: member.display_name }))
 
   function presetFromTransfer(tr: SimplifiedTransfer): SettlePreset {
     return {
@@ -152,6 +155,7 @@ export function GroupDetailView({
       toast.success(t("groups.updated"))
     } catch (err) {
       toast.error(messageOf(err))
+      throw err
     }
   }
 
@@ -169,6 +173,16 @@ export function GroupDetailView({
             {isShared ? t("groups.shared") : t("groups.personal")}
           </Tag>
           {archived && <Tag>{t("groups.archivedBadge")}</Tag>}
+          {activeAvatarItems.length > 0 && (
+            <AvatarGroup
+              items={activeAvatarItems}
+              max={5}
+              size={30}
+              tone="soft"
+              aria-label={t("groups.memberCount", { count: activeAvatarItems.length })}
+              overflowLabel={(count) => t("groups.moreMembers", { count })}
+            />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -288,14 +302,24 @@ export function GroupDetailView({
                         ))
                       )}
                       {isOwner && !archived && member.is_active && member.role !== "owner" && balances.length === 0 && (
-                        <Button
-                          size="small"
-                          variant="subtle"
-                          className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
-                          onClick={() => void handleRemoveMember(member.id)}
-                        >
-                          {t("dialogs.group.removeMember")}
-                        </Button>
+                        <Popconfirm
+                          tone="danger"
+                          title={t("groups.removeMemberTitle", { name: member.display_name })}
+                          description={t("groups.removeMemberDescription")}
+                          confirmLabel={t("dialogs.group.removeMember")}
+                          cancelLabel={t("dialogs.cancel")}
+                          disabled={updateGroup.isPending}
+                          onConfirm={() => handleRemoveMember(member.id)}
+                          trigger={
+                            <Button
+                              size="small"
+                              variant="subtle"
+                              className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                            >
+                              {t("dialogs.group.removeMember")}
+                            </Button>
+                          }
+                        />
                       )}
                     </div>
                   </li>

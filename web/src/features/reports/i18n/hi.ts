@@ -16,6 +16,7 @@ const hi: Translation<typeof en> = {
   },
   downloads: {
     export: "निर्यात करें",
+    moreFormats: "अन्य निर्यात फ़ॉर्मैट",
     csv: "CSV डाउनलोड करें",
     md: "Markdown डाउनलोड करें",
     downloading: "डाउनलोड हो रहा है…",

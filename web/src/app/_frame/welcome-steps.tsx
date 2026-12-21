@@ -3,7 +3,14 @@
 // Step sections for the first-run welcome stepper: language, default currency & timezone, optional budget with
 // currency prefix, assistant starter prompts, and explicit Terms & Privacy consent. Part of app/_frame/.
 
-import { Button, CheckboxBox, TextField } from "@primecoderin/fast-ui-react"
+import {
+  Button,
+  ButtonGroup,
+  CardChoice,
+  CheckboxBox,
+  TextField,
+  type CardChoiceOption,
+} from "@primecoderin/fast-ui-react"
 import { Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
@@ -30,7 +37,7 @@ export function WelcomeLanguageStep({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-semibold text-fg">{t("welcome.stepLanguage")}</legend>
-      <div className="flex flex-wrap gap-2">
+      <ButtonGroup aria-label={t("welcome.stepLanguage")}>
         {LANGUAGE_CODES.map((code) => (
           <Button
             key={code}
@@ -44,7 +51,7 @@ export function WelcomeLanguageStep({
             {LANGUAGES[code].name}
           </Button>
         ))}
-      </div>
+      </ButtonGroup>
     </fieldset>
   )
 }
@@ -131,31 +138,31 @@ export function WelcomeExtrasSteps({
 
       <div className="flex flex-col gap-2">
         <div>
-          <p className="text-sm font-semibold text-fg">{t("welcome.stepAssistant")}</p>
+          <p id="welcome-assistant-label" className="text-sm font-semibold text-fg">
+            {t("welcome.stepAssistant")}
+          </p>
           <p className="text-xs text-fg-secondary">{t("welcome.assistantHint")}</p>
         </div>
-        <div className="flex flex-col gap-2">
-          {prompts.map((prompt, index) => {
-            const active = selectedPromptIndex === index
-            return (
-              <button
-                key={index}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectPrompt(active ? null : index)}
-                className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-start text-xs transition-colors ${
-                  active ? "border-primary-active bg-primary-light font-medium text-fg" : "border-line hover:bg-subtle"
-                }`}
-              >
-                <Sparkles
-                  className={`mt-0.5 size-3.5 shrink-0 ${active ? "text-primary-text" : "text-fg-secondary"}`}
-                  aria-hidden="true"
-                />
-                <span>“{prompt}”</span>
-              </button>
-            )
-          })}
-        </div>
+        <CardChoice
+          multiple
+          aria-labelledby="welcome-assistant-label"
+          value={selectedPromptIndex !== null ? [String(selectedPromptIndex)] : []}
+          onValueChange={(next) => {
+            if (next.length === 0) {
+              onSelectPrompt(null)
+              return
+            }
+            const chosen = Number(next[next.length - 1])
+            onSelectPrompt(Number.isFinite(chosen) ? chosen : null)
+          }}
+          options={
+            prompts.map((prompt, index) => ({
+              value: String(index),
+              title: `“${prompt}”`,
+              icon: <Sparkles className="size-3.5 text-primary-text" aria-hidden="true" />,
+            })) satisfies CardChoiceOption[]
+          }
+        />
       </div>
     </>
   )

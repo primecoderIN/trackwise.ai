@@ -1,14 +1,13 @@
-// The Reports page (/reports): pick a month with the shared MonthPicker, inspect KPI cards with semantic MoM deltas,
-// review colour-coded category and payment breakdowns, and export CSV/Markdown via a clean dropdown. Part of reports.
+// The Reports page (/reports): pick any month with MonthPicker, inspect KPI cards with semantic MoM deltas,
+// review colour-coded category and payment breakdowns, and export CSV in one click (or Markdown via SplitButton).
 
-import { Button, Card, Menu, MenuItem, SkeletonItem } from "@primecoderin/fast-ui-react"
-import { CardContent } from "@/shared/components/card-parts"
-import { toast } from "@/shared/lib/toast"
-import { ChevronDown, Download, FileBarChart, FileSpreadsheet, FileText } from "lucide-react"
+import { Card, MenuItem, SkeletonItem, SplitButton } from "@primecoderin/fast-ui-react"
+import { Download, FileBarChart, FileSpreadsheet, FileText } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 import { DEFAULT_CURRENCY, REPORT_FORMATS } from "@/shared/api/contracts.gen"
+import { CardContent } from "@/shared/components/card-parts"
 import { EmptyState } from "@/shared/components/empty-state"
 import { MonthPicker } from "@/shared/components/month-picker"
 import { PageHeader } from "@/shared/components/page-header"
@@ -17,6 +16,7 @@ import { SectionError } from "@/shared/components/section-error"
 import { ROUTES } from "@/shared/config/routes"
 import { currentMonth } from "@/shared/lib/format"
 import { saveFile } from "@/shared/lib/save-file"
+import { toast } from "@/shared/lib/toast"
 import { useFormatters } from "@/shared/lib/use-formatters"
 import { useMessageOf } from "@/shared/lib/use-message-of"
 
@@ -24,7 +24,9 @@ import { fetchMonthlyReportFile, type ReportFormat } from "../api"
 import { useMonthlyReport } from "../queries"
 import { ReportBreakdowns, ReportStatCards } from "./report-sections"
 
-/** The Reports page: monthly summary, comparison with last month, visual breakdowns, and file exports. */
+const PRIMARY_EXPORT_FORMAT: ReportFormat = "csv"
+
+/** The Reports page: monthly summary, comparison with last month, visual breakdowns, and SplitButton file exports. */
 export function ReportsPage() {
   const t = useTranslations("reports")
   const messageOf = useMessageOf()
@@ -52,14 +54,15 @@ export function ReportsPage() {
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
       <MonthPicker month={month} onChange={setMonth} />
-      <Menu
-        align="end"
-        trigger={
-          <Button variant="secondary" disabled={!canExport} icon={<Download />} iconPosition="before">
-            <span>{downloading ? t("downloads.downloading") : t("downloads.export")}</span>
-            <ChevronDown className="size-3.5 text-fg-secondary" aria-hidden="true" />
-          </Button>
-        }
+      <SplitButton
+        variant="secondary"
+        size="small"
+        icon={<Download />}
+        label={downloading ? t("downloads.downloading") : t(`downloads.${PRIMARY_EXPORT_FORMAT}`)}
+        menuLabel={t("downloads.moreFormats")}
+        disabled={!canExport}
+        isLoading={downloading !== null}
+        onClick={() => void handleDownload(PRIMARY_EXPORT_FORMAT)}
       >
         {REPORT_FORMATS.map((format) => (
           <MenuItem
@@ -76,7 +79,7 @@ export function ReportsPage() {
             {t(`downloads.${format}`)}
           </MenuItem>
         ))}
-      </Menu>
+      </SplitButton>
     </div>
   )
 

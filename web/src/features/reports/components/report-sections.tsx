@@ -1,7 +1,7 @@
 // The summary KPI cards and visual breakdown cards on the Reports page: spending by category (with category icons &
 // colours), spending by payment method (with proportional bars), and ranked biggest expenses. Part of reports.
 
-import { Card, StatusBadge, Tag } from "@primecoderin/fast-ui-react"
+import { Card, ProgressBar, StatusBadge, Tag } from "@primecoderin/fast-ui-react"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
 import { ArrowDownRight, ArrowUpRight, CalendarClock, Minus, TrendingUp, Wallet } from "lucide-react"
 import { useTranslations } from "next-intl"
@@ -188,12 +188,14 @@ export function ReportBreakdowns({ report }: { report: MonthlyReport }) {
                     </div>
                   </div>
                   {row.share_percent !== null && (
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-chart-3 transition-all duration-500"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+                    <ProgressBar
+                      label={`${labels[row.payment_method]} ${t("byPayment.share", { percent: row.share_percent })}`}
+                      value={Math.round(pct)}
+                      max={100}
+                      valueText={t("byPayment.share", { percent: row.share_percent })}
+                      tone="primary"
+                      size="medium"
+                    />
                   )}
                 </div>
               )

@@ -1,35 +1,33 @@
-// One row of "Access tokens": token icon tile, name, monospace hint badge, compact lifecycle timestamps, and Revoke.
-// Part of the account feature (components/tokens/). Used by tokens-card.tsx.
+// One row of "Access tokens": token icon tile, name, monospace hint badge, compact lifecycle timestamps, and an
+// inline Popconfirm-guarded Revoke button. Part of the account feature (components/tokens/).
 
-import { Button, StatusBadge, Tag } from "@primecoderin/fast-ui-react"
-import { toast } from "@/shared/lib/toast"
+import { Button, Popconfirm, StatusBadge, Tag } from "@primecoderin/fast-ui-react"
 import { KeyRound } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useState } from "react"
 
+import { toast } from "@/shared/lib/toast"
 import { useFormatters } from "@/shared/lib/use-formatters"
 import { useMessageOf } from "@/shared/lib/use-message-of"
 
 import type { AccessToken } from "../../api"
 import { useRevokeAccessToken } from "../../queries"
-import { ConfirmDialog } from "../confirm-dialog"
 
-/**
- * One access token row with expiry badge, monospace hint tag, usage timestamps, and destructive-hover Revoke action.
- */
+/** One access token row with expiry badge, monospace hint tag, usage timestamps, and Popconfirm Revoke action. */
 export function TokenRow({ token }: { token: AccessToken }) {
   const t = useTranslations("account")
   const messageOf = useMessageOf()
   const { formatDateTime } = useFormatters()
   const revoke = useRevokeAccessToken()
-  const [confirming, setConfirming] = useState(false)
   const dates = { created: formatDateTime(token.created_at), expires: formatDateTime(token.expires_at) }
 
-  function handleRevoke() {
-    revoke.mutate(token.id, {
-      onSuccess: () => toast.success(t("tokens.revoked")),
-      onError: (error) => toast.error(messageOf(error)),
-    })
+  async function handleRevoke() {
+    try {
+      await revoke.mutateAsync(token.id)
+      toast.success(t("tokens.revoked"))
+    } catch (error) {
+      toast.error(messageOf(error))
+      throw error
+    }
   }
 
   return (
@@ -54,23 +52,25 @@ export function TokenRow({ token }: { token: AccessToken }) {
             : t("tokens.neverUsed")}
         </p>
       </div>
-      <Button
-        variant="secondary"
-        size="small"
-        disabled={revoke.isPending}
-        aria-label={t("tokens.revokeLabel", { name: token.name })}
-        onClick={() => setConfirming(true)}
-        className="hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-      >
-        {t("tokens.revoke")}
-      </Button>
-      <ConfirmDialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
+      <Popconfirm
+        tone="danger"
         title={t("tokens.revokeTitle")}
         description={t("tokens.revokeDescription", { name: token.name })}
         confirmLabel={t("tokens.revoke")}
+        cancelLabel={t("actions.cancel")}
+        disabled={revoke.isPending}
         onConfirm={handleRevoke}
+        trigger={
+          <Button
+            variant="secondary"
+            size="small"
+            disabled={revoke.isPending}
+            aria-label={t("tokens.revokeLabel", { name: token.name })}
+            className="hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+          >
+            {t("tokens.revoke")}
+          </Button>
+        }
       />
     </li>
   )

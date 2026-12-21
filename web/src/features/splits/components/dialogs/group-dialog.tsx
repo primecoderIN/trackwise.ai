@@ -1,6 +1,14 @@
 // Dialog for creating or editing a Personal or Shared group, including inline quick-add contact and guest inputs.
 
-import { Button, CheckboxBox, Dialog, Tag, TextField } from "@primecoderin/fast-ui-react"
+import {
+  Button,
+  CardChoice,
+  CheckboxBox,
+  Dialog,
+  Tag,
+  TextField,
+  type CardChoiceOption,
+} from "@primecoderin/fast-ui-react"
 import { Plus, UserPlus, Users, X } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { type FormEvent, useState } from "react"
@@ -147,28 +155,33 @@ export function GroupDialog({ open, contacts, editing, onOpenChange, onCreated }
 
         {!editing && (
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-fg">{t("dialogs.group.kindLabel")}</span>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {(["personal", "shared"] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={kind === option}
-                  onClick={() => setKind(option)}
-                  className={`flex flex-col items-start gap-1 rounded-md border p-3 text-start text-sm transition-colors ${
-                    kind === option ? "border-primary-active bg-primary-light" : "border-line hover:bg-subtle"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 font-medium text-fg">
-                    {option === "personal" ? <UserPlus className="size-4" /> : <Users className="size-4" />}
-                    {option === "personal" ? t("dialogs.group.personalTitle") : t("dialogs.group.sharedTitle")}
-                  </span>
-                  <span className="text-xs text-fg-secondary">
-                    {option === "personal" ? t("dialogs.group.personalHint") : t("dialogs.group.sharedHint")}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <span id="group-kind-label" className="text-xs font-semibold text-fg">
+              {t("dialogs.group.kindLabel")}
+            </span>
+            <CardChoice
+              columns={2}
+              aria-labelledby="group-kind-label"
+              value={kind}
+              onValueChange={(next) => {
+                if (next === "personal" || next === "shared") setKind(next)
+              }}
+              options={
+                [
+                  {
+                    value: "personal",
+                    title: t("dialogs.group.personalTitle"),
+                    description: t("dialogs.group.personalHint"),
+                    icon: <UserPlus className="size-4" aria-hidden="true" />,
+                  },
+                  {
+                    value: "shared",
+                    title: t("dialogs.group.sharedTitle"),
+                    description: t("dialogs.group.sharedHint"),
+                    icon: <Users className="size-4" aria-hidden="true" />,
+                  },
+                ] satisfies CardChoiceOption[]
+              }
+            />
           </div>
         )}
 

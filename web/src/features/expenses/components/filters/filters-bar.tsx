@@ -1,9 +1,10 @@
 // A component of the expenses feature: the upgraded filter bar card above the table (search with inline clear,
-// category dropdown with icons, calendar date pickers, quick date presets, and Clear filters). Used by ExpensesPage.
+// category dropdown with icons, keyboard-editable DateInput pickers, ChipGroup quick date presets, and Clear filters).
 
-import { Button, TextField } from "@primecoderin/fast-ui-react"
+import { Button, ChipGroup, TextField, type ChipGroupItem } from "@primecoderin/fast-ui-react"
 import { Search, X } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { useMemo } from "react"
 
 import { ANY_CATEGORY, CategorySelect } from "@/features/categories"
 import { DatePicker } from "@/shared/components/date-picker"
@@ -18,6 +19,10 @@ const PRESETS: readonly { key: DatePreset; labelKey: "presetThisMonth" | "preset
   { key: "last30Days", labelKey: "presetLast30Days" },
 ]
 
+function isDatePreset(value: string): value is DatePreset {
+  return PRESETS.some((preset) => preset.key === value)
+}
+
 interface FiltersBarProps {
   /** The filters as they are now (the page's state). */
   filters: ExpenseFilters
@@ -26,18 +31,32 @@ interface FiltersBarProps {
 }
 
 /**
- * Cohesive filter card: search box with inline clear, category selector, calendar popover From/To pickers, and
- * one-click date presets. Emptied values are removed (`undefined`), never sent as "".
+ * Cohesive filter card: search box with inline clear, category selector, keyboard-editable From/To DateInput pickers,
+ * and ChipGroup quick date range presets. Emptied values are removed (`undefined`), never sent as "".
  */
 export function FiltersBar({ filters, onChange }: FiltersBarProps) {
   const t = useTranslations("expenses")
   const set = (changes: Partial<ExpenseFilters>) => onChange({ ...filters, ...changes })
   const hasFilters = Object.values(filters).some((value) => value !== undefined && value !== "")
 
-  function applyPreset(preset: DatePreset) {
-    const { start, end } = datePresetRange(preset)
-    const active = filters.start_date === start && filters.end_date === end
-    set(active ? { start_date: undefined, end_date: undefined } : { start_date: start, end_date: end })
+  const presetItems = useMemo<ChipGroupItem[]>(
+    () => PRESETS.map(({ key, labelKey }) => ({ value: key, label: t(`filters.${labelKey}`) })),
+    [t],
+  )
+
+  const activePreset = PRESETS.find(({ key }) => {
+    const range = datePresetRange(key)
+    return filters.start_date === range.start && filters.end_date === range.end
+  })?.key
+
+  function handlePresetChange(selected: string[]) {
+    const chosen = selected[0]
+    if (!chosen || !isDatePreset(chosen)) {
+      set({ start_date: undefined, end_date: undefined })
+      return
+    }
+    const { start, end } = datePresetRange(chosen)
+    set({ start_date: start, end_date: end })
   }
 
   return (
@@ -105,24 +124,13 @@ export function FiltersBar({ filters, onChange }: FiltersBarProps) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PRESETS.map(({ key, labelKey }) => {
-            const range = datePresetRange(key)
-            const active = filters.start_date === range.start && filters.end_date === range.end
-            return (
-              <Button
-                key={key}
-                type="button"
-                size="small"
-                variant={active ? "primary" : "secondary"}
-                aria-pressed={active}
-                onClick={() => applyPreset(key)}
-              >
-                {t(`filters.${labelKey}`)}
-              </Button>
-            )
-          })}
-        </div>
+        <ChipGroup
+          items={presetItems}
+          value={activePreset ? [activePreset] : []}
+          onValueChange={handlePresetChange}
+          size="small"
+          aria-label={t("filters.presetsLabel")}
+        />
 
         {hasFilters && (
           <Button type="button" variant="subtle" size="small" onClick={() => onChange({})}>

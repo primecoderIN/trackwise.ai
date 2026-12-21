@@ -1,6 +1,6 @@
 // Owner-only invite link manager for Shared groups: create general or guest-targeted links, copy once, revoke.
 
-import { Button, Card, SelectField, StatusBadge, Tag, type SelectOption } from "@primecoderin/fast-ui-react"
+import { Button, Card, Popconfirm, SelectField, StatusBadge, Tag, type SelectOption } from "@primecoderin/fast-ui-react"
 import { Check, Copy, Link2, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
@@ -96,6 +96,7 @@ export function InvitesPanel({ groupId, members, invites, archived }: InvitesPan
       toast.success(t("invites.revoked"))
     } catch (err) {
       toast.error(messageOf(err))
+      throw err
     }
   }
 
@@ -190,16 +191,26 @@ export function InvitesPanel({ groupId, members, invites, archived }: InvitesPan
                   </span>
                 </div>
                 {inv.active && (
-                  <Button
-                    size="small"
-                    variant="subtle"
-                    icon={<Trash2 />}
-                    className="text-destructive hover:text-destructive"
+                  <Popconfirm
+                    tone="danger"
+                    title={t("invites.revokeTitle")}
+                    description={t("invites.revokeDescription")}
+                    confirmLabel={t("invites.revoke")}
+                    cancelLabel={t("dialogs.cancel")}
                     disabled={revokeInvite.isPending}
-                    onClick={() => void handleRevoke(inv.id)}
-                  >
-                    {t("invites.revoke")}
-                  </Button>
+                    onConfirm={() => handleRevoke(inv.id)}
+                    trigger={
+                      <Button
+                        size="small"
+                        variant="subtle"
+                        icon={<Trash2 />}
+                        className="text-destructive hover:text-destructive"
+                        disabled={revokeInvite.isPending}
+                      >
+                        {t("invites.revoke")}
+                      </Button>
+                    }
+                  />
                 )}
               </li>
             ))}

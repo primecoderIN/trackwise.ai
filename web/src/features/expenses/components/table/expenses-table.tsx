@@ -1,7 +1,17 @@
-// A component of the expenses feature: the expenses table (TanStack Table) on desktop and stacked card list on
-// mobile, wired to the slide-over EditExpenseSheet, skeleton loading rows, refetch dimming, and top/bottom paging.
+// A component of the expenses feature: the expenses table (TanStack Table rendered with fast-ui Table primitives)
+// on desktop and stacked card list on mobile, wrapped in LoadingOverlay for non-jarring refetch veils, wired to the
+// slide-over EditExpenseSheet and top/bottom paging.
 
-import { SkeletonItem } from "@primecoderin/fast-ui-react"
+import {
+  LoadingOverlay,
+  SkeletonItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@primecoderin/fast-ui-react"
 import { flexRender, useTable, type Row, type RowSelectionState } from "@tanstack/react-table"
 import { useTranslations } from "next-intl"
 import { useCallback, useMemo, useState } from "react"
@@ -48,8 +58,8 @@ function useSelectionOf(expenses: Expense[]) {
 }
 
 /**
- * The expenses view: toolbar with page subtotal & bulk actions, desktop 7-column table, mobile card list, bottom
- * pagination, and slide-over EditExpenseSheet.
+ * The expenses view: toolbar with page subtotal & bulk actions, desktop 7-column Table inside LoadingOverlay, mobile
+ * card list, bottom pagination, and slide-over EditExpenseSheet.
  */
 export function ExpensesTable({
   expenses,
@@ -144,30 +154,22 @@ export function ExpensesTable({
         onDelete={onDelete}
       />
 
-      <div
-        className={`hidden overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-opacity lg:block ${
-          fetching && !loading ? "opacity-65" : "opacity-100"
-        }`}
-      >
-        <table className="w-full caption-bottom text-sm">
-          <thead className="bg-muted">
+      <LoadingOverlay loading={fetching && !loading} label={t("table.loading")} className="hidden rounded-2xl lg:block">
+        <Table containerClassName="rounded-2xl border border-border/80 bg-card shadow-xs">
+          <TableHead>
             {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id} className="border-b border-line-subtle">
+              <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    aria-sort={ariaSortOf(header.column.getIsSorted())}
-                    className="h-11 px-3 text-start align-middle text-xs font-semibold text-fg-secondary"
-                  >
+                  <TableHeaderCell key={header.id} aria-sort={ariaSortOf(header.column.getIsSorted())}>
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                  </th>
+                  </TableHeaderCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </thead>
+          </TableHead>
           <ExpenseRows rows={table.getRowModel().rows} columnCount={columns.length} loading={loading} />
-        </table>
-      </div>
+        </Table>
+      </LoadingOverlay>
 
       {hasPaging && (
         <div className="flex justify-end pt-1">
@@ -206,40 +208,34 @@ function ExpenseRows({
   const t = useTranslations("expenses")
   if (loading) {
     return (
-      <tbody>
+      <TableBody>
         {[0, 1, 2, 3, 4, 5].map((index) => (
-          <tr key={index} className="border-b border-line-subtle">
-            <td colSpan={columnCount} className="px-3 py-3">
+          <TableRow key={index}>
+            <TableCell colSpan={columnCount} className="py-3">
               <SkeletonItem className="h-7 w-full rounded-md" />
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     )
   }
   return (
-    <tbody>
+    <TableBody>
       {rows.length === 0 ? (
-        <tr>
-          <td colSpan={columnCount} className="h-28 text-center text-fg-secondary">
+        <TableRow>
+          <TableCell colSpan={columnCount} className="h-28 text-center text-fg-secondary">
             {t("table.noMatches")}
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ) : (
         rows.map((row) => (
-          <tr
-            key={row.id}
-            data-state={row.getIsSelected() ? "selected" : undefined}
-            className="border-b border-line-subtle transition-colors hover:bg-surface-hover data-[state=selected]:bg-selected"
-          >
+          <TableRow key={row.id} selected={row.getIsSelected()}>
             {row.getAllCells().map((cell) => (
-              <td key={cell.id} className="px-3 py-2.5 align-middle">
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </td>
+              <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
             ))}
-          </tr>
+          </TableRow>
         ))
       )}
-    </tbody>
+    </TableBody>
   )
 }

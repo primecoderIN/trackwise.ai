@@ -1,10 +1,12 @@
 // Global fallback 404 document when an unmatched path bypasses segment layouts (used with `globalNotFound: true`).
 // Resolves locale from cookie / Accept-Language so unknown URLs outside `[lang]` still render localized HTML.
 
+import { Card, Result } from "@primecoderin/fast-ui-react"
 import type { Metadata } from "next"
 import { cookies, headers } from "next/headers"
 import Link from "next/link"
 
+import { linkButtonClass } from "@/shared/components/link-button"
 import { localizedPath, ROUTES } from "@/shared/config/routes"
 import { ACCEPT_LANGUAGE, isLanguage, LANGUAGES, LOCALE_COOKIE, matchLanguageHeader } from "@/shared/i18n/languages"
 import { THEME_BOOT_SCRIPT } from "@/shared/theme/theme-constants"
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-/** Global 404 HTML document for requests outside any root layout. */
+/** Global 404 HTML document for requests outside any root layout, rendered with fast-ui Result. */
 export default async function GlobalNotFound() {
   const cookieStore = await cookies()
   const fromCookie = cookieStore.get(LOCALE_COOKIE)?.value
@@ -32,24 +34,27 @@ export default async function GlobalNotFound() {
       </head>
       <body className="bg-background text-foreground antialiased">
         <main className="mx-auto flex max-w-md flex-col gap-4 p-6 pt-12">
-          <div role="alert" className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
-            <h1 className="text-xl font-semibold">{appTexts.notFound.title}</h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">{appTexts.notFound.description}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link
-                href={localizedPath(ROUTES.landing, lang)}
-                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
-                {appTexts.notFound.backLanding}
-              </Link>
-              <Link
-                href={ROUTES.dashboard}
-                className="inline-flex h-9 items-center justify-center rounded-md border bg-background px-4 text-sm font-medium hover:bg-accent"
-              >
-                {appTexts.notFound.backHome}
-              </Link>
-            </div>
-          </div>
+          <Card className="p-6">
+            <Result
+              status="not-found"
+              headingLevel="h1"
+              title={appTexts.notFound.title}
+              description={appTexts.notFound.description}
+              actions={
+                <>
+                  <Link
+                    href={localizedPath(ROUTES.landing, lang)}
+                    className={linkButtonClass({ variant: "primary", size: "small" })}
+                  >
+                    {appTexts.notFound.backLanding}
+                  </Link>
+                  <Link href={ROUTES.dashboard} className={linkButtonClass({ variant: "secondary", size: "small" })}>
+                    {appTexts.notFound.backHome}
+                  </Link>
+                </>
+              }
+            />
+          </Card>
         </main>
       </body>
     </html>

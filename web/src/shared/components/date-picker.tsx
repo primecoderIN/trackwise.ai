@@ -1,20 +1,20 @@
 "use client"
 
-// Reusable calendar popover date picker storing ISO "YYYY-MM-DD" strings, matching the active next-intl locale and
-// dark/light theme across every browser. Part of shared/components; used by Expenses forms and filters.
+// Keyboard-editable date input storing ISO "YYYY-MM-DD" strings, with spinbutton segments, paste support, and an
+// inline calendar popup matching the active next-intl locale and theme. Used by Expenses forms, Filters, and Splits.
 
-import { DateTimePicker, type DateTimePickerLabels } from "@primecoderin/fast-ui-react"
+import { DateInput, type DateInputLabels } from "@primecoderin/fast-ui-react"
 import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 
 import { useLanguage } from "@/shared/i18n"
 
-/** Props for the locale-aware calendar date picker. */
+/** Props for the locale-aware keyboard-editable date picker. */
 export interface DatePickerProps {
   id?: string
   /** Current ISO date ("YYYY-MM-DD") or empty string. */
   value: string
-  /** Called with an ISO date string, or "" when cleared. */
+  /** Called with an ISO date string, or "" when cleared/incomplete. */
   onChange: (value: string) => void
   placeholder?: string
   ariaLabel?: string
@@ -25,7 +25,7 @@ export interface DatePickerProps {
   className?: string
 }
 
-/** Accessible single-date selector backed by @primecoderin/fast-ui-react's DateTimePicker. */
+/** Accessible single-date input backed by @primecoderin/fast-ui-react's DateInput (direct typing + calendar popup). */
 export function DatePicker({
   id,
   value,
@@ -39,46 +39,45 @@ export function DatePicker({
   className,
 }: DatePickerProps) {
   const t = useTranslations("common")
-  const { datePickerLocale } = useLanguage()
+  const { language, datePickerLocale } = useLanguage()
 
-  const labels = useMemo<DateTimePickerLabels>(
+  const labels = useMemo<DateInputLabels>(
     () => ({
-      select: placeholder ?? t("datePicker.placeholder"),
-      today: t("datePicker.today"),
-      now: t("datePicker.now"),
+      day: t("datePicker.day"),
+      month: t("datePicker.month"),
+      year: t("datePicker.year"),
+      dayPlaceholder: t("datePicker.dayPlaceholder"),
+      monthPlaceholder: t("datePicker.monthPlaceholder"),
+      yearPlaceholder: t("datePicker.yearPlaceholder"),
+      empty: t("datePicker.empty"),
+      openCalendar: t("datePicker.openCalendar"),
+      chooseDate: placeholder ?? t("datePicker.chooseDate"),
       clear: t("datePicker.clear"),
-      done: t("datePicker.done"),
-      time: t("datePicker.time"),
-      hour: t("datePicker.hour"),
-      minute: t("datePicker.minute"),
-      second: t("datePicker.second"),
-      previousMonth: t("datePicker.previousMonth"),
-      nextMonth: t("datePicker.nextMonth"),
-      previousYear: t("datePicker.previousYear"),
-      nextYear: t("datePicker.nextYear"),
-      chooseMonth: t("datePicker.chooseMonth"),
-      backToCalendar: t("datePicker.backToCalendar"),
-      chooseDate: t("datePicker.chooseDate"),
-      chooseDateTime: t("datePicker.chooseDateTime"),
-      chooseTime: t("datePicker.chooseTime"),
+      calendar: {
+        previousMonth: t("datePicker.previousMonth"),
+        nextMonth: t("datePicker.nextMonth"),
+        previousYear: t("datePicker.previousYear"),
+        nextYear: t("datePicker.nextYear"),
+        chooseMonth: t("datePicker.chooseMonth"),
+        backToCalendar: t("datePicker.backToCalendar"),
+      },
     }),
     [placeholder, t],
   )
 
   return (
     <div className={className}>
-      <DateTimePicker
+      <DateInput
         id={id}
-        mode="date"
         value={value}
         onValueChange={onChange}
+        order={language === "en" ? "mdy" : "dmy"}
         min={minDate}
         max={maxDate}
+        showCalendar
         clearable={clearable}
-        showNow
         disabled={disabled}
-        placeholder={placeholder ?? t("datePicker.placeholder")}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? placeholder ?? t("datePicker.placeholder")}
         locale={datePickerLocale}
         labels={labels}
         size="small"

@@ -44,6 +44,7 @@ const en = {
     allCategories: "All categories",
     from: "From",
     to: "To",
+    presetsLabel: "Quick date ranges",
     presetThisMonth: "This month",
     presetLastMonth: "Last month",
     presetLast30Days: "Last 30 days",

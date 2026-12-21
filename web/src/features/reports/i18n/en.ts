@@ -12,6 +12,7 @@ const en = {
   },
   downloads: {
     export: "Export",
+    moreFormats: "More export formats",
     csv: "Download CSV",
     md: "Download Markdown",
     downloading: "Downloading…",

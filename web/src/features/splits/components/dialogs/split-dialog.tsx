@@ -1,7 +1,15 @@
 // Dialog for creating or editing a direct or group split expense (Equal + Exact custom amounts + optional
 // "Also record my share as a personal expense" toggle with budget-watch alerts, D225).
 
-import { Button, CheckboxField, Dialog, SelectField, TextField, type SelectOption } from "@primecoderin/fast-ui-react"
+import {
+  Button,
+  ButtonGroup,
+  CheckboxField,
+  Dialog,
+  SelectField,
+  TextField,
+  type SelectOption,
+} from "@primecoderin/fast-ui-react"
 import { useTranslations } from "next-intl"
 import { type FormEvent, useMemo, useState } from "react"
 
@@ -316,19 +324,20 @@ export function SplitDialog({
 
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-fg">{t("dialogs.split.methodLabel")}</span>
-              <div className="grid grid-cols-2 gap-1.5">
+              <ButtonGroup aria-label={t("dialogs.split.methodLabel")} className="grid w-full grid-cols-2">
                 {(["equal", "exact"] as const).map((option) => (
                   <Button
                     key={option}
                     size="small"
                     disabled={locked}
+                    aria-pressed={method === option}
                     variant={method === option ? "primary" : "secondary"}
                     onClick={() => setMethod(option)}
                   >
                     {option === "equal" ? t("dialogs.split.equal") : t("dialogs.split.exact")}
                   </Button>
                 ))}
-              </div>
+              </ButtonGroup>
             </div>
           </div>
 
