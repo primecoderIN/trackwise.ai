@@ -1,12 +1,26 @@
-// Shared vector artwork rendered into PNG favicons by app/icon.tsx and app/apple-icon.tsx (`next/og`).
+// Shared vector artwork rendered into PNG favicons and PWA icons by app/icon.tsx and app/apple-icon.tsx (`next/og`).
 // Matches the trackwise.ai Wallet badge shown across the header, sidebar, and Open Graph card.
 
 import { ImageResponse } from "next/og"
 
-/** Render the cobalt-indigo rounded Wallet badge as an `ImageResponse` PNG at the given square size. */
-export function renderBrandIcon(boxSize: number): ImageResponse {
-  const iconSize = Math.round(boxSize * 0.6)
-  const radius = Math.round(boxSize * 0.24)
+/** Visual options when rendering the square trackwise.ai brand icon PNG. */
+export interface BrandIconOptions {
+  /**
+   * When true, fills the square canvas edge-to-edge with no transparent rounded corners and scales the Wallet glyph
+   * inside the W3C 80% safe zone (required for Android maskable adaptive icons and clean iOS home-screen masking).
+   */
+  maskable?: boolean
+}
+
+const STANDARD_GLYPH_RATIO = 0.6
+const MASKABLE_GLYPH_RATIO = 0.48
+const STANDARD_RADIUS_RATIO = 0.24
+
+/** Render the cobalt-indigo Wallet badge as an `ImageResponse` PNG at the given square size. */
+export function renderBrandIcon(boxSize: number, options?: BrandIconOptions): ImageResponse {
+  const maskable = options?.maskable ?? false
+  const iconSize = Math.round(boxSize * (maskable ? MASKABLE_GLYPH_RATIO : STANDARD_GLYPH_RATIO))
+  const radius = maskable ? 0 : Math.round(boxSize * STANDARD_RADIUS_RATIO)
   return new ImageResponse(
     <div
       style={{

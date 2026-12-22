@@ -217,7 +217,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   )
 
   return (
-    <div className="flex h-svh w-full overflow-hidden bg-canvas text-fg">
+    <div className="safe-area-shell flex h-svh w-full overflow-hidden bg-canvas text-fg">
       <aside
         className={cn(
           "hidden shrink-0 border-e border-line-subtle bg-surface transition-[width] duration-200 md:block",
@@ -239,7 +239,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <AppSidebar collapsed={false} onNavigate={() => setMobileNavOpen(false)} />
       </Drawer>
 
-      <div className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           chatOpen={chatOpen}
           splitChatOpen={splitChatOpen}

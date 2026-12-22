@@ -515,8 +515,9 @@ public pages compile statically under `[lang]`, and signed-in workspace pages hy
 
 ```
 web/
-  next.config.ts       the API rewrite (D184), proxy timeout, `globalNotFound`, no compression
-  security-headers.ts  the pages' security headers, applied by next.config.ts (D193)
+  next.config.ts       the API rewrite (D184), proxy timeout, `globalNotFound`, no compression, `/sw.js` headers
+  security-headers.ts  the pages' and service worker's security headers, applied by next.config.ts (D193, D230)
+  public/              static public assets: favicon.svg, sw.js (offline-only PWA worker), offline.html (D230)
   src/
     proxy.ts        Next.js 16 `next-intl` locale routing (`localePrefix: "as-needed"`) for public/workspace routes
     i18n/           next-intl configuration: routing.ts, navigation.ts (PublicLink), request.ts, messages.ts
@@ -531,9 +532,10 @@ web/
                                      routes (each exporting `generateMetadata` and `<MessageScope namespaces={[...]} />`)
                     and the rest in private folders (a leading "_" is never a route):
                       _shell/        client-root.tsx (root error boundary + providers), message-scope.tsx (route
-                                     namespace scoping), providers.tsx, query-client.ts, app-crashed.tsx
-                      _frame/        app-layout.tsx, app-sidebar.tsx (the frame), pages.tsx (menu entries),
-                                     welcome-dialog.tsx, command-palette.tsx
+                                     namespace scoping), pwa-registrar.tsx + install-prompt.ts (D230), providers.tsx,
+                                     query-client.ts, app-crashed.tsx
+                      _frame/        app-layout.tsx, app-sidebar.tsx, install-app-button.tsx (the frame), pages.tsx
+                                     (menu entries), welcome-dialog.tsx, command-palette.tsx
                       _views/        client-pages.ts (lazy client boundaries drawn by `(client)/(app)/` routes)
                       _public/       components/ + texts/ (server-rendered marketing pages and catalogs)
                       _i18n/         the app frame's own typed texts (`app` namespace)

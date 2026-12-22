@@ -81,6 +81,16 @@ const en = {
     title: "Assistant",
     description: "Chat with the {app} assistant.",
   },
+  install: {
+    button: "Install app",
+    ariaLabel: "Install {app} on this device",
+    title: "Install {app}",
+    description: "Save {app} to your home screen for full-screen, one-tap access.",
+    iosStep1: "Tap the Share button in your browser toolbar.",
+    iosStep2: 'Scroll down and tap "Add to Home Screen".',
+    iosStep3: 'Tap "Add" in the top corner to confirm.',
+    done: "Got it",
+  },
   errors: {
     app: "{app} hit a problem",
     page: "This page hit a problem",

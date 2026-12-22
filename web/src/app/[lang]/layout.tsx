@@ -9,6 +9,7 @@ import { getMessages, setRequestLocale } from "next-intl/server"
 import type { ReactNode } from "react"
 
 import { SITE_VIEWPORT, siteMetadata } from "@/app/_seo/seo"
+import { PwaRegistrar } from "@/app/_shell/pwa-registrar"
 import { BOOT_MESSAGE_NAMESPACES, pickMessages } from "@/i18n/messages"
 import { isLanguage, LANGUAGE_CODES, LANGUAGES } from "@/shared/i18n/languages"
 import { THEME_BOOT_SCRIPT } from "@/shared/theme/theme-constants"
@@ -45,6 +46,7 @@ export default async function LocalizedLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
+        <PwaRegistrar />
         <NextIntlClientProvider locale={lang} messages={pickMessages(messages, BOOT_MESSAGE_NAMESPACES)}>
           {children}
         </NextIntlClientProvider>

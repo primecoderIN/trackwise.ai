@@ -101,6 +101,7 @@ conversations, receipts, and contacts stay strictly single-owner (`D190`).
 | Where | Headers |
 |---|---|
 | every page (Next.js, `web/security-headers.ts`) | a Content-Security-Policy (this site's scripts, styles, fonts and API plus Firebase Auth / Google Identity origins and the configured `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`; pictures from this site or `https:`; `worker-src 'self' blob:`; `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a Permissions-Policy refusing camera, microphone, location, payment and USB, `Cross-Origin-Opener-Policy: same-origin-allow-popups` (so Google OAuth popups complete cleanly); over https, HSTS and `upgrade-insecure-requests` |
+| the PWA service worker (`/sw.js`, `web/security-headers.ts`, D230) | `Content-Type: application/javascript; charset=utf-8`, `Cache-Control: no-cache, no-store, must-revalidate`, `Content-Security-Policy: default-src 'self'; script-src 'self'`, and `X-Content-Type-Options: nosniff`; precaches only `/offline.html` and `/favicon.svg` and never caches `/api/`, `/mcp/`, auth responses, or user pages (preserving D192 and `no-store`) |
 | every backend answer (`web/security_headers.py`) | nosniff, `DENY`, `same-origin`; over https, HSTS |
 | the API and MCP's answers | also **`Cache-Control: no-store`** (a person's data never sits in a cache that could hand it to someone else) and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` |
 

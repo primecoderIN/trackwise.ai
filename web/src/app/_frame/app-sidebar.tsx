@@ -19,6 +19,7 @@ import { useMessageOf } from "@/shared/lib/use-message-of"
 import { cn } from "@/shared/lib/utils"
 import { ModeToggle } from "@/shared/theme"
 
+import { InstallAppButton } from "./install-app-button"
 import { currentPageFor, MENU_GROUPS } from "./pages"
 
 interface AppSidebarProps {
@@ -89,7 +90,8 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
         />
       </div>
 
-      <div className="border-t border-line-subtle p-2">
+      <div className={cn("border-t border-line-subtle p-2", collapsed && "flex flex-col items-center")}>
+        <InstallAppButton collapsed={collapsed} onInstalled={onNavigate} />
         <div
           className={cn(
             "flex items-center justify-between gap-1",
