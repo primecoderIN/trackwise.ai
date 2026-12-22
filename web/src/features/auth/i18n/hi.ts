@@ -86,6 +86,7 @@ const hi: Translation<typeof en> = {
       invalidEmail: "कृपया एक मान्य ईमेल पता दर्ज करें।",
       tooManyRequests: "बहुत अधिक प्रयास हुए। कुछ क्षण प्रतीक्षा करके फिर से कोशिश करें।",
       popupBlocked: "आपके ब्राउज़र ने Google साइन-इन पॉपअप को रोक दिया। इस साइट के लिए पॉपअप की अनुमति दें और फिर कोशिश करें।",
+      unauthorizedDomain: "यह डोमेन अभी Google साइन-इन के लिए अधिकृत नहीं है। इसे Firebase Console में जोड़ें।",
       requiresRecentLogin: "सुरक्षा के लिए, यह बदलाव करने से पहले साइन आउट करके फिर से साइन इन करें।",
       providerAlreadyLinked: "इस खाते से पहले से एक Google खाता जुड़ा हुआ है।",
       credentialInUse: "वह Google खाता पहले से किसी अन्य खाते से जुड़ा हुआ है।",

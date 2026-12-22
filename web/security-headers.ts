@@ -94,5 +94,5 @@ export function serviceWorkerHeaders(): Header[] {
 /** Root service worker script path paired with `serviceWorkerHeaders()`. */
 export const SW_SOURCE = "/sw.js"
 
-/** Which paths get these headers: every path except the proxied backend API (which sets its own). */
-export const PAGES_SOURCE = `/((?!${API_PREFIX.slice(1)}(?:/|$)).*)`
+/** Which paths get these headers: every path except the proxied backend API and Firebase auth handler paths. */
+export const PAGES_SOURCE = `/((?!${API_PREFIX.slice(1)}(?:/|$)|__/(?:auth|firebase)(?:/|$)).*)`

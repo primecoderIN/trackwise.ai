@@ -4,12 +4,17 @@
 // Confined to `features/auth/providers/firebase/security/`.
 
 import { Alert, Button, StatusBadge } from "@primecoderin/fast-ui-react"
-import { linkWithPopup, sendEmailVerification, type User } from "firebase/auth"
+import { linkWithPopup, linkWithRedirect, sendEmailVerification, type User } from "firebase/auth"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 import { createGoogleProvider } from "../firebase-app"
-import { firebaseErrorKey, isDismissedPopupError, type FirebaseErrorKey } from "../firebase-errors"
+import {
+  firebaseErrorKey,
+  isDismissedPopupError,
+  shouldFallbackToRedirect,
+  type FirebaseErrorKey,
+} from "../firebase-errors"
 
 interface SignInMethodsSectionProps {
   user: User
@@ -28,12 +33,22 @@ export function SignInMethodsSection({ user, hasPassword, hasGoogle, onLinked, o
     if (linking) return
     onError(null)
     setLinking(true)
+    const provider = createGoogleProvider()
     try {
-      await linkWithPopup(user, createGoogleProvider())
+      await linkWithPopup(user, provider)
       await user.getIdToken(true)
       onLinked()
     } catch (error) {
-      if (!isDismissedPopupError(error)) onError(firebaseErrorKey(error))
+      if (shouldFallbackToRedirect(error)) {
+        try {
+          await linkWithRedirect(user, provider)
+          return
+        } catch (redirectError) {
+          onError(firebaseErrorKey(redirectError))
+        }
+      } else if (!isDismissedPopupError(error)) {
+        onError(firebaseErrorKey(error))
+      }
     } finally {
       setLinking(false)
     }

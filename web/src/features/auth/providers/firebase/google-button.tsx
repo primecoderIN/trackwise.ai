@@ -4,13 +4,18 @@
 // `features/auth/providers/firebase/`.
 
 import { Button, Separator } from "@primecoderin/fast-ui-react"
-import { signInWithPopup } from "firebase/auth"
+import { signInWithPopup, signInWithRedirect } from "firebase/auth"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 import { broadcastSessionChange } from "../../use-session-sync"
 import { createGoogleProvider, getFirebaseAuth } from "./firebase-app"
-import { firebaseErrorKey, isDismissedPopupError, type FirebaseErrorKey } from "./firebase-errors"
+import {
+  firebaseErrorKey,
+  isDismissedPopupError,
+  shouldFallbackToRedirect,
+  type FirebaseErrorKey,
+} from "./firebase-errors"
 
 function GoogleGlyph() {
   return (
@@ -51,11 +56,21 @@ export function GoogleSignInButton({ disabled = false, onError, onStart }: Googl
     if (!auth || busy) return
     onStart?.()
     setBusy(true)
+    const provider = createGoogleProvider()
     try {
-      await signInWithPopup(auth, createGoogleProvider())
+      await signInWithPopup(auth, provider)
       broadcastSessionChange()
     } catch (error) {
-      if (!isDismissedPopupError(error)) onError(firebaseErrorKey(error))
+      if (shouldFallbackToRedirect(error)) {
+        try {
+          await signInWithRedirect(auth, provider)
+          return
+        } catch (redirectError) {
+          onError(firebaseErrorKey(redirectError))
+        }
+      } else if (!isDismissedPopupError(error)) {
+        onError(firebaseErrorKey(error))
+      }
     } finally {
       setBusy(false)
     }

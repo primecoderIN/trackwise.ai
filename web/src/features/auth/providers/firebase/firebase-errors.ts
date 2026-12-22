@@ -11,6 +11,7 @@ export type FirebaseErrorKey =
   | "invalidEmail"
   | "tooManyRequests"
   | "popupBlocked"
+  | "unauthorizedDomain"
   | "requiresRecentLogin"
   | "providerAlreadyLinked"
   | "credentialInUse"
@@ -20,6 +21,7 @@ export type FirebaseErrorKey =
   | "generic"
 
 const SILENT_POPUP_CODES = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"])
+const REDIRECT_FALLBACK_CODES = new Set(["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"])
 
 const CODE_TO_KEY: Readonly<Record<string, FirebaseErrorKey>> = {
   "auth/invalid-credential": "invalidCredential",
@@ -31,6 +33,7 @@ const CODE_TO_KEY: Readonly<Record<string, FirebaseErrorKey>> = {
   "auth/invalid-email": "invalidEmail",
   "auth/too-many-requests": "tooManyRequests",
   "auth/popup-blocked": "popupBlocked",
+  "auth/unauthorized-domain": "unauthorizedDomain",
   "auth/requires-recent-login": "requiresRecentLogin",
   "auth/provider-already-linked": "providerAlreadyLinked",
   "auth/credential-already-in-use": "credentialInUse",
@@ -43,6 +46,11 @@ const CODE_TO_KEY: Readonly<Record<string, FirebaseErrorKey>> = {
 /** Whether `error` represents the person deliberately dismissing a Google sign-in popup. */
 export function isDismissedPopupError(error: unknown): boolean {
   return error instanceof FirebaseError && SILENT_POPUP_CODES.has(error.code)
+}
+
+/** Whether a blocked or unsupported popup error should automatically fall back to redirect sign-in. */
+export function shouldFallbackToRedirect(error: unknown): boolean {
+  return error instanceof FirebaseError && REDIRECT_FALLBACK_CODES.has(error.code)
 }
 
 /** Map a Firebase SDK error to a localized `auth.form.errors.*` message key without leaking raw SDK wording. */

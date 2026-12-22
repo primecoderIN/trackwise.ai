@@ -84,7 +84,11 @@ flowchart LR
 1. Open [Firebase Console](https://console.firebase.google.com) → **Build → Authentication → Settings → Authorized domains**.
 2. Click **Add domain** and add your Vercel hostname (e.g. `trackwise-ai.vercel.app`, plus your custom domain if you
    attach one).
-3. Without this step, Google popup sign-in rejects requests from the deployed origin.
+3. Without this step, Google sign-in rejects requests from the deployed origin.
+4. *(Optional, for strict third-party cookie blockers during mobile/PWA redirect sign-in)*: `web/next.config.ts`
+   automatically proxies `/__/auth/*` and `/__/firebase/init.json` to `<project-id>.firebaseapp.com`. You can also set
+   `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` to your Vercel hostname and add `https://<vercel-domain>/__/auth/handler` as an
+   Authorized Redirect URI on your Google Cloud OAuth Web client.
 
 ---
 

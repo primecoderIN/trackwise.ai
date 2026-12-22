@@ -18,6 +18,13 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts")
 const PROXY_TIMEOUT_MS = 180_000
 
 const target = resolveApiProxyTarget()
+const FIREBASE_PROJECT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,127}$/
+
+function firebaseAuthOrigin(): string | null {
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || ""
+  if (!FIREBASE_PROJECT_ID_RE.test(projectId)) return null
+  return `https://${projectId}.firebaseapp.com`
+}
 
 /**
  * Next.js's configuration (https://nextjs.org/docs/app/api-reference/config/next-config-js).
@@ -58,8 +65,15 @@ const config: NextConfig = {
     })
   },
   async rewrites() {
+    const firebaseOrigin = firebaseAuthOrigin()
+    const firebaseRewrites = firebaseOrigin
+      ? [
+          { source: "/__/auth/:path*", destination: `${firebaseOrigin}/__/auth/:path*` },
+          { source: "/__/firebase/init.json", destination: `${firebaseOrigin}/__/firebase/init.json` },
+        ]
+      : []
     return {
-      beforeFiles: [],
+      beforeFiles: firebaseRewrites,
       afterFiles: [{ source: `${API_PREFIX}/:path*`, destination: `${target}${API_PREFIX}/:path*` }],
       fallback: [],
     }

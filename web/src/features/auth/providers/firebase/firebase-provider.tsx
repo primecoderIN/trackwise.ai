@@ -6,13 +6,14 @@
 // the provider-agnostic `AuthRuntime` context, and hosts the account security modal.
 
 import { useQueryClient } from "@tanstack/react-query"
-import { onIdTokenChanged, signOut as firebaseSignOut } from "firebase/auth"
+import { getRedirectResult, onIdTokenChanged, signOut as firebaseSignOut } from "firebase/auth"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { setAuthTokenProvider } from "@/shared/api/http"
 
 import { AuthRuntimeContext, UNCONFIGURED_AUTH_RUNTIME, type AuthRuntime } from "../../provider-contract"
 import { authKeys } from "../../queries"
+import { broadcastSessionChange } from "../../use-session-sync"
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase-app"
 import { FirebaseSecurityDialog } from "./security/security-dialog"
 
@@ -44,6 +45,11 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onIdTokenChanged(auth, (user) => {
       setSession({ isLoaded: true, externalUserId: user?.uid ?? null })
     })
+    void getRedirectResult(auth)
+      .then((result) => {
+        if (result) broadcastSessionChange()
+      })
+      .catch(() => undefined)
     return () => {
       unsubscribe()
       setAuthTokenProvider(undefined)

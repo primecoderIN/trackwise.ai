@@ -36,6 +36,6 @@ export const proxy = createAuthProxy(routeRequest)
 
 export const config = {
   matcher: [
-    "/((?!api|mcp|_next|_vercel|opengraph-image|icon|apple-icon|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
+    "/((?!api|mcp|__|_next|_vercel|opengraph-image|icon|apple-icon|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
   ],
 }
