@@ -120,7 +120,7 @@ export function LandingWorkflowAndCta({ texts }: { texts: PublicSiteTexts }) {
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-3xl">
                 <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{landing.ctaTitle}</h2>
-                <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">{landing.ctaSubtitle}</p>
+                <p className="mt-3 text-sm leading-relaxed text-white/90 sm:text-base">{landing.ctaSubtitle}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <PublicSessionAction
@@ -132,9 +132,10 @@ export function LandingWorkflowAndCta({ texts }: { texts: PublicSiteTexts }) {
                 <PublicLink
                   href={ROUTES.faq}
                   className={linkButtonClass({
-                    variant: "secondary",
+                    variant: "subtle",
                     size: "large",
-                    className: "border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white",
+                    className:
+                      "border border-white/35 bg-white/10 text-white hover:border-white/55 hover:bg-white/20 hover:text-white",
                   })}
                 >
                   {landing.faqCta}

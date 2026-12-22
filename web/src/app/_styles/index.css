@@ -28,13 +28,18 @@
   --color-fg-secondary: var(--fast-fg-secondary);
   --color-fg-tertiary: var(--fast-fg-tertiary);
   --color-surface: var(--fast-surface);
+  --color-surface-hover: var(--fast-surface-hover);
   --color-subtle: var(--fast-bg-subtle);
   --color-faint: var(--fast-bg-faint);
   --color-canvas: var(--fast-canvas);
+  --color-hero-from: var(--fast-hero-from);
+  --color-hero-via: var(--fast-hero-via);
+  --color-hero-to: var(--fast-hero-to);
   --color-line: var(--fast-line);
   --color-line-strong: var(--fast-line-strong);
   --color-line-subtle: var(--fast-line-subtle);
   --color-focus: var(--fast-focus);
+  --color-destructive-hover: var(--fast-destructive-hover);
   --color-on-destructive: var(--fast-on-destructive);
 
   /* App semantic aliases mapped directly onto --fast-* tokens */
@@ -89,6 +94,7 @@
   --shadow-card: var(--fast-shadow-card);
   --shadow-md: var(--fast-shadow-md);
   --shadow-lg: var(--fast-shadow-lg);
+  --shadow-primary: var(--fast-shadow-primary);
 }
 
 :root {
