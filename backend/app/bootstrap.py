@@ -28,11 +28,7 @@ from app.core.skills import SkillLibrary
 from app.infrastructure import db
 from app.infrastructure.config import Settings, get_settings
 from app.infrastructure.files import UnconfiguredFileStore
-from app.infrastructure.identity import (
-    ClerkIdentityProvider,
-    UnconfiguredIdentityProvider,
-    parse_publishable_key,
-)
+from app.infrastructure.identity import FirebaseIdentityProvider, UnconfiguredIdentityProvider
 from app.infrastructure.llm.gemini import GeminiModel
 from app.infrastructure.skills import FolderSkillLibrary
 from app.infrastructure.storage.b2 import B2FileStore
@@ -198,30 +194,26 @@ def _b2_file_store(settings: Settings) -> FileStore:
     )
 
 
-def _clerk_identity_provider(settings: Settings, clock: Clock) -> IdentityProvider:
-    """Build ClerkIdentityProvider from CLERK_* settings, or fail closed via UnconfiguredIdentityProvider."""
-    missing = settings.missing_for_clerk()
-    secret = settings.clerk_secret_key
-    if missing or secret is None:
+def _firebase_identity_provider(settings: Settings, clock: Clock) -> IdentityProvider:
+    """Build FirebaseIdentityProvider from FIREBASE_* settings, or fail closed via UnconfiguredIdentityProvider."""
+    missing = settings.missing_for_firebase()
+    project_id = settings.firebase_project_id
+    if missing or project_id is None:
         return UnconfiguredIdentityProvider(missing)
-    issuer = (
-        settings.clerk_issuer.rstrip("/")
-        if settings.clerk_issuer is not None
-        else parse_publishable_key(settings.clerk_publishable_key or "")
-    )
-    return ClerkIdentityProvider(
-        issuer=issuer,
-        secret_key=secret.get_secret_value(),
+    return FirebaseIdentityProvider(
+        project_id=project_id,
         clock=clock,
-        jwks_url=settings.clerk_jwks_url,
-        authorized_parties=settings.allowed_auth_parties(),
+        issuer=settings.firebase_issuer,
+        jwks_url=settings.firebase_jwks_url,
         role_claim=settings.auth_role_claim,
     )
 
 
-# Registries for swappable vendor adapters (D221, D228): adding another vendor adds one entry here.
+# Registries for swappable vendor adapters (D221, D229): adding another vendor adds one entry here.
 _FILE_STORES: dict[str, Callable[[Settings], FileStore]] = {"b2": _b2_file_store}
-_IDENTITY_PROVIDERS: dict[str, Callable[[Settings, Clock], IdentityProvider]] = {"clerk": _clerk_identity_provider}
+_IDENTITY_PROVIDERS: dict[str, Callable[[Settings, Clock], IdentityProvider]] = {
+    "firebase": _firebase_identity_provider
+}
 
 
 def _file_store(settings: Settings) -> FileStore:

@@ -1,7 +1,7 @@
-"""UnconfiguredIdentityProvider: the IdentityProvider port when Clerk isn't set up (infrastructure, adapter).
+"""UnconfiguredIdentityProvider: the IdentityProvider port when sign-in isn't set up (infrastructure, adapter).
 
-The composition root uses it when CLERK_PUBLISHABLE_KEY (or CLERK_ISSUER) or CLERK_SECRET_KEY is missing. Sign-in
-then fails closed: every protected route answers 401, instead of the API running without sign-in.
+The composition root uses it when the active AUTH_PROVIDER's required settings (such as FIREBASE_PROJECT_ID) are
+missing. Sign-in then fails closed: every protected route answers 401, instead of the API running without sign-in.
 """
 
 from collections.abc import Sequence

@@ -10,7 +10,14 @@ from dataclasses import dataclass
 
 from app.core.clock import Clock
 from app.core.cqrs import MessageBus
-from app.core.identity import IdentityError, IdentityProvider, InvalidTokenError, Principal, VerifiedSession
+from app.core.identity import (
+    IdentityError,
+    IdentityProvider,
+    InvalidTokenError,
+    Principal,
+    ProviderProfile,
+    VerifiedSession,
+)
 from app.modules.accounts.commands.sync_identity_user import SyncIdentityUser
 from app.modules.accounts.domain.rules import AccountDisabledError, may_sign_in, profile_of
 from app.modules.accounts.models import CurrentUser, IdentityUserView
@@ -74,9 +81,12 @@ class SessionGate:
         return self.bus.ask(GetCurrentUser(user_id=principal.user_id))
 
     def _resolve_user(self, verified: VerifiedSession) -> IdentityUserView | None:
-        """Find an existing local user for `verified`, or provision them with their provider profile."""
+        """Find the local user for `verified`, provisioning unseen identities or syncing changed token claims."""
         existing = self.bus.ask(FindIdentityUser(issuer=verified.issuer, subject=verified.subject))
         if existing is not None:
+            if verified.profile is not None and self._token_profile_changed(existing, verified.profile):
+                self._sync_profile(verified.issuer, verified.subject, verified.profile)
+                return self.bus.ask(FindIdentityUser(issuer=verified.issuer, subject=verified.subject))
             return existing
         raw_profile = verified.profile or self.identity.fetch_user_profile(verified.subject)
         profile = profile_of(raw_profile)
@@ -96,6 +106,16 @@ class SessionGate:
             return None
         return self.bus.ask(FindIdentityUser(issuer=verified.issuer, subject=verified.subject))
 
+    def _token_profile_changed(self, existing: IdentityUserView, raw_profile: ProviderProfile) -> bool:
+        """Whether a token's verified profile claims differ from the stored user row."""
+        incoming = profile_of(raw_profile)
+        return (
+            incoming.name != existing.name
+            or incoming.email != existing.email
+            or incoming.email_verified != existing.email_verified
+            or incoming.avatar_url != existing.avatar_url
+        )
+
     def _needs_profile_refresh(self, user: IdentityUserView) -> bool:
         """Refresh when stored display fields are still blank or older than PROFILE_REFRESH_AFTER."""
         if user.name is None and user.email is None:
@@ -107,6 +127,10 @@ class SessionGate:
         raw_profile = self.identity.fetch_user_profile(subject)
         if raw_profile is None:
             return
+        self._sync_profile(issuer, subject, raw_profile)
+
+    def _sync_profile(self, issuer: str, subject: str, raw_profile: ProviderProfile) -> None:
+        """Persist sanitized provider profile fields for an existing identity, skipping disabled accounts."""
         profile = profile_of(raw_profile)
         try:
             self.bus.execute(

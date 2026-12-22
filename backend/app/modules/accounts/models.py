@@ -74,6 +74,7 @@ class IdentityUserView(BaseModel):
     is_active: bool
     name: str | None
     email: str | None
+    email_verified: bool = False
     avatar_url: str | None
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY

@@ -7,6 +7,7 @@ and version, the MCP path) are constants instead: they change in code, together 
 docs/configuration.md lists every setting.
 """
 
+import re
 from functools import cache
 from pathlib import Path
 from typing import Self
@@ -39,9 +40,10 @@ POSTGRESQL_DRIVER = "psycopg"
 STORAGE_PROVIDERS = ("b2",)
 DEFAULT_STORAGE_PROVIDER = "b2"
 # Supported identity providers; adding another provider means registering a builder in bootstrap._IDENTITY_PROVIDERS.
-AUTH_PROVIDERS = ("clerk",)
-DEFAULT_AUTH_PROVIDER = "clerk"
+AUTH_PROVIDERS = ("firebase",)
+DEFAULT_AUTH_PROVIDER = "firebase"
 MAX_ISSUER_LENGTH = 255
+FIREBASE_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,127}$")
 
 
 def _validate_origin(value: str, setting_name: str) -> str:
@@ -94,19 +96,16 @@ class Settings(BaseSettings):
     # Agent Skills directory (D208).
     skills_dir: Path = PROJECT_DIR / "skills"
 
-    # Identity provider selection & generic auth controls (D228). Another provider registers in bootstrap.py.
+    # Identity provider selection & generic auth controls (D229). Another provider registers in bootstrap.py.
     auth_provider: str = DEFAULT_AUTH_PROVIDER
-    # Optional extra origins allowed in session JWT `azp` alongside PUBLIC_URL (e.g. preview deployments).
-    auth_authorized_parties: list[str] = Field(default_factory=list)
     # Optional JWT claim path and required role name to restrict access to a subset of users.
     auth_role_claim: str | None = None
     auth_required_role: str | None = None
-    # Clerk adapter settings (when AUTH_PROVIDER=clerk). Issuer & JWKS URL derive automatically from publishable key.
-    clerk_publishable_key: str | None = None
-    clerk_secret_key: SecretStr | None = None
-    clerk_issuer: str | None = None
-    clerk_jwks_url: str | None = None
-    # The origin people open the web app at (scheme, host and port: no path). Used as default `azp` and HTTPS flag.
+    # Firebase Auth adapter settings (when AUTH_PROVIDER=firebase). Issuer & JWKS URL derive from project id.
+    firebase_project_id: str | None = None
+    firebase_issuer: str | None = None
+    firebase_jwks_url: str | None = None
+    # The origin people open the web app at (scheme, host and port: no path). Used for HTTPS/HSTS and MCP Origin checks.
     public_url: str = "http://localhost:5173"
 
     @field_validator("public_url")
@@ -122,20 +121,25 @@ class Settings(BaseSettings):
             raise ValueError(f"AUTH_PROVIDER must be one of {', '.join(AUTH_PROVIDERS)}")
         return cleaned
 
-    @field_validator("auth_authorized_parties")
+    @field_validator("firebase_project_id")
     @classmethod
-    def _valid_authorized_parties(cls, values: list[str]) -> list[str]:
-        return [_validate_origin(item, "AUTH_AUTHORIZED_PARTIES") for item in values]
+    def _valid_firebase_project_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not FIREBASE_PROJECT_ID_RE.match(cleaned):
+            raise ValueError("FIREBASE_PROJECT_ID must contain only letters, digits, and hyphens")
+        return cleaned
 
-    @field_validator("clerk_issuer")
+    @field_validator("firebase_issuer")
     @classmethod
-    def _valid_clerk_issuer(cls, value: str | None) -> str | None:
-        return _validate_http_url(value, "CLERK_ISSUER", max_length=MAX_ISSUER_LENGTH)
+    def _valid_firebase_issuer(cls, value: str | None) -> str | None:
+        return _validate_http_url(value, "FIREBASE_ISSUER", max_length=MAX_ISSUER_LENGTH)
 
-    @field_validator("clerk_jwks_url")
+    @field_validator("firebase_jwks_url")
     @classmethod
-    def _valid_clerk_jwks_url(cls, value: str | None) -> str | None:
-        return _validate_http_url(value, "CLERK_JWKS_URL")
+    def _valid_firebase_jwks_url(cls, value: str | None) -> str | None:
+        return _validate_http_url(value, "FIREBASE_JWKS_URL")
 
     @field_validator("storage_provider")
     @classmethod
@@ -189,18 +193,9 @@ class Settings(BaseSettings):
         """Whether Backblaze B2 settings are complete."""
         return not self.missing_for_b2()
 
-    def allowed_auth_parties(self) -> frozenset[str]:
-        """All origins permitted in session JWT `azp` claims (PUBLIC_URL plus any configured extras)."""
-        return frozenset({self.public_url, *self.auth_authorized_parties})
-
-    def missing_for_clerk(self) -> list[str]:
-        """The names of the Clerk settings still needed; empty when Clerk sign-in can work."""
-        missing: list[str] = []
-        if self.clerk_issuer is None and self.clerk_publishable_key is None:
-            missing.append("CLERK_PUBLISHABLE_KEY")
-        if self.clerk_secret_key is None:
-            missing.append("CLERK_SECRET_KEY")
-        return missing
+    def missing_for_firebase(self) -> list[str]:
+        """The names of the Firebase Auth settings still needed; empty when Firebase sign-in can work."""
+        return ["FIREBASE_PROJECT_ID"] if self.firebase_project_id is None else []
 
     def require_database_url(self) -> str:
         """Return a PostgreSQL connection URL, or fail without exposing its credentials."""
