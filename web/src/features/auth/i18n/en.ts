@@ -82,6 +82,8 @@ const en = {
       invalidEmail: "Enter a valid email address.",
       tooManyRequests: "Too many attempts. Wait a moment and try again.",
       popupBlocked: "Your browser blocked the Google sign-in popup. Allow popups for this site and try again.",
+      storageBlocked:
+        "Your browser blocked the sign-in session. Allow popups or cookies for this site, or sign in with email and password.",
       unauthorizedDomain: "This site's domain isn't authorized for Google sign-in yet. Add it in Firebase Console.",
       requiresRecentLogin: "For security, sign out and sign back in before making this change.",
       providerAlreadyLinked: "A Google account is already connected to this account.",

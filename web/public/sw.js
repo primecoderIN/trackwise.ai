@@ -6,7 +6,7 @@
 const OFFLINE_CACHE = "trackwise-offline-v1"
 const OFFLINE_URL = "/offline.html"
 const PRECACHE_URLS = [OFFLINE_URL, "/favicon.svg"]
-const BYPASS_PREFIXES = ["/api/", "/mcp/"]
+const BYPASS_PREFIXES = ["/api/", "/mcp/", "/__/"]
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

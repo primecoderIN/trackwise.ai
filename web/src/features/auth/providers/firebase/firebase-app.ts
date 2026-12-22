@@ -2,7 +2,9 @@
 // other part of the web app imports the `firebase` SDK (enforced by check_rules.py scan 8).
 
 import { getApp, getApps, initializeApp, type FirebaseOptions } from "firebase/app"
-import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth"
+import { getAuth, getRedirectResult, GoogleAuthProvider, type Auth, type UserCredential } from "firebase/auth"
+
+import { firebaseErrorKey, isDismissedPopupError, type FirebaseErrorKey } from "./firebase-errors"
 
 /** Minimum password length enforced by Firebase Email/Password authentication. */
 export const MIN_PASSWORD_LENGTH = 6
@@ -44,4 +46,25 @@ export function createGoogleProvider(): GoogleAuthProvider {
   const provider = new GoogleAuthProvider()
   provider.setCustomParameters({ prompt: "select_account" })
   return provider
+}
+
+export interface RedirectOutcome {
+  credential: UserCredential | null
+  errorKey: FirebaseErrorKey | null
+}
+
+const redirectPromises = new WeakMap<Auth, Promise<RedirectOutcome>>()
+
+/** Consume `getRedirectResult(auth)` at most once per `Auth` instance so React StrictMode never drops the result. */
+export function consumeRedirectResult(auth: Auth): Promise<RedirectOutcome> {
+  const existing = redirectPromises.get(auth)
+  if (existing) return existing
+  const pending = getRedirectResult(auth)
+    .then<RedirectOutcome>((credential) => ({ credential, errorKey: null }))
+    .catch<RedirectOutcome>((error: unknown) => ({
+      credential: null,
+      errorKey: isDismissedPopupError(error) ? null : firebaseErrorKey(error),
+    }))
+  redirectPromises.set(auth, pending)
+  return pending
 }

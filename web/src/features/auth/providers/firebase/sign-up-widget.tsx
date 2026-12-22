@@ -20,6 +20,7 @@ import { broadcastSessionChange } from "../../use-session-sync"
 import { getFirebaseAuth, MIN_PASSWORD_LENGTH } from "./firebase-app"
 import { firebaseErrorKey, isPlausibleEmail, type FirebaseErrorKey } from "./firebase-errors"
 import { GoogleSignInButton } from "./google-button"
+import { useFirebaseRedirectError } from "./redirect-error"
 
 const MAX_NAME_LENGTH = 100
 
@@ -32,8 +33,15 @@ export function FirebaseSignUpWidget({ returnTo }: AuthWidgetProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
+  const { redirectError, clearRedirectError } = useFirebaseRedirectError()
   const [errorKey, setErrorKey] = useState<FirebaseErrorKey | null>(null)
   const [busy, setBusy] = useState(false)
+  const activeError = errorKey ?? redirectError
+
+  function clearErrors() {
+    setErrorKey(null)
+    clearRedirectError()
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -48,7 +56,7 @@ export function FirebaseSignUpWidget({ returnTo }: AuthWidgetProps) {
     setFieldErrors(nextErrors)
     const auth = getFirebaseAuth()
     if (nextErrors.email || nextErrors.password || !auth || busy) return
-    setErrorKey(null)
+    clearErrors()
     setBusy(true)
     try {
       const credential = await createUserWithEmailAndPassword(auth, email.trim(), password)
@@ -69,8 +77,8 @@ export function FirebaseSignUpWidget({ returnTo }: AuthWidgetProps) {
   return (
     <Card className="w-full shadow-md">
       <CardContent className="grid gap-4">
-        <GoogleSignInButton disabled={busy} onStart={() => setErrorKey(null)} onError={setErrorKey} />
-        {errorKey && <Alert tone="error" title={t(`form.errors.${errorKey}`)} />}
+        <GoogleSignInButton disabled={busy} onStart={clearErrors} onError={setErrorKey} />
+        {activeError && <Alert tone="error" title={t(`form.errors.${activeError}`)} />}
         <form onSubmit={(event) => void handleSubmit(event)} noValidate className="grid gap-4">
           <TextField
             size="large"

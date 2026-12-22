@@ -11,6 +11,7 @@ export type FirebaseErrorKey =
   | "invalidEmail"
   | "tooManyRequests"
   | "popupBlocked"
+  | "storageBlocked"
   | "unauthorizedDomain"
   | "requiresRecentLogin"
   | "providerAlreadyLinked"
@@ -20,7 +21,11 @@ export type FirebaseErrorKey =
   | "methodDisabled"
   | "generic"
 
-const SILENT_POPUP_CODES = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"])
+const SILENT_POPUP_CODES = new Set([
+  "auth/popup-closed-by-user",
+  "auth/cancelled-popup-request",
+  "auth/redirect-cancelled-by-user",
+])
 const REDIRECT_FALLBACK_CODES = new Set(["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"])
 
 const CODE_TO_KEY: Readonly<Record<string, FirebaseErrorKey>> = {
@@ -29,10 +34,13 @@ const CODE_TO_KEY: Readonly<Record<string, FirebaseErrorKey>> = {
   "auth/wrong-password": "invalidCredential",
   "auth/user-not-found": "invalidCredential",
   "auth/email-already-in-use": "emailInUse",
+  "auth/account-exists-with-different-credential": "emailInUse",
   "auth/weak-password": "weakPassword",
   "auth/invalid-email": "invalidEmail",
   "auth/too-many-requests": "tooManyRequests",
   "auth/popup-blocked": "popupBlocked",
+  "auth/missing-initial-state": "storageBlocked",
+  "auth/web-storage-unsupported": "storageBlocked",
   "auth/unauthorized-domain": "unauthorizedDomain",
   "auth/requires-recent-login": "requiresRecentLogin",
   "auth/provider-already-linked": "providerAlreadyLinked",
