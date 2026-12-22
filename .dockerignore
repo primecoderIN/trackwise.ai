@@ -1,0 +1,18 @@
+# Keep the backend Docker build context minimal and never bundle local secrets or frontend assets.
+.git/
+.github/
+.vscode/
+.venv/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+web/
+docs/
+*.db
+*.db-journal
+*.ps1
+requirements-dev.txt
+backend/uploads/
+**/__pycache__/
+**/*.py[cod]

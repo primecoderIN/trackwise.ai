@@ -1,0 +1,20 @@
+# Railway deployment configuration for the trackwise.ai backend (D231).
+# Uses the root Dockerfile and only triggers rebuilds when backend, agent, or skill files change.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+watchPatterns = [
+  "Dockerfile",
+  "requirements.txt",
+  "railway.toml",
+  "backend/**",
+  "agents/**",
+  "skills/**",
+]
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
