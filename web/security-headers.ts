@@ -1,4 +1,4 @@
-// The security headers every page is sent with (D193, D228): Content-Security-Policy, framing, sniffing, referrer,
+// The security headers every page is sent with (D193, D229): Content-Security-Policy, framing, sniffing, referrer,
 // permissions, and HSTS. Read by next.config.ts (headers()). API responses carry the backend's own security headers.
 
 import { API_PREFIX } from "./src/shared/api/contracts.gen"
@@ -7,36 +7,38 @@ import { DEFAULT_PUBLIC_URL, PUBLIC_URL_SETTING } from "./src/shared/config/site
 const DEVELOPMENT = "development"
 const HSTS_MAX_AGE_SECONDS = 63_072_000
 const HTTPS = "https:"
-const CLERK_PK_PREFIXES = ["pk_test_", "pk_live_"] as const
 
 interface Header {
   key: string
   value: string
 }
 
-/** Derive the auth provider's Frontend API origin from NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY when present. */
-function clerkFrontendOrigin(): string | null {
-  const raw = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()
+/** Derive the configured Firebase Auth domain origin (`https://<authDomain>`) when present. */
+function firebaseAuthDomainOrigin(): string | null {
+  const raw = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim()
   if (!raw) return null
-  const prefix = CLERK_PK_PREFIXES.find((candidate) => raw.startsWith(candidate))
-  if (!prefix) return null
-  try {
-    const host = Buffer.from(raw.slice(prefix.length), "base64").toString("utf8").replace(/\$$/, "").trim()
-    if (!host || !host.includes(".") || host.includes("/") || /\s/.test(host)) return null
-    return `https://${host}`
-  } catch {
-    return null
-  }
+  const host = raw
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/.*$/, "")
+    .trim()
+  if (!host || !host.includes(".") || /\s/.test(host)) return null
+  return `https://${host}`
 }
 
 function authCspSources(development: boolean) {
-  const origin = clerkFrontendOrigin()
-  const fapi = origin ? [origin] : development ? ["https://*.clerk.accounts.dev"] : []
+  const authOrigin = firebaseAuthDomainOrigin()
+  const authDomains = authOrigin ? [authOrigin] : development ? ["https://*.firebaseapp.com"] : []
   return {
-    script: [...fapi, "https://challenges.cloudflare.com", "https://*.protect.clerk.com"],
-    connect: [...fapi, "https://clerk-telemetry.com", "https://*.clerk-telemetry.com", "https://*.protect.clerk.com"],
-    frame: ["'self'", "https://challenges.cloudflare.com", "https://*.protect.clerk.com"],
-    formAction: ["'self'", ...fapi],
+    script: [...authDomains, "https://apis.google.com", "https://www.gstatic.com"],
+    connect: [
+      ...authDomains,
+      "https://identitytoolkit.googleapis.com",
+      "https://securetoken.googleapis.com",
+      "https://www.googleapis.com",
+      "https://apis.google.com",
+    ],
+    frame: ["'self'", ...authDomains, "https://accounts.google.com", "https://apis.google.com"],
+    formAction: ["'self'", ...authDomains, "https://accounts.google.com"],
   }
 }
 
@@ -72,7 +74,8 @@ export function securityHeaders(): Header[] {
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "same-origin" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
-    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    // Allow Google OAuth popups opened by this page while isolating against cross-origin openers.
+    { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   ]
   if (https) headers.push({ key: "Strict-Transport-Security", value: `max-age=${HSTS_MAX_AGE_SECONDS}` })
   return headers

@@ -38,9 +38,9 @@ const en = {
   },
   security: {
     title: "Account security",
-    description: "Manage your password, connected Google account, and active devices in one place.",
-    accountTitle: "Sign-in methods and active devices",
-    accountHint: "Update your password, manage your Google sign-in link, or sign out of other browsers.",
+    description: "Manage your email verification, password, and connected Google account in one place.",
+    accountTitle: "Sign-in methods and password",
+    accountHint: "Verify your email, update your password, or connect your Google account.",
     manage: "Manage security",
   },
   tokens: {
