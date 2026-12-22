@@ -7,6 +7,7 @@ import { Button, Drawer } from "@primecoderin/fast-ui-react"
 import { Globe, Menu, Wallet } from "lucide-react"
 import { useState } from "react"
 
+import { InstallAppButton } from "@/app/_frame/install-app-button"
 import { PublicLink } from "@/i18n/navigation"
 import { APP_NAME } from "@/shared/config/app"
 import { LANGUAGE_CODES, LANGUAGES, type Language } from "@/shared/i18n/languages"
@@ -70,24 +71,23 @@ export function PublicMobileNav({ lang, currentPage, currentHref, menuLabel, ite
               </PublicLink>
             )
           })}
-          {otherLanguages.length > 0 && (
-            <div className="mt-3 border-t border-line-subtle pt-3">
-              {otherLanguages.map((code) => (
-                <PublicLink
-                  key={code}
-                  href={currentHref}
-                  locale={code}
-                  lang={code}
-                  hrefLang={code}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-                >
-                  <Globe className="size-4" aria-hidden="true" />
-                  <span>{LANGUAGES[code].name}</span>
-                </PublicLink>
-              ))}
-            </div>
-          )}
+          <div className="mt-3 flex flex-col gap-1 border-t border-line-subtle pt-3">
+            <InstallAppButton className="mb-0" onInstalled={() => setOpen(false)} />
+            {otherLanguages.map((code) => (
+              <PublicLink
+                key={code}
+                href={currentHref}
+                locale={code}
+                lang={code}
+                hrefLang={code}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+              >
+                <Globe className="size-4" aria-hidden="true" />
+                <span>{LANGUAGES[code].name}</span>
+              </PublicLink>
+            ))}
+          </div>
         </nav>
       </Drawer>
     </>

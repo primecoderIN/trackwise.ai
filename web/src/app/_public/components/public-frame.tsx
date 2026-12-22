@@ -4,6 +4,7 @@
 import { Globe, Wallet } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { InstallAppButton } from "@/app/_frame/install-app-button"
 import { PublicLink } from "@/i18n/navigation"
 import { linkButtonClass } from "@/shared/components/link-button"
 import { NavProgressBar } from "@/shared/components/nav-progress-bar"
@@ -93,6 +94,7 @@ function PublicHeader({ texts, currentPage }: { texts: PublicSiteTexts; currentP
               <span>{LANGUAGES[code].name}</span>
             </PublicLink>
           ))}
+          <InstallAppButton collapsed className="mb-0" />
           <PublicThemeToggle />
           <PublicSessionAction
             signedOutLabel={texts.nav.signIn}

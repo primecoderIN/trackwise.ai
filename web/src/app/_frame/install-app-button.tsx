@@ -11,16 +11,19 @@ import { useState } from "react"
 
 import { useInstallApp } from "@/app/_shell/install-prompt"
 import { APP_NAME } from "@/shared/config/app"
+import { cn } from "@/shared/lib/utils"
 
 interface InstallAppButtonProps {
-  /** Whether the sidebar is collapsed into its narrow icon rail. */
+  /** Whether to render as a compact icon button (collapsed sidebar rail or public top header). */
   collapsed?: boolean
+  /** Optional class override (e.g. removing sidebar bottom margin inside headers or drawers). */
+  className?: string
   /** Optional callback run after a native install completes (e.g. closing the mobile drawer). */
   onInstalled?: () => void
 }
 
-/** Sidebar install trigger + iOS Home Screen instructions dialog; renders nothing when already installed. */
-export function InstallAppButton({ collapsed = false, onInstalled }: InstallAppButtonProps) {
+/** PWA install trigger + iOS Home Screen instructions dialog; renders nothing when already installed. */
+export function InstallAppButton({ collapsed = false, className, onInstalled }: InstallAppButtonProps) {
   const t = useTranslations("app")
   const tCommon = useTranslations("common")
   const { mode, triggerInstall } = useInstallApp()
@@ -48,7 +51,7 @@ export function InstallAppButton({ collapsed = false, onInstalled }: InstallAppB
           aria-label={t("install.ariaLabel", { app: APP_NAME })}
           title={t("install.button")}
           onClick={handleClick}
-          className="mb-1.5"
+          className={cn("mb-1.5", className)}
         />
       ) : (
         <Button
@@ -57,7 +60,7 @@ export function InstallAppButton({ collapsed = false, onInstalled }: InstallAppB
           icon={<Download />}
           aria-label={t("install.ariaLabel", { app: APP_NAME })}
           onClick={handleClick}
-          className="mb-2 w-full justify-start"
+          className={cn("mb-2 w-full justify-start", className)}
         >
           {t("install.button")}
         </Button>
