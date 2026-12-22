@@ -6,7 +6,7 @@ import type { Metadata, Viewport } from "next"
 
 import { APP_DESCRIPTION, APP_NAME } from "@/shared/config/app"
 import { localizedPath, ROUTES } from "@/shared/config/routes"
-import { DEFAULT_PUBLIC_URL, PUBLIC_URL_SETTING } from "@/shared/config/site"
+import { resolvePublicUrl } from "@/shared/config/site"
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES, openGraphLocale, type Language } from "@/shared/i18n/languages"
 
 // Optional environment variable for Google Search Console verification (<meta name="google-site-verification" ...>).
@@ -31,10 +31,11 @@ export const PUBLIC_PATHS: readonly string[] = LOCALIZED_PUBLIC_ROUTES.flatMap((
   LANGUAGE_CODES.map((lang) => localizedPath(route, lang)),
 )
 
-/** Shared viewport and responsive theme colors for both public and workspace root layouts. */
+/** Shared viewport, safe-area cover fit, and responsive theme colors for both public and workspace root layouts. */
 export const SITE_VIEWPORT: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
@@ -46,7 +47,7 @@ export const SITE_VIEWPORT: Viewport = {
  * Canonical URLs, the sitemap and link previews are built on it.
  */
 export function siteUrl(): URL {
-  return new URL(process.env[PUBLIC_URL_SETTING] || DEFAULT_PUBLIC_URL)
+  return new URL(resolvePublicUrl())
 }
 
 const DEFAULT_KEYWORDS: Record<Language, readonly string[]> = {
@@ -115,12 +116,18 @@ export function siteMetadata(): Metadata {
     creator: APP_NAME,
     publisher: APP_NAME,
     formatDetection: { email: false, address: false, telephone: false },
+    appleWebApp: {
+      capable: true,
+      title: APP_NAME,
+      statusBarStyle: "default",
+    },
     robots: INDEXABLE_ROBOTS,
     icons: {
       icon: [
         { url: "/favicon.ico", sizes: "any" },
         { url: "/favicon.svg", type: "image/svg+xml" },
-        { url: "/icon", type: "image/png", sizes: "32x32" },
+        { url: "/icon/32", type: "image/png", sizes: "32x32" },
+        { url: "/icon/192", type: "image/png", sizes: "192x192" },
       ],
       apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
     },

@@ -22,7 +22,7 @@ Technical and product documentation for **trackwise.ai**, organized by topic.
 |---|---|
 | [System Architecture](architecture.md) | Modular Monolith domain boundaries, CQRS-lite `MessageBus`, Ports & Adapters, Next.js feature slices, and 14 automated static checks |
 | [Assistant & Multi-Agent Architecture](assistant_architecture.md) | AG-UI SSE streaming, server-validated A2UI cards/forms, DB-backed approvals, hosted A2A agents (`receipt`, `currency`, `insights`), and sandboxed Agent Skills |
-| [Architecture Decisions (ADRs)](decisions.md) | Curated log of key architectural choices and rationale (`D1–D229`) |
+| [Architecture Decisions (ADRs)](decisions.md) | Curated log of key architectural choices and rationale (`D1–D231`) |
 
 ### 3. Security, APIs & Data Model
 *Review multi-tenant isolation, authentication, trust boundaries, HTTP contracts, and database design.*
@@ -41,6 +41,7 @@ Technical and product documentation for **trackwise.ai**, organized by topic.
 | [Getting Started](getting_started.md) | Local development setup, Neon PostgreSQL, Alembic migrations, seed script, and MCP desktop/HTTP connection |
 | [Configuration](configuration.md) | Environment variables (`.env` and `web/.env`), Gemini model limits, timeouts, body-size limits, and rate quotas |
 | [Identity Provider Setup](identity_provider.md) | Step-by-step Firebase Auth setup (Email + Password & Google) and decoupled provider switching |
+| [Deployment (Vercel + Railway)](deployment.md) | Deploying the Next.js frontend to Vercel and FastAPI backend container to Railway |
 | [Backend Onboarding](backend_onboarding.md) | Adding vertical slices, CQRS commands/queries, modules, translations, and migrations |
 | [Frontend Onboarding](frontend_onboarding.md) | Building Next.js feature slices, TanStack Query scopes, and typed EN/HI `next-intl` namespaces |
 | [Repository Rules (`AGENTS.md`)](../AGENTS.md) | Coding rules, size limits, localization rules, and definition of done verified by CI |

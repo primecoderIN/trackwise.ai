@@ -95,8 +95,8 @@ non-secret publishable identifiers may be prefixed with `NEXT_PUBLIC_`).
 |---|---|---|
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | not set | Public Firebase Web App config read by `features/auth/providers/firebase/` and `security-headers.ts` (CSP auth-domain origin). Leave unset in CI builds; sign-in fails closed until all three are set |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | not set | Optional Firebase Web App ID passed to `initializeApp()` when set |
-| `API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where Next.js forwards `/api/v1/...`: the backend. Read by `next.config.ts` when `next dev` starts, and **compiled into the build** by `next build`: for production, set it before building (`next start` doesn't read it) |
-| `PUBLIC_URL` | `http://localhost:5173` | The address people open the app at: link previews, the sitemap and robots.txt are built on it (`app/_seo/seo.ts`). The same value as the backend's `PUBLIC_URL`; robots.txt and the sitemap are generated at build time, so set it before building too. When it's `https://`, the pages also get HSTS and `upgrade-insecure-requests` (D193); set it before `next build` |
+| `API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where Next.js forwards `/api/v1/...`: the backend (e.g. your Railway URL on Vercel). Read by `next.config.ts` (`afterFiles` rewrites, compiled at build time) and at runtime by `src/app/api/v1/agent/route.ts` (SSE streaming proxy, D231). For production, set it before building |
+| `PUBLIC_URL` | `http://localhost:5173` (or Vercel URL) | The address people open the app at: link previews, the sitemap and robots.txt are built on it (`app/_seo/seo.ts`). On Vercel, falls back automatically to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` when omitted (`shared/config/site.ts`). Keep the backend's `PUBLIC_URL` equal to it; when `https://`, pages get HSTS and `upgrade-insecure-requests` (D193) |
 
 Restart `npm run dev` after changing `web/.env`, and rebuild for production.
 

@@ -2,7 +2,7 @@
 // permissions, and HSTS. Read by next.config.ts (headers()). API responses carry the backend's own security headers.
 
 import { API_PREFIX } from "./src/shared/api/contracts.gen"
-import { DEFAULT_PUBLIC_URL, PUBLIC_URL_SETTING } from "./src/shared/config/site"
+import { resolvePublicUrl } from "./src/shared/config/site"
 
 const DEVELOPMENT = "development"
 const HSTS_MAX_AGE_SECONDS = 63_072_000
@@ -67,7 +67,7 @@ function contentSecurityPolicy(development: boolean, https: boolean): string {
 /** Security headers applied to all non-API pages (fixed at build/dev start alongside NEXT_PUBLIC_* / PUBLIC_URL). */
 export function securityHeaders(): Header[] {
   const development = process.env.NODE_ENV === DEVELOPMENT
-  const https = new URL(process.env[PUBLIC_URL_SETTING] || DEFAULT_PUBLIC_URL).protocol === HTTPS
+  const https = new URL(resolvePublicUrl()).protocol === HTTPS
   const headers: Header[] = [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(development, https) },
     { key: "X-Frame-Options", value: "DENY" },
@@ -80,6 +80,19 @@ export function securityHeaders(): Header[] {
   if (https) headers.push({ key: "Strict-Transport-Security", value: `max-age=${HSTS_MAX_AGE_SECONDS}` })
   return headers
 }
+
+/** Dedicated headers for the root service worker script so browsers always revalidate updates under a tight CSP. */
+export function serviceWorkerHeaders(): Header[] {
+  return [
+    { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+    { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+    { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+  ]
+}
+
+/** Root service worker script path paired with `serviceWorkerHeaders()`. */
+export const SW_SOURCE = "/sw.js"
 
 /** Which paths get these headers: every path except the proxied backend API (which sets its own). */
 export const PAGES_SOURCE = `/((?!${API_PREFIX.slice(1)}(?:/|$)).*)`

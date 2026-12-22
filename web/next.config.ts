@@ -5,29 +5,25 @@
 import type { NextConfig } from "next"
 import createNextIntlPlugin from "next-intl/plugin"
 
-import { PAGES_SOURCE, securityHeaders } from "./security-headers"
+import { PAGES_SOURCE, securityHeaders, serviceWorkerHeaders, SW_SOURCE } from "./security-headers"
 import { API_PREFIX } from "./src/shared/api/contracts.gen"
+import { resolveApiProxyTarget } from "./src/shared/config/site"
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "./src/shared/i18n/languages"
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts")
 
-// The server's setting (web/.env, or the environment) for where the backend runs. It has no NEXT_PUBLIC_ prefix on
-// purpose: only this file reads it, in Node, and it never reaches the browser's code.
-const API_PROXY_TARGET = "API_PROXY_TARGET"
-// Where .\run.ps1 starts the backend. 127.0.0.1, not localhost: Node may resolve localhost to ::1 (IPv6), where
-// uvicorn isn't listening.
-const DEFAULT_API_TARGET = "http://127.0.0.1:8000"
 // How long a proxied call may go without a byte before Next gives up (its default is 30 s). /parse and reading a
 // receipt wait on Gemini for up to two attempts of 60 s with nothing sent meanwhile; the assistant's stream pings
 // every 15 s, so it never comes close.
 const PROXY_TIMEOUT_MS = 180_000
 
-const target = process.env[API_PROXY_TARGET] || DEFAULT_API_TARGET
+const target = resolveApiProxyTarget()
 
 /**
  * Next.js's configuration (https://nextjs.org/docs/app/api-reference/config/next-config-js).
- * - The browser calls /api/v1/... on the web app's origin, and Next forwards it to the backend (D184, D188). The
- *   rewrite runs before the app's own routes ("beforeFiles"), so no page route can claim it.
+ * - The browser calls /api/v1/... on the web app's origin, and Next forwards it to the backend (D184, D188, D231).
+ *   Using `afterFiles` lets the dedicated SSE streaming route handler (`app/api/v1/agent/route.ts`) handle streaming
+ *   assistant runs on Vercel while every other `/api/v1/*` route rewrites directly to the backend before `[lang]`.
  * - Every page gets the security headers (security-headers.ts, D193); the API's responses carry the backend's.
  * - No compression: Next would gzip the assistant's Server-Sent Events too, and hold them back until a buffer fills.
  *   In production the reverse proxy in front compresses (and is set not to buffer the stream).
@@ -46,7 +42,10 @@ const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
   async headers() {
-    return [{ source: PAGES_SOURCE, headers: securityHeaders() }]
+    return [
+      { source: PAGES_SOURCE, headers: securityHeaders() },
+      { source: SW_SOURCE, headers: serviceWorkerHeaders() },
+    ]
   },
   async redirects() {
     return LANGUAGE_CODES.flatMap((lang) => {
@@ -60,8 +59,8 @@ const config: NextConfig = {
   },
   async rewrites() {
     return {
-      beforeFiles: [{ source: `${API_PREFIX}/:path*`, destination: `${target}${API_PREFIX}/:path*` }],
-      afterFiles: [],
+      beforeFiles: [],
+      afterFiles: [{ source: `${API_PREFIX}/:path*`, destination: `${target}${API_PREFIX}/:path*` }],
       fallback: [],
     }
   },

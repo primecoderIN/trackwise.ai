@@ -103,13 +103,14 @@ For deeper diagrams and boundary rules, see [How trackwise.ai Works](docs/how_tr
 | **Product** | [Roadmap](docs/roadmap.md) | Completed phases and planned extensions (recurring expenses, multi-currency, billing) |
 | **Architecture** | [Architecture](docs/architecture.md) | Modular monolith layers, CQRS bus, vertical slices, feature slices, and 14 scans |
 | **Architecture** | [Assistant Architecture](docs/assistant_architecture.md) | AG-UI loop, A2UI surfaces, approvals, A2A delegation, and Agent Skills |
-| **Architecture** | [Architecture Decisions (ADRs)](docs/decisions.md) | Key technical choices and trade-offs (`D1–D229`) |
+| **Architecture** | [Architecture Decisions (ADRs)](docs/decisions.md) | Key technical choices and trade-offs (`D1–D231`) |
 | **Security** | [Security Architecture](docs/security.md) | Decoupled Firebase JWT auth, CSRF, BOLA/IDOR isolation, A2A/MCP hardening, A2UI safety, and CSP |
 | **API & Data** | [API Reference](docs/api_endpoints.md) | REST `/api/v1`, `/mcp`, auth/account routes, streaming chat, and RFC 9457 problems |
 | **API & Data** | [Database Schema](docs/database_schema.md) | Tables (`0001`–`0014`), `BigInteger` money storage, and module ownership |
 | **Setup** | [Getting Started](docs/getting_started.md) | Environment setup, Neon PostgreSQL, migrations, seed data, and MCP clients |
 | **Setup** | [Configuration](docs/configuration.md) | `.env` and `web/.env` reference, timeouts, quotas, upload limits, and rate limits |
 | **Setup** | [Identity Provider Setup](docs/identity_provider.md) | Firebase Auth setup (Email + Password & Google) and decoupled provider switching |
+| **Deploy** | [Deployment (Vercel + Railway)](docs/deployment.md) | Step-by-step cloud deployment with `Dockerfile`, `railway.toml`, and Vercel SSE proxying |
 | **Contributing** | [Backend Onboarding](docs/backend_onboarding.md) · [Frontend Onboarding](docs/frontend_onboarding.md) | Vertical slice and React feature-slice implementation recipes + [AGENTS.md](AGENTS.md) |
 
 ---
