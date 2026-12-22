@@ -18,7 +18,7 @@ doc before working in an area, and check [decisions.md](docs/decisions.md) befor
 2. **Don't write automated tests** or add test tooling (pytest, vitest, fixtures), even if a task or prompt asks for
    them: the owner adds tests. Make code testable instead (section 5).
 3. **Secrets stay secret.** Never read, print, log or commit `.env` values (`DATABASE_URL`, `GEMINI_API_KEY`,
-   `CLERK_SECRET_KEY`, `B2_APPLICATION_KEY`) or a personal access token. Never
+   `B2_APPLICATION_KEY`) or a personal access token. Never
    stage `.env`, `*.db`, `.venv/`, `node_modules/`, `web/.next/` or `__pycache__/`. Before each commit, confirm the
    staged diff contains no secrets, tokens, or `.env` values.
 4. **No live model calls without permission.** Calling Gemini spends the owner's quota. Verify with a fake model
@@ -104,10 +104,10 @@ it; nothing is built at import (uvicorn runs with `--factory`).
 D199), and the sign-in provider behind `IdentityProvider` (`core/identity.py`, D228). Time comes from the injected
 clock (`ctx.clock`, `ClockDep`), never `date.today()` or `datetime.now()`.
 
-**Signing in (D187, D228).**
-- Keep authentication strictly decoupled from any specific vendor: the backend verifies session JWTs and refreshes user
-  profiles through `IdentityProvider` (`core/identity.py`), selected by `AUTH_PROVIDER` in `bootstrap.py` (today
-  `clerk`, confined to `infrastructure/identity/` and `bootstrap.py`), and the web app confines the vendor SDK to
+**Signing in (D187, D229).**
+- Keep authentication strictly decoupled from any specific vendor: the backend verifies ID/session JWTs through
+  `IdentityProvider` (`core/identity.py`), selected by `AUTH_PROVIDER` in `bootstrap.py` (today `firebase`, confined to
+  `infrastructure/identity/` and `bootstrap.py`), and the web app confines the vendor SDK to
   `web/src/features/auth/providers/<vendor>/` and `web/src/auth-proxy.ts` (enforced by `check_rules.py` scan 8).
 - Every module's REST routes are behind `require_csrf` and `require_user` (`main.py`); only `/health` isn't. A route
   that needs the person takes `principal: CurrentUserDep` (`web/auth.py`).
@@ -309,7 +309,7 @@ client = TestClient(create_app(services), base_url="https://localhost")
 # The A2A agents: pass agents= a fake core.agents.RemoteAgents, or A2AAgents({name: AgentEndpoint(url, key)},
 # {name: httpx.ASGITransport(app=<the agent's build_app(...)>)}) for the real agents in-process.
 # Send X-CSRF: 1 and Authorization: Bearer <token> on API calls. A fake provider implements
-# core/identity.IdentityProvider; the Clerk adapter itself takes an injected httpx2.Client (http=...) without network.
+# core/identity.IdentityProvider; the Firebase adapter itself takes an injected httpx2.Client (http=...) without network.
 ```
 
 Use cases take their ports in their constructors. Keep it that way: new code gets its collaborators passed in, and

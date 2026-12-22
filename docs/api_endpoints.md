@@ -76,14 +76,14 @@ database cannot be reached (`Cache-Control: no-store`). Cheap: meant for monitor
 
 ## Auth
 
-The accounts module's auth route (D228). Sign-in, sign-up, password reset, Google OAuth, and sign-out are handled in
-the web app through the configured identity provider (Clerk today, behind `features/auth/providers/`); the backend
-verifies the resulting session JWT on every `/api/v1/*` request.
+The accounts module's auth route (D229). Sign-in, sign-up, password reset, Google OAuth, and sign-out are handled in
+the web app through the configured identity provider (Firebase Auth today, behind `features/auth/providers/`); the
+backend verifies the resulting ID token JWT on every `/api/v1/*` request.
 
 ### `GET /api/v1/auth/user`
 
-Who is signed in, their profile (provisioned automatically on first visit and refreshed from the provider every
-5 minutes), account preferences (`preferred_language`, `default_currency`, `timezone`), and onboarding state
+Who is signed in, their profile (provisioned automatically on first visit and updated whenever verified ID token claims
+change), account preferences (`preferred_language`, `default_currency`, `timezone`), and onboarding state
 (401 when nobody is signed in):
 
 ```json
@@ -95,8 +95,7 @@ Who is signed in, their profile (provisioned automatically on first visit and re
 
 ### Calling the API from a script
 
-Send `X-CSRF: 1` together with a live session JWT (`Authorization: Bearer <jwt>` or the `__session` cookie from a
-signed-in browser session):
+Send `X-CSRF: 1` together with a live Firebase ID token (`Authorization: Bearer <jwt>`):
 
 ```powershell
 curl.exe -H "X-CSRF: 1" -H "Authorization: Bearer <session-jwt>" http://localhost:5173/api/v1/categories

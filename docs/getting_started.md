@@ -21,6 +21,7 @@ Optional: **uv** (for `mcp dev`, the MCP Inspector launcher).
 git clone https://github.com/primecoderIN/trackwise.ai.git
 cd trackwise.ai
 Copy-Item .env.example .env       # macOS/Linux: cp .env.example .env
+Copy-Item web\.env.example web\.env
 ```
 
 Open `.env` and set at least:
@@ -29,16 +30,18 @@ Open `.env` and set at least:
 GEMINI_API_KEY=<your key>
 GEMINI_MODEL=gemini-3.5-flash-lite
 DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require
-OIDC_ISSUER=<your identity provider>
-OIDC_CLIENT_ID=<the client id>
-OIDC_CLIENT_SECRET=<the client secret>
-SESSION_ENCRYPTION_KEYS=["<a Fernet key>"]
+AUTH_PROVIDER=firebase
+FIREBASE_PROJECT_ID=<your-firebase-project-id>
+PUBLIC_URL=http://localhost:5173
 ```
+
+And in `web/.env`, set your Firebase Web App config (`NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`,
+and `NEXT_PUBLIC_FIREBASE_PROJECT_ID`).
 
 Set `DATABASE_URL` to the connection string from your Neon Console, using the `postgresql+psycopg://` scheme.
 The app applies migrations to that database and does not create or use a local SQLite database. Keep the URL private.
 
-The `OIDC_*` settings and the key are for signing in (Phase 22): set up the provider first with
+The `FIREBASE_*` settings are for signing in: set up Email/Password and Google sign-in in Firebase Console first with
 [identity_provider.md](identity_provider.md). Without them the app starts, but nobody can sign in and every API
 route answers 401. For receipt uploads, also set `B2_KEY_ID`, `B2_APPLICATION_KEY`, and `B2_BUCKET_NAME` for a private
 Backblaze B2 bucket ([configuration.md](configuration.md)); without them, receipt uploads and reads refuse fail-closed.

@@ -31,19 +31,17 @@ All backend settings are one Pydantic `Settings` class in `backend/app/infrastru
 
 ### Sign-in
 
-Authentication is decoupled behind `AUTH_PROVIDER` (default `clerk`, **D228**). Until the provider's keys are set,
-**nobody can sign in and every API route answers 401** (fail closed). Step-by-step setup (including enabling Email +
-Password and Google sign-in only in Clerk): [identity_provider.md](identity_provider.md).
+Authentication is decoupled behind `AUTH_PROVIDER` (default `firebase`, **D229**). Until `FIREBASE_PROJECT_ID` is set,
+**nobody can sign in and every API route answers 401** (fail closed). Step-by-step setup (enabling Email/Password and
+Google sign-in in Firebase Console): [identity_provider.md](identity_provider.md).
 
 | Setting | Default | Used for |
 |---|---|---|
-| `AUTH_PROVIDER` | `clerk` | Which `IdentityProvider` adapter `bootstrap.py` builds (`_IDENTITY_PROVIDERS`, currently `clerk`, D228) |
-| `CLERK_PUBLISHABLE_KEY` | not set | Clerk publishable key (`pk_test_...` or `pk_live_...`); the backend derives Clerk's JWT issuer and JWKS URL from it automatically |
-| `CLERK_SECRET_KEY` | not set | Clerk secret key (`sk_test_...` or `sk_live_...`), kept server-side (`SecretStr`) to read user profiles (`name`, verified `email`, `avatar_url`) on first sign-in and periodic refresh |
-| `CLERK_ISSUER`, `CLERK_JWKS_URL` | derived | Optional explicit overrides for the Clerk JWT issuer and JWKS endpoint |
-| `AUTH_AUTHORIZED_PARTIES` | `[]` | Optional JSON list of extra origins allowed in session JWT `azp` claims alongside `PUBLIC_URL` |
-| `AUTH_ROLE_CLAIM`, `AUTH_REQUIRED_ROLE` | not set | Optional JWT claim name/dotted path and required role name to restrict access to a subset of users |
-| `PUBLIC_URL` | `http://localhost:5173` | The origin people open the web app at (no path). Included in allowed `azp` origins; when `https://`, backend responses also carry HSTS (D193) |
+| `AUTH_PROVIDER` | `firebase` | Which `IdentityProvider` adapter `bootstrap.py` builds (`_IDENTITY_PROVIDERS`, currently `firebase`, D229) |
+| `FIREBASE_PROJECT_ID` | not set | Firebase project ID; the backend verifies Firebase ID tokens (`aud`, `iss = https://securetoken.google.com/<project-id>`) locally against Google's Secure Token JWKS without requiring any backend secret key |
+| `FIREBASE_ISSUER`, `FIREBASE_JWKS_URL` | derived | Optional explicit overrides for the Firebase JWT issuer and JWKS endpoint |
+| `AUTH_ROLE_CLAIM`, `AUTH_REQUIRED_ROLE` | not set | Optional custom JWT claim name/dotted path and required role name to restrict access to a subset of users |
+| `PUBLIC_URL` | `http://localhost:5173` | The origin people open the web app at (no path). Used for MCP Origin checks; when `https://`, backend responses also carry HSTS (D193) |
 
 Example `.env`:
 
@@ -51,9 +49,8 @@ Example `.env`:
 GEMINI_API_KEY=AIza...your key...
 GEMINI_MODEL=gemini-3.5-flash-lite
 DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require
-AUTH_PROVIDER=clerk
-CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
+AUTH_PROVIDER=firebase
+FIREBASE_PROJECT_ID=your-firebase-project-id
 PUBLIC_URL=http://localhost:5173
 ```
 
@@ -86,7 +83,7 @@ These are deliberate design values, each defined once, next to the code it gover
 | `PROFILE_REFRESH_AFTER = 5 min` | `accounts/values.py` | how often `GET /api/v1/auth/user` syncs profile changes from the identity provider |
 | `SIGN_IN_PAGE = "/sign-in"`, `SIGN_UP_PAGE = "/sign-up"`, `DASHBOARD_PAGE = "/dashboard"` | `accounts/values.py` | shared web auth & landing paths (exported to `contracts.gen.ts`) |
 | `CSRF_HEADER = "X-CSRF"`, `CSRF_VALUE = "1"` | `web/auth.py` | the header every API call carries alongside the session JWT |
-| `CLOCK_SKEW = 60 s`, `ALLOWED_ALGORITHMS` (RS, PS, ES, EdDSA) | `infrastructure/identity/clerk.py` | clock tolerance and allowed asymmetric JWT signature algorithms |
+| `CLOCK_SKEW = 60 s`, `ALLOWED_ALGORITHMS` (`RS256`) | `infrastructure/identity/firebase.py` | clock tolerance and allowed asymmetric JWT signature algorithm |
 | `KEYS_TTL = 1 h`, `KEYS_REFETCH_INTERVAL = 1 min`, `HTTP_TIMEOUT_SECONDS = 10` | `infrastructure/identity/` | JWKS cache lifetime, key-rotation refetch interval, and provider HTTP timeout |
 
 ## Web settings (`web/.env`)
@@ -96,8 +93,8 @@ non-secret publishable identifiers may be prefixed with `NEXT_PUBLIC_`).
 
 | Setting | Default | Used for |
 |---|---|---|
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | not set | Clerk publishable key (`pk_test_...` / `pk_live_...`) read by `features/auth/providers/clerk/` and `security-headers.ts` (CSP origin). Leave unset in CI builds; sign-in fails closed until set |
-| `CLERK_SECRET_KEY` | not set | Clerk server secret (`sk_test_...` / `sk_live_...`), read only on the Next.js server by `src/auth-proxy.ts` (never exposed to browser JS) |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | not set | Public Firebase Web App config read by `features/auth/providers/firebase/` and `security-headers.ts` (CSP auth-domain origin). Leave unset in CI builds; sign-in fails closed until all three are set |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | not set | Optional Firebase Web App ID passed to `initializeApp()` when set |
 | `API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where Next.js forwards `/api/v1/...`: the backend. Read by `next.config.ts` when `next dev` starts, and **compiled into the build** by `next build`: for production, set it before building (`next start` doesn't read it) |
 | `PUBLIC_URL` | `http://localhost:5173` | The address people open the app at: link previews, the sitemap and robots.txt are built on it (`app/_seo/seo.ts`). The same value as the backend's `PUBLIC_URL`; robots.txt and the sitemap are generated at build time, so set it before building too. When it's `https://`, the pages also get HSTS and `upgrade-insecure-requests` (D193); set it before `next build` |
 

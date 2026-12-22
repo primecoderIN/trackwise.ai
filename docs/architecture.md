@@ -78,9 +78,9 @@ backend/
       logging.py         console logging for our own loggers ("app.*")
       files.py           UnconfiguredFileStore (fail-closed when storage isn't configured), KEY_PATTERN, normalize_storage_prefix
       storage/           cloud object-storage adapters implementing FileStore: b2.py (B2FileStore over httpx), b2_wire.py
-      identity/          sign-in adapters behind IdentityProvider: clerk.py (ClerkIdentityProvider: local RS256 JWKS
-                         verification + Backend API profile sync), clerk_keys.py (publishable key parsing + JWKS cache),
-                         unconfigured.py (fail-closed when keys are missing, D228)
+      identity/          sign-in adapters behind IdentityProvider: firebase.py (FirebaseIdentityProvider: local RS256
+                         JWKS verification + ID-token profile extraction), firebase_keys.py (issuer resolution + JWKS
+                         cache), unconfigured.py (fail-closed when FIREBASE_PROJECT_ID is missing, D229)
       llm/               the Gemini adapter (gemini.py: GeminiModel, SDK calls and errors; gemini_wire.py: pure
                          translation to and from Gemini's wire format, and the stream's step assembly)
     web/                 the FastAPI plumbing every route shares; imports only core/

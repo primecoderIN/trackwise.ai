@@ -10,7 +10,7 @@ Unauthenticated visitors land on a server-rendered, SEO-optimized public website
 
 - **Marketing Routes:** `/` (Home + Interactive Walkthrough Player), `/how-it-works`, `/features`, `/faq`, `/contact`, and their Hindi counterparts under `/hi/...`. `/privacy-policy` and `/terms-of-service` remain accessible from onboarding consent and sign-in; `/security` permanently redirects to `/faq`.
 - **Interactive Product Walkthrough:** Embedded animated preview demonstrating chat expense logging, receipt scan confirmation, delete safety prompts, and monthly budget/report exports.
-- **First-Run Workspace Welcome:** After signing in via OpenID Connect, new users complete a one-time onboarding dialog stored on the server (`CompleteWelcome`): selecting preferred language (`en` pre-selected / `hi`), default currency (`SUPPORTED_CURRENCIES`), searchable IANA timezone (auto-detected from the browser, falling back to `UTC`), optionally setting an initial monthly overall budget, accepting the current terms version, and optionally trying a starter assistant prompt. Signed-in visitors returning to `/` see an **Open Dashboard** button right in the header/hero.
+- **First-Run Workspace Welcome:** After signing in via Firebase Auth (Email + Password or Google), new users complete a one-time onboarding dialog stored on the server (`CompleteWelcome`): selecting preferred language (`en` pre-selected / `hi`), default currency (`SUPPORTED_CURRENCIES`), searchable IANA timezone (auto-detected from the browser, falling back to `UTC`), optionally setting an initial monthly overall budget, accepting the current terms version, and optionally trying a starter assistant prompt. Signed-in visitors returning to `/` see an **Open Dashboard** button right in the header/hero.
 
 ---
 
@@ -25,9 +25,9 @@ All signed-in routes sit inside a unified frame with light/dark theme switching,
 - **Categories (`/categories`):** View all 8 curated categories (`Food`, `Transport`, `Shopping`, `Bills`, `Entertainment`, `Health`, `Travel`, `Other`) with monthly spending summaries and icons.
 - **Reports (`/reports`):** Structured monthly summary featuring total spend, month-over-month delta, daily average, category and payment breakdowns, largest expenses, and one-click **CSV** (formula-injection sanitized) or **Markdown** downloads.
 - **Settings (`/settings`):** Organized into four tabs:
-  - **Profile:** Connected OIDC identity details.
+  - **Profile:** Connected identity details (name, email, and avatar synced from Firebase Auth).
   - **Preferences:** Account-persisted language (`English` / `हिन्दी`), default currency, and searchable IANA timezone (`PATCH /api/v1/account/preferences`), plus browser-local theme selection.
-  - **Security:** Session visibility and sign-out controls.
+  - **Security:** Manage sign-in methods (Email + Password & Google account linking), email verification, and password updates.
   - **Developer:** Manage scoped **Personal Access Tokens (`spw_...`)** with selectable expiration (`30`, `90`, `365` days) and instant revocation for MCP clients.
 
 ---

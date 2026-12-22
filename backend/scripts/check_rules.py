@@ -73,23 +73,30 @@ STORAGE_PROVIDER_FILES = {
     "backend/app/infrastructure/storage/b2_wire.py",
 }
 # Legacy removed identity vendor names stay banned across backend and web source.
-PROVIDER_NAMES = re.compile(r"zitadel", re.IGNORECASE)
+PROVIDER_NAMES = re.compile(r"zitadel|@clerk/|\bClerkIdentityProvider\b", re.IGNORECASE)
 # Active identity vendor adapter references stay confined to backend adapter + bootstrap and web adapter + auth-proxy.
 IDENTITY_BACKEND_PATTERN = re.compile(
-    r"infrastructure\.identity\.clerk|\bClerkIdentityProvider\b|\bClerkJwksCache\b|\bparse_publishable_key\b"
+    r"infrastructure\.identity\.firebase|\bFirebaseIdentityProvider\b|\bFirebaseJwksCache\b|\bfirebase_issuer_for\b"
 )
 IDENTITY_BACKEND_FILES = {
     "backend/app/bootstrap.py",
     "backend/app/infrastructure/identity/__init__.py",
-    "backend/app/infrastructure/identity/clerk.py",
-    "backend/app/infrastructure/identity/clerk_keys.py",
+    "backend/app/infrastructure/identity/firebase.py",
+    "backend/app/infrastructure/identity/firebase_keys.py",
 }
-IDENTITY_WEB_PATTERN = re.compile(r"@clerk/")
+IDENTITY_WEB_PATTERN = re.compile(r"""(?:from|import)\s+["']firebase(?:/|["'])""")
 IDENTITY_WEB_FILES = {
     "web/src/auth-proxy.ts",
-    "web/src/features/auth/providers/clerk/appearance.ts",
-    "web/src/features/auth/providers/clerk/clerk-provider.tsx",
-    "web/src/features/auth/providers/clerk/clerk-widgets.tsx",
+    "web/src/features/auth/providers/firebase/firebase-app.ts",
+    "web/src/features/auth/providers/firebase/firebase-errors.ts",
+    "web/src/features/auth/providers/firebase/firebase-provider.tsx",
+    "web/src/features/auth/providers/firebase/google-button.tsx",
+    "web/src/features/auth/providers/firebase/password-reset-view.tsx",
+    "web/src/features/auth/providers/firebase/security/security-dialog.tsx",
+    "web/src/features/auth/providers/firebase/security/security-methods.tsx",
+    "web/src/features/auth/providers/firebase/security/security-password.tsx",
+    "web/src/features/auth/providers/firebase/sign-in-widget.tsx",
+    "web/src/features/auth/providers/firebase/sign-up-widget.tsx",
 }
 # A person's data is read with its owner in the same statement (D190), never session.get(Table, id).
 OWNED_DATA_MODULES = ("accounts", "expenses", "budgets", "conversations", "receipts", "assistant", "splits")

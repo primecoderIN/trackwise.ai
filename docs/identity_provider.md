@@ -1,60 +1,62 @@
 # Identity provider
 
-How trackwise.ai signs people in, how to configure today's provider (**Clerk**, supporting **Email + Password** and
-**Google** sign-in only), and how to switch providers without touching domain modules or UI features. See **D187** and
-**D228** in [decisions.md](decisions.md), and [security.md](security.md).
+How trackwise.ai signs people in, how to configure today's provider (**Firebase Auth**, supporting **Email + Password**
+and **Google** sign-in), and how to switch providers without touching domain modules or UI features. See **D187** and
+**D229** in [decisions.md](decisions.md), and [security.md](security.md).
 
 ## Architecture: zero tight coupling
 
 Both halves isolate the identity vendor behind narrow adapters enforced by `backend/scripts/check_rules.py` (rule 8):
 
-| Responsibility | Managed provider (Clerk today) | trackwise.ai |
+| Responsibility | Managed provider (Firebase Auth today) | trackwise.ai |
 |---|---|---|
-| Sign-in, sign-up, passwords, email verification, password reset, Google OAuth, device sessions | Handled end-to-end by Clerk (`<SignIn />`, `<SignUp />`, `<UserProfile />`) inside `web/src/features/auth/providers/clerk/` | Provider-agnostic `AuthRuntime` contract (`provider-contract.ts`) consumed by `AuthGate`, `UserMenu`, `SignInPage`, `SignUpPage`, and `SecurityCard` |
-| Session verification on every API call | Issues signed RS256 session JWTs verified locally against cached JWKS | `core/identity.IdentityProvider` port, selected via `AUTH_PROVIDER` in `bootstrap.py` (`infrastructure/identity/clerk.py`) |
+| Sign-in, sign-up, passwords, email verification, password reset, Google OAuth | Firebase Auth SDK inside `web/src/features/auth/providers/firebase/` (localized Email + Password, password reset, Google popup sign-in, and Account Security modal) | Provider-agnostic `AuthRuntime` contract (`provider-contract.ts`) consumed by `AuthGate`, `UserMenu`, `SignInPage`, `SignUpPage`, and `SecurityCard` |
+| Session verification on every API call | Issues signed RS256 ID tokens verified locally against Google's cached Secure Token JWKS | `core/identity.IdentityProvider` port, selected via `AUTH_PROVIDER` in `bootstrap.py` (`infrastructure/identity/firebase.py`) |
 | Local account, preferences, onboarding, MCP tokens, and data isolation | Never touches app tables | Maps `(issuer, subject)` → `app_user.id` (`D187`), scopes every domain query by `owner_id` (`D190`), and manages `spw_` MCP Personal Access Tokens (`D191`) |
 
-## Quick setup with Clerk (Email + Password & Google only)
+## Quick setup with Firebase Auth (Email + Password & Google)
 
-1. **Create a Clerk application** at [clerk.com](https://clerk.com).
-2. **Enable Email + Password and Google sign-in only** in the Clerk Dashboard:
-   - Go to **Configure → User & authentication → Email, phone, username** (or **Sign-up & sign-in**):
-     - Turn **Email address** **ON** (require email verification as preferred).
-     - Turn **Password** **ON**.
-     - Turn **Username**, **Phone number**, **Email verification code / magic link**, and **Passkeys** **OFF** if you want strictly Email + Password and Google.
-   - Go to **Configure → SSO connections** (Social connections):
-     - Turn **Google** **ON** (Clerk's shared dev credentials work immediately in development; configure your own Google OAuth Client ID/Secret before production).
-     - Leave all other social providers **OFF**.
-3. **Copy your API keys** from **Configure → API keys** (`pk_test_...` / `sk_test_...` for development; `pk_live_...` / `sk_live_...` for production):
+1. **Create a Firebase project** at [console.firebase.google.com](https://console.firebase.google.com).
+2. **Enable Email/Password and Google sign-in** in the Firebase Console:
+   - Go to **Build → Authentication → Get started** (if not enabled yet).
+   - Under the **Sign-in method** tab:
+     - Enable **Email/Password** (leave Email link / passwordless OFF if you want strictly Email + Password and Google).
+     - Enable **Google**, choose a support email, and click **Save**.
+   - Under **Settings → Authorized domains**, confirm `localhost` is listed (it is included by default for local dev; add your production domain before deploying).
+3. **Register a Web app** to get your public Firebase config:
+   - Go to **Project settings → General → Your apps → Add app (`</>`)**.
+   - Copy `apiKey`, `authDomain`, and `projectId` from the SDK snippet.
+4. **Set environment variables** (no backend secret key or service account JSON is required):
    - In root `.env` (backend):
      ```ini
-     AUTH_PROVIDER=clerk
-     CLERK_PUBLISHABLE_KEY=pk_test_...
-     CLERK_SECRET_KEY=sk_test_...
+     AUTH_PROVIDER=firebase
+     FIREBASE_PROJECT_ID=your-project-id
      PUBLIC_URL=http://localhost:5173
      ```
    - In `web/.env` (frontend):
      ```ini
-     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-     CLERK_SECRET_KEY=sk_test_...
+     NEXT_PUBLIC_FIREBASE_API_KEY=AIza...
+     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
+     NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
      ```
-4. **Restart both servers** (`.\run.ps1` and `npm --prefix web run dev`) and open `http://localhost:5173/sign-in` (or `/sign-up`).
+5. **Restart both servers** (`.\run.ps1` and `npm --prefix web run dev`) and open `http://localhost:5173/sign-in` (or `/sign-up`).
 
-The backend derives Clerk's JWT issuer (`https://<frontend-api>`) and JWKS endpoint (`/.well-known/jwks.json`)
-automatically from `CLERK_PUBLISHABLE_KEY`. Until both keys are set, sign-in fails closed: every protected API route
-returns `401` and `/sign-in` displays an honest configuration notice.
+The backend derives Firebase's JWT issuer (`https://securetoken.google.com/<project-id>`) and uses Google's Secure
+Token JWKS (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`)
+automatically from `FIREBASE_PROJECT_ID`. Until configured, sign-in fails closed: every protected API route returns
+`401` and `/sign-in` displays an honest configuration notice.
 
 ## Optional settings
 
 Full table in [configuration.md](configuration.md#sign-in):
 
-- `CLERK_ISSUER`, `CLERK_JWKS_URL`: override the issuer or JWKS URL if you use a custom Clerk domain or proxy.
-- `AUTH_AUTHORIZED_PARTIES`: JSON list of extra allowed origins for the session JWT `azp` claim alongside `PUBLIC_URL`.
-- `AUTH_ROLE_CLAIM`, `AUTH_REQUIRED_ROLE`: restrict workspace access to users whose session JWT contains a required role (for example, via a Clerk custom session token claim).
+- `NEXT_PUBLIC_FIREBASE_APP_ID`: optional Firebase Web App ID in `web/.env`.
+- `FIREBASE_ISSUER`, `FIREBASE_JWKS_URL`: override the JWT issuer or JWKS URL in `.env` (for example, custom proxies or emulators).
+- `AUTH_ROLE_CLAIM`, `AUTH_REQUIRED_ROLE`: restrict workspace access to users whose Firebase ID token contains a required custom claim role.
 
 ## Switching to another identity provider
 
-Because no domain module or UI feature imports Clerk directly:
+Because no domain module or UI feature imports Firebase directly:
 
 1. **Backend:** Implement `core/identity.IdentityProvider` (`issuer`, `session_cookie_name`, `verify_session_token`,
    `fetch_user_profile`) in `backend/app/infrastructure/identity/<vendor>.py`, register it in

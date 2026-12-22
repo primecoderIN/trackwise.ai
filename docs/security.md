@@ -10,9 +10,9 @@ What protects trackwise.ai today, why, and what's still missing before it could 
 
 | Measure | How |
 |---|---|
-| Kept out of code and git | `DATABASE_URL`, `GEMINI_API_KEY`, `CLERK_SECRET_KEY`, and `B2_APPLICATION_KEY` live in `.env` / `web/.env`, which are git-ignored; `.env.example` and `web/.env.example` hold no real values. Personal access tokens are shown once and stored only as their SHA-256 |
+| Kept out of code and git | `DATABASE_URL`, `GEMINI_API_KEY`, and `B2_APPLICATION_KEY` live in `.env` / `web/.env`, which are git-ignored; `.env.example` and `web/.env.example` hold no real values. Personal access tokens are shown once and stored only as their SHA-256 |
 | Never printed | settings hold them as `SecretStr` (masked when printed); secrets are passed explicitly to their adapters and never logged |
-| Never in the browser | no secret is ever placed in a `NEXT_PUBLIC_` variable; only the public non-secret publishable key (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`) reaches browser code, while `CLERK_SECRET_KEY` stays strictly server-side |
+| Never in the browser | no secret is ever placed in a `NEXT_PUBLIC_` variable; only Firebase's public Web App config (`NEXT_PUBLIC_FIREBASE_*`) reaches browser code, and the backend verifies ID tokens locally against Google's public JWKS without needing any auth secret |
 | Checked before commits | each commit is checked so that the key's value doesn't appear in the staged changes, and no `.env` or `*.db` is staged |
 
 ## The browser and the API
@@ -35,26 +35,26 @@ What protects trackwise.ai today, why, and what's still missing before it could 
   the server log too; a `RUN_ERROR`'s `code` is the problem kind, not a class name. In the browser, an error that
   isn't written for people (a crash) shows a generic text; its details go to the browser console.
 
-## Signing in and sessions (D187, D228)
+## Signing in and sessions (D187, D229)
 
-People sign in through the configured managed authentication provider (**Clerk** today: Email + Password and Google
-only, configured in [identity_provider.md](identity_provider.md)). The web app attaches a fresh short-lived session JWT
-(`Authorization: Bearer <jwt>`) alongside `X-CSRF: 1` (falling back to the same-origin `__session` cookie on static
-public probes), and the FastAPI backend verifies every JWT locally against cached JWKS behind `core/identity.IdentityProvider`.
+People sign in through the configured managed authentication provider (**Firebase Auth** today: Email + Password and
+Google, configured in [identity_provider.md](identity_provider.md)). The web app attaches a fresh Firebase ID token
+(`Authorization: Bearer <jwt>`) alongside `X-CSRF: 1`, and the FastAPI backend verifies every JWT locally against
+Google's cached Secure Token JWKS behind `core/identity.IdentityProvider`.
 
 | Risk | Defence |
 |---|---|
-| A forged, tampered, or expired session JWT | Signature is verified locally with PyJWT against cached JWKS (asymmetric algorithms only: no `none`, no `HS*`), checking `iss`, `exp`/`nbf`/`iat` (60 s skew against the injected clock), active session status (`sts`), and authorized party (`azp` against `PUBLIC_URL` + `AUTH_AUTHORIZED_PARTIES`) |
+| A forged, tampered, or expired ID token | Signature is verified locally with PyJWT against cached Google Secure Token JWKS (`RS256` only: no `none`, no `HS*`), checking `kid`, `iss` (`https://securetoken.google.com/<project-id>`), `aud` (`FIREBASE_PROJECT_ID`), `sub`, and `exp`/`iat`/`auth_time`/`nbf` (60 s skew against the injected clock) |
 | Someone taking over an account by email | People are found strictly by `(issuer, subject)`, never by email; the same email at two providers stays two separate users (D187) |
 | A disabled or unauthorized user keeping access | `SessionGate` enforces `app_user.is_active` and optional `AUTH_REQUIRED_ROLE` on every request; switched-off accounts get `401` immediately |
 | An open redirect through `?return_to=` | Only a path on this origin (`ownSitePath`, `afterSignIn`) that isn't `/sign-in`, `/sign-up`, `/api/v1`, or `/mcp` is followed; anything else falls back to `/dashboard` |
-| Sign-in half configured | Fail closed on both halves: missing backend keys inject `UnconfiguredIdentityProvider` (every API route returns `401`), and missing web keys render an honest configuration notice without mocking sign-in |
+| Sign-in half configured | Fail closed on both halves: missing backend `FIREBASE_PROJECT_ID` injects `UnconfiguredIdentityProvider` (every API route returns `401`), and missing `NEXT_PUBLIC_FIREBASE_*` keys render an honest configuration notice without mocking sign-in |
 | A page still showing data after sign-out or account switch | Signing out clears React Query cache, broadcasts across tabs, and ends the provider session; `useSessionBoundary` unloads/reloads the page if the active person changes (D192) |
-| Tight vendor lock-in | `check_rules.py` rule 8 confines all backend Clerk code to `bootstrap.py` and `infrastructure/identity/` and all `@clerk/*` imports to `features/auth/providers/clerk/` and `auth-proxy.ts` |
+| Tight vendor lock-in | `check_rules.py` rule 8 confines all backend Firebase code to `bootstrap.py` and `infrastructure/identity/` and all `firebase` imports to `features/auth/providers/firebase/` (and keeps `zitadel` and `@clerk/` banned) |
 | Profile image URL abuse | Avatar URLs are restricted to `http(s)` URLs with a host, rendered as `<img>` with `referrerPolicy="no-referrer"` |
 
-Who may sign in is controlled at the identity provider (Email + Password and Google in Clerk Dashboard);
-`AUTH_REQUIRED_ROLE` lets trackwise.ai enforce an additional JWT role check.
+Who may sign in is controlled at Firebase Auth (Email/Password and Google in Firebase Console);
+`AUTH_REQUIRED_ROLE` lets trackwise.ai enforce an additional Firebase custom-claim JWT role check.
 
 ## Each person's own data (BOLA)
 
@@ -100,7 +100,7 @@ conversations, receipts, and contacts stay strictly single-owner (`D190`).
 
 | Where | Headers |
 |---|---|
-| every page (Next.js, `web/security-headers.ts`) | a Content-Security-Policy (this site's scripts, styles, fonts and API plus the configured Clerk Frontend API origin and Cloudflare Turnstile bot-protection frames/scripts; pictures from this site or `https:`; `worker-src 'self' blob:`; `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a Permissions-Policy refusing camera, microphone, location, payment and USB, `Cross-Origin-Opener-Policy: same-origin`; over https, HSTS and `upgrade-insecure-requests` |
+| every page (Next.js, `web/security-headers.ts`) | a Content-Security-Policy (this site's scripts, styles, fonts and API plus Firebase Auth / Google Identity origins and the configured `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`; pictures from this site or `https:`; `worker-src 'self' blob:`; `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a Permissions-Policy refusing camera, microphone, location, payment and USB, `Cross-Origin-Opener-Policy: same-origin-allow-popups` (so Google OAuth popups complete cleanly); over https, HSTS and `upgrade-insecure-requests` |
 | every backend answer (`web/security_headers.py`) | nosniff, `DENY`, `same-origin`; over https, HSTS |
 | the API and MCP's answers | also **`Cache-Control: no-store`** (a person's data never sits in a cache that could hand it to someone else) and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` |
 
