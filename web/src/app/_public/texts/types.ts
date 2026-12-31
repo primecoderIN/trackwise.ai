@@ -116,6 +116,7 @@ export interface PublicSiteTexts {
     privacy: string
     terms: string
     languageLabel: string
+    backToTop: string
   }
   landing: {
     title: string

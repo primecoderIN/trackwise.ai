@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl"
 
 import { BASE_CURRENCY } from "@/shared/api/contracts.gen"
 import { useFormatters } from "@/shared/lib/use-formatters"
+import { SensitiveAmount } from "@/shared/privacy"
 
 interface ExpenseMoneyProps {
   /** The amount in its own currency (a decimal string from the API). */
@@ -29,7 +30,11 @@ export function ExpenseMoney({ amount, currency, baseAmount, rate, rateDate }: E
   const { formatDate, formatMoney, formatRate } = useFormatters()
   const own = formatMoney(amount, currency)
   if (currency === BASE_CURRENCY || baseAmount === null || rate === null || rateDate === null) {
-    return <span>{own}</span>
+    return (
+      <SensitiveAmount>
+        <span>{own}</span>
+      </SensitiveAmount>
+    )
   }
   const inBase = formatMoney(baseAmount, BASE_CURRENCY)
   const label = t("money.inBaseLabel", {
@@ -39,9 +44,11 @@ export function ExpenseMoney({ amount, currency, baseAmount, rate, rateDate }: E
     date: formatDate(rateDate),
   })
   return (
-    <span className="inline-flex flex-col items-end leading-tight" title={label} aria-label={`${own} (${label})`}>
-      <span>{own}</span>
-      <span className="text-xs text-muted-foreground">{t("money.inBase", { amount: inBase })}</span>
-    </span>
+    <SensitiveAmount>
+      <span className="inline-flex flex-col items-end leading-tight" title={label} aria-label={`${own} (${label})`}>
+        <span>{own}</span>
+        <span className="text-xs text-muted-foreground">{t("money.inBase", { amount: inBase })}</span>
+      </span>
+    </SensitiveAmount>
   )
 }

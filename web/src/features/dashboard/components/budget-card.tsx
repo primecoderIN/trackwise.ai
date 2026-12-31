@@ -15,6 +15,7 @@ import { ROUTES } from "@/shared/config/routes"
 import { currentMonth } from "@/shared/lib/format"
 import { useFormatters } from "@/shared/lib/use-formatters"
 import { useMessageOf } from "@/shared/lib/use-message-of"
+import { SensitiveAmount } from "@/shared/privacy"
 
 /** The card: a skeleton while loading, a short note with retry if it failed, otherwise the budget pace summary. */
 export function BudgetCard({ month = currentMonth() }: { month?: string }) {
@@ -90,7 +91,9 @@ function BudgetSummary({ status }: { status: BudgetStatus }) {
           />
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-medium text-foreground tabular-nums">
-              {t("budget.spentOf", { spent: money(overall.spent), limit: money(overall.limit) })}
+              <SensitiveAmount>
+                {t("budget.spentOf", { spent: money(overall.spent), limit: money(overall.limit) })}
+              </SensitiveAmount>
             </span>
             <div className="flex flex-wrap items-center gap-3">
               {elapsedLabel && (

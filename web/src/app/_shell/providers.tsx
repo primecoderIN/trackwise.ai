@@ -11,6 +11,7 @@ import { useMemo, type ReactNode } from "react"
 import { AuthProvider } from "@/features/auth"
 import { ToastBridge } from "@/shared/components/toast-bridge"
 import { useLanguage } from "@/shared/i18n/use-language"
+import { PrivacyModeProvider } from "@/shared/privacy"
 import { ThemePersistGuard, ThemeProvider, useTheme } from "@/shared/theme"
 import { readDocumentTheme } from "@/shared/theme/apply-theme"
 
@@ -57,7 +58,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <DesignSystemBridge>
-          <AuthProvider>{children}</AuthProvider>
+          <PrivacyModeProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </PrivacyModeProvider>
         </DesignSystemBridge>
       </ThemeProvider>
     </QueryClientProvider>

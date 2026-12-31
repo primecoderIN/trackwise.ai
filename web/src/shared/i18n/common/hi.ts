@@ -37,6 +37,16 @@ const hi: Translation<typeof en> = {
     sidebarDescription: "मोबाइल साइडबार दिखाता है।",
     resizePanels: "पैनल का आकार बदलें",
     loading: "लोड हो रहा है",
+    backToTop: "शीर्ष पर जाएँ",
+    copy: "कॉपी करें",
+    copied: "कॉपी हो गया",
+    toggleWrap: "वर्ड रैप बदलें",
+  },
+  privacy: {
+    revealAmount: "छिपी राशि दिखाएँ या छिपाएँ",
+  },
+  network: {
+    offline: "आप ऑफ़लाइन हैं। कनेक्शन वापस आने तक बदलाव सहेजे नहीं जा सकते।",
   },
   toast: {
     titles: {

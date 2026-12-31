@@ -41,6 +41,7 @@ export const EN_SITE_TEXTS: SiteCoreTexts = {
     privacy: "Privacy Policy",
     terms: "Terms of Service",
     languageLabel: "Switch language",
+    backToTop: "Back to top",
   },
   landing: {
     title: "AI Expense Tracker, Bill Splitting, Receipt Scanner & Monthly Budgets",

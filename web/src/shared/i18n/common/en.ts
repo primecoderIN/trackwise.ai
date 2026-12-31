@@ -35,6 +35,16 @@ const en = {
     sidebarDescription: "Displays the mobile sidebar.",
     resizePanels: "Resize panels",
     loading: "Loading",
+    backToTop: "Back to top",
+    copy: "Copy",
+    copied: "Copied",
+    toggleWrap: "Toggle word wrap",
+  },
+  privacy: {
+    revealAmount: "Toggle hidden amount",
+  },
+  network: {
+    offline: "You're offline. Changes can't be saved until your connection returns.",
   },
   toast: {
     titles: {

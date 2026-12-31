@@ -5,6 +5,7 @@
 // fake mouse coordinates.
 
 import { Button } from "@primecoderin/fast-ui-react"
+import { useReducedMotion } from "@primecoderin/fast-ui-react/hooks"
 import { Pause, Play, RotateCcw } from "lucide-react"
 import { useEffect, useState } from "react"
 
@@ -23,10 +24,10 @@ function formatSeconds(ms: number): string {
 export function WalkthroughPlayer({ walkthrough }: { walkthrough: WalkthroughTexts }) {
   const sceneCount = walkthrough.scenes.length
   const totalMs = SCENE_MS * sceneCount
+  const reducedMotion = useReducedMotion()
   const [elapsedMs, setElapsedMs] = useState(0)
-  const [playing, setPlaying] = useState(() =>
-    typeof window !== "undefined" ? !window.matchMedia("(prefers-reduced-motion: reduce)").matches : true,
-  )
+  const [userPlaying, setUserPlaying] = useState<boolean | null>(null)
+  const playing = userPlaying ?? !reducedMotion
 
   useEffect(() => {
     if (!playing) return
@@ -70,7 +71,7 @@ export function WalkthroughPlayer({ walkthrough }: { walkthrough: WalkthroughTex
               size="small"
               icon={playing ? <Pause /> : <Play />}
               aria-label={playing ? walkthrough.pauseLabel : walkthrough.playLabel}
-              onClick={() => setPlaying((state) => !state)}
+              onClick={() => setUserPlaying(!playing)}
             />
             <Button
               variant="icon"
@@ -79,7 +80,7 @@ export function WalkthroughPlayer({ walkthrough }: { walkthrough: WalkthroughTex
               aria-label={walkthrough.restartLabel}
               onClick={() => {
                 setElapsedMs(0)
-                setPlaying(true)
+                setUserPlaying(true)
               }}
             />
             <span className="ms-1 font-mono text-[11px] text-muted-foreground tabular-nums">
@@ -109,7 +110,7 @@ export function WalkthroughPlayer({ walkthrough }: { walkthrough: WalkthroughTex
                 aria-pressed={active}
                 onClick={() => {
                   setElapsedMs(idx * SCENE_MS + 100)
-                  setPlaying(true)
+                  setUserPlaying(true)
                 }}
                 className={`overflow-hidden rounded-xl border px-2.5 py-2 text-left text-[11px] transition-colors ${mobileSpan} ${
                   active

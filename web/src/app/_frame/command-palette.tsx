@@ -4,16 +4,18 @@
 // switch language. Built on @primecoderin/fast-ui-react's CommandPalette. Part of app/_frame/.
 
 import { CommandPalette as FastCommandPalette, type CommandGroup, useAppToast } from "@primecoderin/fast-ui-react"
-import { Globe, Plus, Sparkles, SunMoon } from "lucide-react"
+import { useHotkeys } from "@primecoderin/fast-ui-react/hooks"
+import { Eye, EyeOff, Globe, Plus, Sparkles, SunMoon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { useEffect, useMemo } from "react"
+import { useMemo } from "react"
 
 import { useUpdatePreferences } from "@/features/account"
 import { ROUTES } from "@/shared/config/routes"
 import { LANGUAGE_CODES, LANGUAGES, useLanguage } from "@/shared/i18n"
 import { notifyNavigationStart } from "@/shared/lib/navigation-progress"
 import { useMessageOf } from "@/shared/lib/use-message-of"
+import { usePrivacyMode } from "@/shared/privacy"
 import { useTheme } from "@/shared/theme"
 
 import { PAGES } from "./pages"
@@ -31,20 +33,12 @@ export function CommandPalette({ open, onOpenChange, onToggleChat }: CommandPale
   const toast = useAppToast()
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
+  const { hidden: balancesHidden, toggle: togglePrivacy } = usePrivacyMode()
   const { language, setLanguage } = useLanguage()
   const updatePreferences = useUpdatePreferences()
   const messageOf = useMessageOf()
 
-  useEffect(() => {
-    function handleGlobalKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault()
-        onOpenChange(!open)
-      }
-    }
-    window.addEventListener("keydown", handleGlobalKeyDown)
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown)
-  }, [open, onOpenChange])
+  useHotkeys([["mod+k", () => onOpenChange(!open), { enableOnEditable: true }]])
 
   const groups = useMemo<CommandGroup[]>(() => {
     const otherLanguages = LANGUAGE_CODES.filter((code) => code !== language)
@@ -89,6 +83,12 @@ export function CommandPalette({ open, onOpenChange, onToggleChat }: CommandPale
               setTheme(resolvedTheme === "dark" ? "light" : "dark")
             },
           },
+          {
+            id: "action-toggle-privacy",
+            label: t("palette.togglePrivacy"),
+            icon: balancesHidden ? <Eye /> : <EyeOff />,
+            onSelect: togglePrivacy,
+          },
           ...otherLanguages.map((code) => ({
             id: `action-lang-${code}`,
             label: t("palette.switchLanguage", { language: LANGUAGES[code].name }),
@@ -115,6 +115,8 @@ export function CommandPalette({ open, onOpenChange, onToggleChat }: CommandPale
     onToggleChat,
     resolvedTheme,
     setTheme,
+    balancesHidden,
+    togglePrivacy,
     language,
     setLanguage,
     updatePreferences,

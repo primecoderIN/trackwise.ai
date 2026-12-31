@@ -1,6 +1,7 @@
 // Shared navigation header and footer for every server-rendered public page (Phase 29 + UX polish).
 // Adds light/dark theme toggle, compact slide-out mobile nav, and Privacy Policy / Terms of Service footer links.
 
+import { BackToTop } from "@primecoderin/fast-ui-react"
 import { Globe, Wallet } from "lucide-react"
 import type { ReactNode } from "react"
 
@@ -214,6 +215,7 @@ export function PublicFrame({
       <PublicHeader texts={texts} currentPage={currentPage} />
       <main className="min-w-0 flex-1">{children}</main>
       <PublicFooter texts={texts} currentPage={currentPage} />
+      <BackToTop label={texts.footer.backToTop} />
     </div>
   )
 }

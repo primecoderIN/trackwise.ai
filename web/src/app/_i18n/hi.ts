@@ -38,6 +38,7 @@ const hi: Translation<typeof en> = {
     newExpense: "नया खर्च जोड़ें",
     openAssistant: "सहायक खोलें या बंद करें",
     toggleTheme: "लाइट / डार्क थीम बदलें",
+    togglePrivacy: "राशियाँ छिपाएँ / दिखाएँ",
     switchLanguage: "भाषा {language} में बदलें",
     hintNavigate: "चुनें",
     hintOpen: "खोलें",
@@ -45,7 +46,13 @@ const hi: Translation<typeof en> = {
   },
   topBar: {
     addExpense: "खर्च जोड़ें",
+    chatShortcut: "Ctrl+J",
+    macChatShortcut: "⌘J",
+    privacyShortcut: "Ctrl+Shift+H",
+    macPrivacyShortcut: "⌘⇧H",
     assistantShortcut: "सहायक खोलें या बंद करें ({shortcut})",
+    hideBalances: "राशियाँ छिपाएँ ({shortcut})",
+    showBalances: "राशियाँ दिखाएँ ({shortcut})",
   },
   welcome: {
     title: "{app} में आपका स्वागत है",

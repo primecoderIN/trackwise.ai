@@ -7,6 +7,7 @@ import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { useFormatters } from "@/shared/lib/use-formatters"
+import { SensitiveAmount } from "@/shared/privacy"
 
 import type { OverviewCurrencyTotal } from "../../api"
 
@@ -45,7 +46,7 @@ export function BalanceStrip({ totals }: BalanceStripProps) {
                     key={row.currency}
                     className="text-2xl font-bold tracking-tight text-positive-foreground tabular-nums"
                   >
-                    {formatMoney(row.owed_to_you, row.currency)}
+                    <SensitiveAmount>{formatMoney(row.owed_to_you, row.currency)}</SensitiveAmount>
                   </span>
                 ))}
               </div>
@@ -72,7 +73,7 @@ export function BalanceStrip({ totals }: BalanceStripProps) {
                     key={row.currency}
                     className="text-2xl font-bold tracking-tight text-warning-foreground tabular-nums"
                   >
-                    {formatMoney(row.you_owe, row.currency)}
+                    <SensitiveAmount>{formatMoney(row.you_owe, row.currency)}</SensitiveAmount>
                   </span>
                 ))}
               </div>

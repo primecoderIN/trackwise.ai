@@ -35,6 +35,7 @@ const en = {
     newExpense: "Add a new expense",
     openAssistant: "Toggle the assistant",
     toggleTheme: "Switch light / dark theme",
+    togglePrivacy: "Hide / show balances",
     switchLanguage: "Switch language to {language}",
     hintNavigate: "Navigate",
     hintOpen: "Open",
@@ -42,7 +43,13 @@ const en = {
   },
   topBar: {
     addExpense: "Add expense",
+    chatShortcut: "Ctrl+J",
+    macChatShortcut: "⌘J",
+    privacyShortcut: "Ctrl+Shift+H",
+    macPrivacyShortcut: "⌘⇧H",
     assistantShortcut: "Toggle assistant ({shortcut})",
+    hideBalances: "Hide balances ({shortcut})",
+    showBalances: "Show balances ({shortcut})",
   },
   welcome: {
     title: "Welcome to {app}",

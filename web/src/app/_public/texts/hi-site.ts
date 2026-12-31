@@ -41,6 +41,7 @@ export const HI_SITE_TEXTS: SiteCoreTexts = {
     privacy: "गोपनीयता नीति",
     terms: "सेवा की शर्तें",
     languageLabel: "भाषा बदलें",
+    backToTop: "शीर्ष पर जाएँ",
   },
   landing: {
     title: "AI खर्च ट्रैकर, बिल स्प्लिटिंग, रसीद स्कैनर और मासिक बजट",

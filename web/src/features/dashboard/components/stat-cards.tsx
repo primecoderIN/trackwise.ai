@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl"
 
 import { categoryVisual, useCategoryLookup } from "@/features/categories"
 import { useFormatters } from "@/shared/lib/use-formatters"
+import { SensitiveAmount } from "@/shared/privacy"
 
 import type { MonthlySummary } from "../api"
 
@@ -69,7 +70,7 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
               {t("stats.spentIn", { month: monthName })}
             </CardDescription>
             <CardTitle className="truncate text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
-              {formatMoney(summary.total, summary.currency)}
+              <SensitiveAmount>{formatMoney(summary.total, summary.currency)}</SensitiveAmount>
             </CardTitle>
           </div>
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -103,7 +104,11 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
           {summary.expense_count > 0 && (
             <>
               <span aria-hidden="true">·</span>
-              <span>{t("stats.averageExpense", { amount: formatMoney(averageMinor / 100, summary.currency) })}</span>
+              <span>
+                <SensitiveAmount>
+                  {t("stats.averageExpense", { amount: formatMoney(averageMinor / 100, summary.currency) })}
+                </SensitiveAmount>
+              </span>
             </>
           )}
         </CardContent>
@@ -131,7 +136,9 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
           {top ? (
             <>
               <span className="font-medium text-foreground">
-                {t("stats.topAcross", { amount: formatMoney(top.total, summary.currency), count: top.expense_count })}
+                <SensitiveAmount>
+                  {t("stats.topAcross", { amount: formatMoney(top.total, summary.currency), count: top.expense_count })}
+                </SensitiveAmount>
               </span>
               <span aria-hidden="true">·</span>
               <span>{t("stats.topShare", { percent: topShare })}</span>

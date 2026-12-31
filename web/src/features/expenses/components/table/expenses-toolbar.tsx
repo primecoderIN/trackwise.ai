@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl"
 
 import { BASE_CURRENCY } from "@/shared/api/contracts.gen"
 import { useFormatters } from "@/shared/lib/use-formatters"
+import { SensitiveAmount } from "@/shared/privacy"
 
 const PART_SEPARATOR = " · "
 
@@ -58,19 +59,26 @@ export function ExpensesToolbar({
     pageTotalMinor !== null && shown > 0
       ? t("toolbar.pageTotal", { amount: formatMoney(pageTotalMinor / 100, BASE_CURRENCY) })
       : null
-  const parts = [
+  const summaryParts = [
     t("toolbar.count", { count: total }),
     showingText,
-    pageTotalText,
     selected > 0 ? t("toolbar.selected", { count: selected }) : null,
-  ]
+  ].filter((part) => part !== null)
   const hasPaging = onOffsetChange !== undefined && pageSize > 0 && (total > pageSize || offset > 0)
   const currentPage = pageSize > 0 ? Math.floor(offset / pageSize) + 1 : 1
   const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1
 
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
-      <span className="tabular-nums">{parts.filter((part) => part !== null).join(PART_SEPARATOR)}</span>
+      <span className="inline-flex flex-wrap items-center gap-x-1.5 tabular-nums">
+        <span>{summaryParts.join(PART_SEPARATOR)}</span>
+        {pageTotalText && (
+          <>
+            <span aria-hidden="true">·</span>
+            <SensitiveAmount>{pageTotalText}</SensitiveAmount>
+          </>
+        )}
+      </span>
       <div className="flex flex-wrap items-center gap-2">
         {selected > 0 && (
           <Button size="small" variant="destructive" disabled={deleting} onClick={onDeleteSelected}>
