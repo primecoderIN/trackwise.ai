@@ -1,10 +1,16 @@
-// A component of the assistant feature: the conversation's scrolling transcript with smart stick-to-bottom scrolling,
-// a floating "Jump to latest" button when scrolled up, and a welcoming starter-prompt grid when empty.
+// A component of the assistant feature: conversation viewport built on fast-ui-react's MessageScroller,
+// PromptSuggestions (starter cards + follow-up pills), and useElementSize for responsive full-height scrolling.
 
-import { Button } from "@primecoderin/fast-ui-react"
-import { BarChart3, ChevronDown, Loader2, PlusCircle, Sparkles, Utensils } from "lucide-react"
+import {
+  MessageScroller,
+  PromptSuggestions,
+  type MessageScrollerHandle,
+  type PromptSuggestion,
+} from "@primecoderin/fast-ui-react"
+import { useElementSize } from "@primecoderin/fast-ui-react/hooks"
+import { BarChart3, Loader2, PlusCircle, Sparkles, Utensils } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef } from "react"
 
 import { useSignedInUser } from "@/features/auth"
 import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
@@ -15,13 +21,14 @@ import type en from "../i18n/en"
 import { MESSAGE_ROLES, TOOL_STATUSES, type ChatMessage } from "../model/chat-types"
 import { ChatMessageBubble } from "./chat-message"
 
+const MIN_VIEWPORT_HEIGHT = 240
+const DEFAULT_VIEWPORT_HEIGHT = 420
+
 const SUGGESTIONS: readonly { key: keyof typeof en.suggestions; icon: typeof Utensils }[] = [
   { key: "foodThisMonth", icon: Utensils },
   { key: "addLunch", icon: PlusCircle },
   { key: "biggestExpenses", icon: BarChart3 },
 ]
-
-const BOTTOM_THRESHOLD_PX = 80
 
 interface ChatTranscriptProps {
   messages: ChatMessage[]
@@ -38,122 +45,95 @@ function isWaiting(last: ChatMessage | undefined): boolean {
   return !last.text && !last.tools?.some((tool) => tool.status === TOOL_STATUSES.running)
 }
 
-function Suggestions({ sending, onSuggestion }: Pick<ChatTranscriptProps, "sending" | "onSuggestion">) {
+function useSuggestionItems(sending: boolean): PromptSuggestion[] {
   const t = useTranslations("assistant")
   const { formatMoney } = useFormatters()
   const userCurrency = useSignedInUser().data?.default_currency ?? DEFAULT_CURRENCY
   const exampleAmount = formatMoney("25", userCurrency)
-  const labelFor = (key: keyof typeof en.suggestions) =>
-    key === "addLunch" ? t("suggestions.addLunch", { amount: exampleAmount }) : t(`suggestions.${key}`)
 
-  return (
-    <div className="flex flex-1 flex-col justify-center gap-5 py-6">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
-          <Sparkles className="size-5" aria-hidden="true" />
-        </span>
-        <h2 className="text-base font-semibold tracking-tight text-foreground">{t("transcript.emptyTitle")}</h2>
-        <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{t("transcript.hint")}</p>
-      </div>
-      <div className="flex flex-col gap-2">
-        {SUGGESTIONS.map(({ key, icon: Icon }) => {
-          const text = labelFor(key)
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={sending}
-              onClick={() => onSuggestion(text)}
-              className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-card px-3.5 py-2.5 text-left text-xs leading-snug text-foreground shadow-2xs transition-colors hover:border-primary/40 hover:bg-accent/50 disabled:opacity-50"
-            >
-              <Icon className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>{text}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
+  return useMemo<PromptSuggestion[]>(
+    () =>
+      SUGGESTIONS.map(({ key, icon: Icon }) => {
+        const label =
+          key === "addLunch" ? t("suggestions.addLunch", { amount: exampleAmount }) : t(`suggestions.${key}`)
+        return { id: key, label, icon: <Icon className="size-3.5" aria-hidden="true" />, disabled: sending }
+      }),
+    [t, exampleAmount, sending],
   )
 }
 
 /**
- * The conversation log. Follows new tokens smoothly while near the bottom, stops hijacking scroll when reading
- * earlier turns, and reveals a floating Jump-to-latest pill when scrolled up.
+ * Conversation viewport built on `MessageScroller`: shows `PromptSuggestions` cards when empty, live streaming
+ * `MessageBubble` turns with a jump-to-latest control, and quick follow-up pills once a reply completes.
  */
 export function ChatTranscript({ messages, sending, onSuggestion, onFormChange, onFormSubmit }: ChatTranscriptProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const nearBottomRef = useRef(true)
-  const [showJump, setShowJump] = useState(false)
+  const { ref: viewportRef, height: measuredHeight } = useElementSize()
+  const scrollerRef = useRef<MessageScrollerHandle>(null)
   const t = useTranslations("assistant")
-
+  const suggestionItems = useSuggestionItems(sending)
   const last = messages.at(-1)
-
-  function handleScroll() {
-    const el = containerRef.current
-    if (!el) return
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
-    const nearBottom = distance <= BOTTOM_THRESHOLD_PX
-    nearBottomRef.current = nearBottom
-    setShowJump(!nearBottom && messages.length > 0)
-  }
-
-  function scrollToBottom(behavior: ScrollBehavior = "smooth") {
-    const el = containerRef.current
-    if (!el) return
-    el.scrollTo({ top: el.scrollHeight, behavior })
-    nearBottomRef.current = true
-    setShowJump(false)
-  }
+  const scrollerHeight = Math.max(MIN_VIEWPORT_HEIGHT, Math.floor(measuredHeight || DEFAULT_VIEWPORT_HEIGHT))
 
   useEffect(() => {
-    if (!nearBottomRef.current) return
-    const el = containerRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [messages.length, last?.text, last?.tools?.length, last?.surfaces?.length, sending])
+    if (messages.length > 0) scrollerRef.current?.scrollToBottom()
+  }, [messages.length, last?.surfaces?.length, sending])
 
   return (
-    <div className="relative min-h-0 flex-1">
-      <div ref={containerRef} onScroll={handleScroll} className="h-full overflow-y-auto">
-        <div
-          role="log"
-          aria-live="polite"
-          aria-label={t("transcript.label")}
-          className="flex min-h-full flex-col gap-4 p-4"
-        >
-          {messages.length === 0 && <Suggestions sending={sending} onSuggestion={onSuggestion} />}
-
-          {messages.map((message) => (
-            <ChatMessageBubble
-              key={message.id}
-              message={message}
-              formsLocked={sending}
-              onFormChange={onFormChange}
-              onFormSubmit={onFormSubmit}
-            />
-          ))}
-
-          {sending && isWaiting(last) && (
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin text-primary" /> {t("transcript.thinking")}
+    <div ref={viewportRef} className="min-h-0 flex-1 overflow-hidden">
+      <MessageScroller
+        key={messages.length === 0 ? "empty" : "active"}
+        scrollerRef={scrollerRef}
+        height={scrollerHeight}
+        jumpToLatestLabel={t("transcript.jumpToLatest")}
+        aria-label={t("transcript.label")}
+        className="h-full rounded-none border-0 bg-transparent"
+      >
+        {messages.length === 0 && (
+          <div className="flex flex-1 flex-col justify-center gap-5 py-6">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
+                <Sparkles className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="text-base font-semibold tracking-tight text-foreground">{t("transcript.emptyTitle")}</h2>
+              <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{t("transcript.hint")}</p>
             </div>
-          )}
-        </div>
-      </div>
+            <PromptSuggestions
+              variant="cards"
+              items={suggestionItems}
+              onSelect={(_item, prompt) => onSuggestion(prompt)}
+              aria-label={t("transcript.suggestionsLabel")}
+              className="grid-cols-1"
+            />
+          </div>
+        )}
 
-      {showJump && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-          <Button
-            type="button"
-            variant="secondary"
-            size="small"
-            onClick={() => scrollToBottom("smooth")}
-            className="pointer-events-auto gap-1 rounded-full border shadow-sm"
-          >
-            <ChevronDown className="size-3.5" aria-hidden="true" />
-            <span>{t("transcript.jumpToLatest")}</span>
-          </Button>
-        </div>
-      )}
+        {messages.map((message, index) => (
+          <ChatMessageBubble
+            key={message.id}
+            message={message}
+            streaming={sending && index === messages.length - 1 && message.role === MESSAGE_ROLES.assistant}
+            formsLocked={sending}
+            onFormChange={onFormChange}
+            onFormSubmit={onFormSubmit}
+          />
+        ))}
+
+        {sending && isWaiting(last) && (
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
+            <Loader2 className="size-3.5 animate-spin text-primary" /> {t("transcript.thinking")}
+          </div>
+        )}
+
+        {!sending && last?.role === MESSAGE_ROLES.assistant && !last.status && (
+          <PromptSuggestions
+            variant="pills"
+            items={suggestionItems.slice(0, 2)}
+            onSelect={(_item, prompt) => onSuggestion(prompt)}
+            aria-label={t("transcript.followUpsLabel")}
+            className="pt-1"
+          />
+        )}
+      </MessageScroller>
     </div>
   )
 }

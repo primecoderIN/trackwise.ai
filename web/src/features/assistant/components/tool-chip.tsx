@@ -1,48 +1,60 @@
-// A component of the assistant feature: one tool call rendered as a semantic status pill (running, done, failed, or
-// unknown). Used by ChatMessageBubble.
+// A component of the assistant feature: renders a turn's tool calls and A2A delegations as a collapsible
+// fast-ui-react `Trace` timeline with live running status and localized screen-reader status labels.
 
-import { StatusBadge } from "@primecoderin/fast-ui-react"
-import { Check, CircleHelp, Loader2, X } from "lucide-react"
+import { Trace, type TraceStatusLabels, type TraceStep, type TraceStepStatus } from "@primecoderin/fast-ui-react"
 import { useTranslations } from "next-intl"
+import { useMemo } from "react"
 
 import { TOOL_STATUSES, type ToolActivity } from "../model/chat-types"
 
-/**
- * One tool call as a compact status chip with semantic colouring: info while running, success when done, error when
- * failed, or warning "?" when interrupted.
- */
-export function ToolChip({ tool }: { tool: ToolActivity }) {
-  const t = useTranslations("assistant")
-  const { running, done, failed } = tool.labels
-  const detail = tool.detail ? <span className="font-mono opacity-75">{tool.detail}</span> : null
+function stepStatusOf(status: ToolActivity["status"]): TraceStepStatus {
+  if (status === TOOL_STATUSES.running) return "running"
+  if (status === TOOL_STATUSES.done) return "success"
+  return "error"
+}
 
-  if (tool.status === TOOL_STATUSES.running) {
-    return (
-      <StatusBadge tone="info" className="gap-1.5">
-        <Loader2 className="size-3 animate-spin" aria-hidden="true" /> {running}
-      </StatusBadge>
-    )
-  }
-  if (tool.status === TOOL_STATUSES.unknown) {
-    const notConfirmed = t("chips.notConfirmed")
-    return (
-      <StatusBadge tone="warning" className="gap-1">
-        <span title={notConfirmed} className="inline-flex items-center gap-1">
-          <CircleHelp className="size-3" aria-hidden="true" /> {done}?<span className="sr-only"> {notConfirmed}</span>
-        </span>
-      </StatusBadge>
-    )
-  }
-  if (tool.status === TOOL_STATUSES.failed) {
-    return (
-      <StatusBadge tone="error" className="gap-1">
-        <X className="size-3" aria-hidden="true" /> {failed} {detail}
-      </StatusBadge>
-    )
-  }
+/** Collapsible tool-execution timeline rendered inside assistant message bubbles. */
+export function ToolTrace({ tools }: { tools: readonly ToolActivity[] }) {
+  const t = useTranslations("assistant")
+  const anyRunning = tools.some((tool) => tool.status === TOOL_STATUSES.running)
+
+  const statusLabels = useMemo<TraceStatusLabels>(
+    () => ({
+      pending: t("trace.status.pending"),
+      running: t("trace.status.running"),
+      success: t("trace.status.success"),
+      error: t("trace.status.error"),
+    }),
+    [t],
+  )
+
+  const steps = useMemo<TraceStep[]>(
+    () =>
+      tools.map((tool) => {
+        const isUnknown = tool.status === TOOL_STATUSES.unknown
+        const title =
+          tool.status === TOOL_STATUSES.running
+            ? tool.labels.running
+            : tool.status === TOOL_STATUSES.failed
+              ? tool.labels.failed
+              : isUnknown
+                ? `${tool.labels.done}?`
+                : tool.labels.done
+        return {
+          id: tool.id,
+          title,
+          status: stepStatusOf(tool.status),
+          detail: isUnknown ? t("chips.notConfirmed") : tool.detail,
+        }
+      }),
+    [tools, t],
+  )
+
+  const heading = anyRunning
+    ? t("trace.runningTitle", { count: tools.length })
+    : t("trace.title", { count: tools.length })
+
   return (
-    <StatusBadge tone="success" className="gap-1">
-      <Check className="size-3" aria-hidden="true" /> {done} {detail}
-    </StatusBadge>
+    <Trace title={heading} steps={steps} defaultExpanded={anyRunning} statusLabels={statusLabels} className="w-full" />
   )
 }
