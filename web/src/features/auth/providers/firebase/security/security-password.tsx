@@ -3,13 +3,14 @@
 // Password management section inside FirebaseSecurityDialog: updates an existing password after re-authentication,
 // or sends a password setup email for Google-only accounts. Confined to `features/auth/providers/firebase/security/`.
 
-import { Alert, Button, TextField } from "@primecoderin/fast-ui-react"
+import { Alert, Button, PasswordField, TextField } from "@primecoderin/fast-ui-react"
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword } from "firebase/auth"
 import { useTranslations } from "next-intl"
 import { useState, type FormEvent } from "react"
 
 import { getFirebaseAuth, MIN_PASSWORD_LENGTH } from "../firebase-app"
 import { firebaseErrorKey, type FirebaseErrorKey } from "../firebase-errors"
+import { usePasswordFieldConfig } from "../password-config"
 
 interface SecurityPasswordSectionProps {
   hasPassword: boolean
@@ -19,6 +20,7 @@ interface SecurityPasswordSectionProps {
 
 function PasswordUpdateForm({ email, onError }: { email: string; onError: (key: FirebaseErrorKey | null) => void }) {
   const t = useTranslations("auth")
+  const passwordConfig = usePasswordFieldConfig()
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [errors, setErrors] = useState<{ current?: string; next?: string }>({})
@@ -63,15 +65,15 @@ function PasswordUpdateForm({ email, onError }: { email: string; onError: (key: 
         passwordToggleLabels={{ show: t("form.showPassword"), hide: t("form.hidePassword") }}
         required
       />
-      <TextField
-        type="password"
+      <PasswordField
         label={t("form.security.newPassword")}
         hint={t("form.passwordHint")}
         autoComplete="new-password"
         value={newPassword}
         onValueChange={setNewPassword}
         errorMessage={errors.next}
-        passwordToggleLabels={{ show: t("form.showPassword"), hide: t("form.hidePassword") }}
+        rules={passwordConfig.rules}
+        labels={passwordConfig.labels}
         required
       />
       <Button type="submit" variant="secondary" size="small" isLoading={busy}>

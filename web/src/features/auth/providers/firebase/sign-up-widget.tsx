@@ -3,7 +3,7 @@
 // Firebase Auth sign-up widget: Email + Password registration (with optional display name) and Google popup sign-up.
 // Implements `SignUpWidget` behind `AuthWidgetProps`; confined to `features/auth/providers/firebase/`.
 
-import { Alert, Button, Card, TextField } from "@primecoderin/fast-ui-react"
+import { Alert, Button, Card, PasswordField, TextField } from "@primecoderin/fast-ui-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
 import Link from "next/link"
@@ -20,6 +20,7 @@ import { broadcastSessionChange } from "../../use-session-sync"
 import { getFirebaseAuth, MIN_PASSWORD_LENGTH } from "./firebase-app"
 import { firebaseErrorKey, isPlausibleEmail, type FirebaseErrorKey } from "./firebase-errors"
 import { GoogleSignInButton } from "./google-button"
+import { usePasswordFieldConfig } from "./password-config"
 import { useFirebaseRedirectError } from "./redirect-error"
 
 const MAX_NAME_LENGTH = 100
@@ -34,6 +35,7 @@ export function FirebaseSignUpWidget({ returnTo }: AuthWidgetProps) {
   const [password, setPassword] = useState("")
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const { redirectError, clearRedirectError } = useFirebaseRedirectError()
+  const passwordConfig = usePasswordFieldConfig()
   const [errorKey, setErrorKey] = useState<FirebaseErrorKey | null>(null)
   const [busy, setBusy] = useState(false)
   const activeError = errorKey ?? redirectError
@@ -100,8 +102,7 @@ export function FirebaseSignUpWidget({ returnTo }: AuthWidgetProps) {
             errorMessage={fieldErrors.email}
             required
           />
-          <TextField
-            type="password"
+          <PasswordField
             size="large"
             label={t("form.passwordLabel")}
             placeholder={t("form.newPasswordPlaceholder")}
@@ -110,7 +111,8 @@ export function FirebaseSignUpWidget({ returnTo }: AuthWidgetProps) {
             value={password}
             onValueChange={setPassword}
             errorMessage={fieldErrors.password}
-            passwordToggleLabels={{ show: t("form.showPassword"), hide: t("form.hidePassword") }}
+            rules={passwordConfig.rules}
+            labels={passwordConfig.labels}
             required
           />
           <Button type="submit" variant="primary" size="large" className="w-full" isLoading={busy}>
