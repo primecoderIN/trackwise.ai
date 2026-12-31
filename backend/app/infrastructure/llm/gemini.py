@@ -1,14 +1,14 @@
 """The Gemini adapter: Google's Gemini answering the core/llm language-model port (infrastructure, adapter).
 
-The only code that calls Google's SDK. It sends each request (with our timeout and retry rules), turns every
-SDK failure into LlmError, and reads streamed answers. The wire format itself (steps, function declarations,
-putting streamed pieces back together) lives in gemini_wire.py. Swapping providers means writing another
+The only code that calls Google's SDK. It sends each request (with our timeout, retry, and ordered multi-model
+fallback rules), turns every SDK failure into LlmError, and reads streamed answers. The wire format lives in
+gemini_wire.py and model-chain parsing/classification in gemini_models.py. Swapping providers means writing another
 adapter like this one.
 
 An LlmError raised here carries Google's own words, a plain string: they reach the server log, never a person
 (D180: web/problems.py and the AG-UI stream send a generic text instead).
 
-The composition root (bootstrap.py) builds one GeminiModel with the API key and model name from the settings
+The composition root (bootstrap.py) builds one GeminiModel with the API key and model chain from the settings
 and injects it; nothing else imports this file.
 """
 
@@ -23,6 +23,7 @@ from pydantic import SecretStr
 
 from app.core.llm.messages import Message, ReasoningEffort, ToolSpec, Usage
 from app.core.llm.port import Attachment, LlmError
+from app.infrastructure.llm.gemini_models import parse_model_chain, should_try_next_model
 from app.infrastructure.llm.gemini_wire import EventType, StepAssembler, to_declaration, to_input, to_steps
 
 logger = logging.getLogger(__name__)
@@ -33,8 +34,9 @@ logger = logging.getLogger(__name__)
 TIMEOUT_MS = 60_000
 TIMEOUT_SECONDS = TIMEOUT_MS / 1000
 ATTEMPTS = 2
-# Retry only transient gateway/server errors without unbounded Retry-After waits. Never retry 429 or 503:
-# google-genai sleeps for the full server Retry-After header on both with no upper cap, hanging worker threads.
+# Retry only transient gateway/server errors without unbounded Retry-After waits. Never retry 429 or 503 inside
+# the SDK: google-genai sleeps for the full server Retry-After header on both with no upper cap. Instead,
+# GeminiModel immediately fails over to the next configured fallback model when available.
 RETRY_STATUS_CODES = (500, 502, 504)
 JSON_MIME_TYPE = "application/json"
 
@@ -47,6 +49,7 @@ STREAM_INCOMPLETE = "Gemini stream ended before completion."
 
 # Makes the SDK client from an API key. Replaceable, so the adapter can run against a fake client.
 ClientFactory = Callable[[str], genai.Client]
+StreamOpener = Callable[[str], Any]
 
 
 def new_client(api_key: str) -> genai.Client:
@@ -63,50 +66,66 @@ def new_client(api_key: str) -> genai.Client:
 
 
 class GeminiModel:
-    """The language-model port (port.py), answered by Gemini. Built once, by the composition root.
+    """The language-model port (port.py), answered by Gemini with ordered multi-model failover.
 
-    It has both of the port's methods (structured output and streamed tool calling), so it fits wherever
-    either is needed. The client isn't made here but on the first model call, and then reused, so all
-    requests share one connection pool. The app therefore starts, and every route that doesn't use the model
-    works, without a key; a missing key or model name is reported on the first model call, with the fix.
+    Built once by the composition root. Supports a primary model plus any number of ordered fallback models (via
+    `fallback_models` or a comma-separated `model` string). When a model returns a transient/capacity error such as
+    503 or 429, the adapter immediately tries the next model in the chain.
     """
 
     def __init__(
-        self, api_key: SecretStr | None, model: str | None, client_factory: ClientFactory = new_client
+        self,
+        api_key: SecretStr | None,
+        model: str | None,
+        client_factory: ClientFactory = new_client,
+        *,
+        fallback_models: str | Sequence[str] | None = None,
     ) -> None:
-        """Remember the key, the model name and how to make a client; nothing is checked or connected yet."""
+        """Remember the key, ordered model chain, and client factory; nothing is connected until first use."""
         self._api_key = api_key
-        self._model = model
+        self._models = parse_model_chain(model, fallback_models)
         self._client_factory = client_factory
         self._client: genai.Client | None = None
         # Requests run in parallel worker threads: only one of them may make the shared client.
         self._client_lock = threading.Lock()
 
+    @property
+    def models(self) -> tuple[str, ...]:
+        """The ordered Gemini models tried on each call (primary first, followed by fallbacks)."""
+        return self._models
+
     def ask_for_json(
         self, prompt: str, schema: dict[str, Any], system_instruction: str, attachments: Sequence[Attachment] = ()
     ) -> str:
-        """Structured output: Gemini's answer to `prompt` (and any attached files) as JSON text shaped by `schema`.
-
-        Raises LlmError if Gemini fails or returns no text, RuntimeError if the key or model isn't configured.
-        """
-        interaction = self._create(
-            # The files first (an image or a PDF each), then the prompt about them.
-            input=to_input(prompt, attachments),
-            system_instruction=system_instruction,
-            # Gemini can only produce output that fits this JSON schema ("constrained decoding"),
-            # so we get the fields and types we asked for instead of free-form prose.
-            response_format={"type": "text", "mime_type": JSON_MIME_TYPE, "schema": schema},
-        )
-        usage = getattr(interaction, "usage", None)
-        if usage is not None:
-            logger.info(
-                "structured call tokens: %s in, %s out",
-                getattr(usage, "total_input_tokens", None),
-                getattr(usage, "total_output_tokens", None),
-            )
-        if not interaction.output_text:
-            raise LlmError(NO_TEXT)
-        return interaction.output_text
+        """Structured output: Gemini's answer as JSON text shaped by `schema`, failing over across configured models."""
+        request: dict[str, Any] = {
+            "input": to_input(prompt, attachments),
+            "system_instruction": system_instruction,
+            "response_format": {"type": "text", "mime_type": JSON_MIME_TYPE, "schema": schema},
+        }
+        models = self._require_models()
+        for index, model_name in enumerate(models):
+            try:
+                interaction = self._create_for(model_name, **request)
+                usage = getattr(interaction, "usage", None)
+                if usage is not None:
+                    logger.info(
+                        "structured call (%s) tokens: %s in, %s out",
+                        model_name,
+                        getattr(usage, "total_input_tokens", None),
+                        getattr(usage, "total_output_tokens", None),
+                    )
+                if not interaction.output_text:
+                    raise LlmError(NO_TEXT)
+                return interaction.output_text
+            except LlmError as exc:
+                if index + 1 < len(models) and should_try_next_model(exc):
+                    logger.warning(
+                        "Gemini model %s failed (%s); falling back to %s", model_name, exc, models[index + 1]
+                    )
+                    continue
+                raise
+        raise RuntimeError(MISSING_MODEL)  # pragma: no cover
 
     def stream_with_tools(
         self,
@@ -115,12 +134,7 @@ class GeminiModel:
         system_instruction: str,
         effort: ReasoningEffort | None = None,
     ) -> GeminiStream:
-        """One step of a tool-using conversation, streamed: the answer may be text, tool calls, or both.
-
-        `history` is the whole conversation so far: we don't let Google store it, so it's resent every time.
-        Loop over the result for the text as it arrives, then read `.messages` for everything, tool calls
-        included. Raises LlmError if the request fails, RuntimeError if the key or model isn't configured.
-        """
+        """One step of a tool-using conversation, streamed with automatic failover across configured models."""
         request: dict[str, Any] = {
             "input": to_steps(history),
             "tools": [to_declaration(tool) for tool in tools],
@@ -128,8 +142,20 @@ class GeminiModel:
         }
         if effort:
             request["generation_config"] = {"thinking_level": effort.value}
-        # The request is sent now; the answer is read as the caller loops over the stream.
-        return GeminiStream(self._create(stream=True, **request))
+        models = self._require_models()
+
+        def open_stream(model_name: str) -> Any:
+            return self._create_for(model_name, stream=True, **request)
+
+        active_model, events, remaining = _open_first_stream(models, open_stream)
+        return GeminiStream(events, model_used=active_model, remaining_models=remaining, open_stream=open_stream)
+
+    def _require_models(self) -> tuple[str, ...]:
+        """Return the configured model chain, ensuring both API key and at least one model are set."""
+        self._shared_client()
+        if not self._models:
+            raise RuntimeError(MISSING_MODEL)
+        return self._models
 
     def _shared_client(self) -> genai.Client:
         """The client, made on first use and then reused. Raises RuntimeError if there's no API key."""
@@ -147,85 +173,107 @@ class GeminiModel:
         if client is not None and hasattr(client, "close"):
             client.close()
 
-    def _create(self, **request: Any) -> Any:
-        """Send one request to Gemini. Returns the whole interaction, or with stream=True, an event iterator.
-
-        Raises RuntimeError if the key or model isn't configured, and LlmError if the call itself fails.
-        """
-        # Outside the try below: a missing setting is our misconfiguration, not a Gemini failure.
+    def _create_for(self, model_name: str, **request: Any) -> Any:
+        """Send one request to Gemini using `model_name`. Raises LlmError if the SDK call fails."""
         client = self._shared_client()
-        if not self._model:
-            raise RuntimeError(MISSING_MODEL)
         try:
             return client.interactions.create(
-                model=self._model,
-                # Don't let Google keep this conversation for later retrieval; we don't need it.
-                # (On the free tier, Google's data-use terms still apply to what we send.)
+                model=model_name,
                 store=False,
-                # Disable automatic multi-hop continuation (which restarts step.index at 0 on hop 2 and bypasses
-                # per-hop timeouts), and enforce an overall wall-clock timeout directly.
                 automatic_continuation=False,
                 timeout=TIMEOUT_SECONDS,
                 **request,
             )
         except Exception as exc:
-            # google-genai 3.3.0 doesn't publicly export the Interactions API's error class,
-            # so catch broadly, but only around this single network call.
             raise LlmError(str(exc)) from exc
 
 
+def _open_first_stream(models: tuple[str, ...], open_stream: StreamOpener) -> tuple[str, Any, tuple[str, ...]]:
+    """Open the first working model stream from `models`, returning `(active_model, events, remaining_models)`."""
+    for index, model_name in enumerate(models):
+        try:
+            return model_name, open_stream(model_name), models[index + 1 :]
+        except LlmError as exc:
+            if index + 1 < len(models) and should_try_next_model(exc):
+                logger.warning("Gemini model %s failed (%s); falling back to %s", model_name, exc, models[index + 1])
+                continue
+            raise
+    raise RuntimeError(MISSING_MODEL)  # pragma: no cover
+
+
 class GeminiStream:
-    """One Gemini response, streamed: the port's LlmStream.
+    """One Gemini response, streamed: the port's LlmStream, with pre-output mid-stream failover across models."""
 
-    Loop over it to get the answer's text piece by piece, as Gemini writes it. Once the loop has ended,
-    `.messages` holds everything the model produced (text, tool calls, reasoning) as neutral messages, and
-    `.usage` the token counts.
-    """
-
-    def __init__(self, events: Any) -> None:
-        """Wrap the SDK's event stream; nothing is read until the caller loops."""
-        self._events = events  # the SDK's event stream: one parsed Server-Sent Event per item
+    def __init__(
+        self,
+        events: Any,
+        *,
+        model_used: str = "",
+        remaining_models: tuple[str, ...] = (),
+        open_stream: StreamOpener | None = None,
+    ) -> None:
+        """Wrap the active stream plus optional remaining fallback models for pre-output SSE errors."""
+        self._events = events
+        self.model_used = model_used
+        self._remaining = remaining_models
+        self._open_stream = open_stream
         self.text = ""
         self.messages: list[Message] = []
         self.usage = Usage()
         self._completed = False
 
     def __iter__(self) -> Iterator[str]:
-        """Yield the answer's text as it arrives; when the stream ends, fill `.messages`.
-
-        Raises LlmError if Gemini reports an error, the connection breaks mid-answer before a terminal COMPLETED
-        event, or a function call's arguments aren't valid JSON.
-        """
-        assembler = StepAssembler()
-        try:
-            # `with` closes the HTTP connection even if the caller stops reading early.
-            with self._events:
-                for event in self._events:
-                    text = self._read(event, assembler)
-                    if text is not None:
-                        self.text += text
-                        yield text
-            if not self._completed:
-                raise LlmError(STREAM_INCOMPLETE)
-            self.messages = assembler.messages()
-        except LlmError:
-            raise
-        except Exception as exc:
-            raise LlmError(str(exc)) from exc
+        """Yield text chunks as they arrive; seamlessly fail over if an error arrives before any text is yielded."""
+        current_model, current_events, remaining = self.model_used, self._events, self._remaining
+        while True:
+            assembler = StepAssembler()
+            self._completed = False
+            self.text = ""
+            self.messages = []
+            self.usage = Usage()
+            yielded_any = False
+            try:
+                with current_events:
+                    for event in current_events:
+                        piece = self._read(event, assembler)
+                        if piece is not None:
+                            yielded_any = True
+                            self.text += piece
+                            yield piece
+                if not self._completed:
+                    raise LlmError(STREAM_INCOMPLETE)
+                self.model_used = current_model
+                self.messages = assembler.messages()
+                return
+            except Exception as exc:
+                error = exc if isinstance(exc, LlmError) else LlmError(str(exc))
+                can_failover = (
+                    not yielded_any
+                    and bool(remaining)
+                    and self._open_stream is not None
+                    and should_try_next_model(error)
+                )
+                if not can_failover:
+                    if isinstance(exc, LlmError):
+                        raise
+                    raise error from exc
+                logger.warning(
+                    "Gemini model %s failed before output (%s); falling back to %s",
+                    current_model,
+                    error,
+                    remaining[0],
+                )
+                assert self._open_stream is not None
+                current_model, current_events, remaining = _open_first_stream(remaining, self._open_stream)
 
     def _read(self, event: Any, assembler: StepAssembler) -> str | None:
-        """Take in one streamed event. Returns text of the answer to pass on, or None.
-
-        Raises LlmError if the event is Gemini reporting an error. Event types we don't use are skipped.
-        """
+        """Take in one streamed event. Returns text of the answer to pass on, or None."""
         match getattr(event, "event_type", None):
             case EventType.STEP_START:
-                # The step's outline: its type and, for a function call, the name and id.
                 assembler.start(event.index, event.step.model_dump())
             case EventType.STEP_DELTA:
                 return assembler.add(event.index, event.delta)
             case EventType.COMPLETED:
-                # Only the token counts: unlike a non-streamed response, this final event doesn't repeat the steps.
                 self._completed = True
                 usage = event.interaction.usage
                 if usage is not None:

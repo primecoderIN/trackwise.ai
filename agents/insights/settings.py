@@ -21,6 +21,7 @@ class AgentSettings(BaseSettings):
     # The same key and model as the backend (one Gemini account); checked on the first model call, as there.
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
+    gemini_fallback_models: str | None = None
     # The key a client must send as "Authorization: Bearer <key>" (D197). Required: without it the agent won't
     # start. Make one with: python -c "import secrets; print(secrets.token_urlsafe(32))"
     insights_agent_key: SecretStr

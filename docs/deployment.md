@@ -37,7 +37,8 @@ flowchart LR
 |---|---|
 | `DATABASE_URL` | Your Neon PostgreSQL URL using `postgresql+psycopg://...?sslmode=require` |
 | `GEMINI_API_KEY` | Your Google AI Studio API key |
-| `GEMINI_MODEL` | e.g. `gemini-3.8-flash` (or `gemini-3.5-flash-lite`) |
+| `GEMINI_MODEL` | Primary Gemini model (e.g. `gemini-3.5-flash-lite` on the free tier) — also accepts a comma-separated list |
+| `GEMINI_FALLBACK_MODELS` | Optional comma-separated free-tier fallback models tried in order on `503`/`429` (e.g. `gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash,gemini-4-hydrogen`) |
 | `AUTH_PROVIDER` | `firebase` |
 | `FIREBASE_PROJECT_ID` | Your Firebase project ID (e.g. `your-firebase-project-id`) |
 | `STORAGE_PROVIDER` | `b2` |

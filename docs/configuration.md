@@ -20,7 +20,8 @@ All backend settings are one Pydantic `Settings` class in `backend/app/infrastru
 | Setting | Default | Used for |
 |---|---|---|
 | `GEMINI_API_KEY` | not set | The assistant (`/chat`, `/agent`) and `/parse`. Without it, those routes fail with a message saying the key is missing; everything else works. Get one at https://aistudio.google.com/apikey |
-| `GEMINI_MODEL` | not set | Gemini model id (e.g. `gemini-3.5-flash-lite` or `gemini-3.8-flash`). Changing it requires an app restart; free-tier quotas apply per Google AI Studio project |
+| `GEMINI_MODEL` | not set | Primary Gemini model id (e.g. `gemini-3.5-flash-lite`), or a comma-separated ordered list. Changing it requires an app restart; free-tier quotas apply per Google AI Studio project |
+| `GEMINI_FALLBACK_MODELS` | not set | Optional comma-separated ordered fallback Gemini model ids tried when `GEMINI_MODEL` fails (e.g. `503` high demand, `429` quota, 5xx, or a stream error before any text is sent). Deduplicated in order (up to 10 models total). `401` invalid-key errors fail immediately without failover, and mid-response errors after text has already streamed are not masked |
 | `DATABASE_URL` | required | Neon PostgreSQL connection URL. The running app does not fall back to a local SQLite file |
 | `MODEL_REQUESTS_PER_MINUTE`, `MODEL_REQUESTS_PER_DAY` | `10`, `300` | How many requests to the routes that call the model (`/agent`, `/chat`, `/parse`; a receipt is read through `/agent`) each person may make per minute and per day (UTC); one more is a 429 (D194). Counted in memory, per server process |
 | `SKILLS_DIR` | `<project>/skills` | The Agent Skills folder (D208): one folder per skill with its `SKILL.md`, read once, at the first turn (restart to pick up an edited skill). A skill's `scripts/*.py` are run by the server with the backend's own Python (D209) |
@@ -48,6 +49,7 @@ Example `.env`:
 ```ini
 GEMINI_API_KEY=AIza...your key...
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash,gemini-4-hydrogen
 DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require
 AUTH_PROVIDER=firebase
 FIREBASE_PROJECT_ID=your-firebase-project-id
@@ -66,7 +68,7 @@ These are deliberate design values, each defined once, next to the code it gover
 | Value | Where | What it controls |
 |---|---|---|
 | `API_PREFIX = "/api/v1"`, `API_VERSION = "1.0.0"`, `MCP_PATH = "/mcp"` | `infrastructure/config.py` | URLs and the OpenAPI version |
-| Gemini timeout 60 s, 2 attempts, retry only on 5xx | `infrastructure/llm/gemini.py` | how long a model call may hang before raising `ExternalServiceError` |
+| Gemini timeout 60 s, 2 attempts on 500/502/504, immediate multi-model failover (up to `MAX_MODELS = 10`) | `infrastructure/llm/gemini.py`, `gemini_models.py` | how long a model call may hang and how 503/429/pre-output errors fail over across configured models before raising `ExternalServiceError` |
 | `MAX_STEPS = 5` | `assistant/agent/agent.py` | model round trips per message |
 | `REASONING_EFFORT = low` | `assistant/agent/agent.py` | how hard the model thinks (deeper is slower) |
 | `MAX_HISTORY_TURNS = 10` | `assistant/application/assistant.py` | earlier turns resent with each message (cost vs memory) |
@@ -135,7 +137,7 @@ agents as services, and also reads `RECEIPT_AGENT_URL`/`KEY`, `INSIGHTS_AGENT_UR
 
 | Setting | Default | Used for |
 |---|---|---|
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | not set | The same as the backend's: the agent reads each receipt with one Gemini call |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` | not set | The same as the backend's: the receipt and insights agents use the configured model chain with automatic failover |
 | `RECEIPT_AGENT_KEY` | **required** | The key a client must send as `Authorization: Bearer <key>` (D197). At least 32 characters; the agent won't start without it, so it never runs open. It's yours to make: `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `RECEIPT_AGENT_PORT` | `9001` | The port it listens on. The host is fixed: `127.0.0.1` only, so nothing outside this machine can reach it |
 | `INSIGHTS_AGENT_KEY` | **required** (insights agent) | As above, for the insights agent (Phase 25), which uses the Gemini settings too |

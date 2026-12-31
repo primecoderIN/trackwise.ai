@@ -139,7 +139,9 @@ def build(
     skills = FolderSkillLibrary(settings.skills_dir) if skills is None else skills
     bus = build_bus(clock, engine)
     if llm is None:
-        llm = GeminiModel(settings.gemini_api_key, settings.gemini_model)
+        llm = GeminiModel(
+            settings.gemini_api_key, settings.gemini_model, fallback_models=settings.gemini_fallback_models
+        )
     agents = agents_host.hosted_agents(llm, clock) if agents is None else agents
     recorder = expenses_module.create_recorder(bus, agents)
     monthly_reports = reports_module.create_reports(bus, skills, clock)

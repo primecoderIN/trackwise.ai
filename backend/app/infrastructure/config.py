@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     # SecretStr keeps keys out of logs and error messages if settings get printed.
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
+    # Optional comma-separated ordered fallback models tried when GEMINI_MODEL returns 503/429/etc.
+    gemini_fallback_models: str | None = None
     # Per-person rate limits for model-backed routes (POST /agent, /chat, /parse, D194).
     model_requests_per_minute: int = Field(default=10, ge=1)
     model_requests_per_day: int = Field(default=300, ge=1)

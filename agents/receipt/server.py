@@ -32,4 +32,7 @@ def build_app(settings: AgentSettings, llm: StructuredOutputModel) -> Starlette:
 def create_app(settings: AgentSettings) -> Starlette:
     """The agent as it runs: logging on, Gemini with the key and model from `settings`."""
     start_logging(AGENT_LOGGER)
-    return build_app(settings, GeminiModel(settings.gemini_api_key, settings.gemini_model))
+    return build_app(
+        settings,
+        GeminiModel(settings.gemini_api_key, settings.gemini_model, fallback_models=settings.gemini_fallback_models),
+    )
