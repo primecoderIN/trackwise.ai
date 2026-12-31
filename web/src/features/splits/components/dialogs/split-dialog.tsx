@@ -20,6 +20,7 @@ import { paymentMethodValues } from "@/shared/api/schema.gen"
 import { CurrencySelect } from "@/shared/components/currency-select"
 import { DatePicker } from "@/shared/components/date-picker"
 import { LabeledField } from "@/shared/components/labeled-field"
+import { MoneyInput } from "@/shared/components/money-input"
 import { useLanguage } from "@/shared/i18n"
 import { todayIso } from "@/shared/lib/format"
 import { toast } from "@/shared/lib/toast"
@@ -287,10 +288,9 @@ export function SplitDialog({
           />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <TextField
+            <MoneyInput
               label={t("dialogs.split.amountLabel")}
-              type="text"
-              inputMode="decimal"
+              currency={currency}
               required
               disabled={locked}
               placeholder="0.00"

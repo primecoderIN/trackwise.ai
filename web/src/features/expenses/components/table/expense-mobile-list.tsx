@@ -1,7 +1,7 @@
 // A part of the expenses feature's table: responsive card-list layout shown below `lg` breakpoints so narrow phone
 // and tablet-with-sidebar screens never horizontally scroll a multi-column table. Used by expenses-table.tsx.
 
-import { Button, CheckboxBox, SkeletonItem, Tag } from "@primecoderin/fast-ui-react"
+import { Button, CheckboxBox, Highlight, SkeletonItem, Tag } from "@primecoderin/fast-ui-react"
 import { Pencil, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
@@ -17,6 +17,7 @@ interface ExpenseMobileListProps {
   expenses: Expense[]
   loading: boolean
   deleting: boolean
+  searchQuery?: string
   selectedIds: Record<string, boolean>
   onToggleSelect: (id: string, checked: boolean) => void
   onEdit: (id: number) => void
@@ -28,6 +29,7 @@ export function ExpenseMobileList({
   expenses,
   loading,
   deleting,
+  searchQuery = "",
   selectedIds,
   onToggleSelect,
   onEdit,
@@ -86,7 +88,7 @@ export function ExpenseMobileList({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">
-                      {expense.merchant}{" "}
+                      <Highlight text={expense.merchant} query={searchQuery} />{" "}
                       <span className="font-mono text-[11px] font-normal text-muted-foreground">#{expense.id}</span>
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -103,7 +105,11 @@ export function ExpenseMobileList({
                     />
                   </div>
                 </div>
-                {expense.note && <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{expense.note}</p>}
+                {expense.note && (
+                  <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">
+                    <Highlight text={expense.note} query={searchQuery} />
+                  </p>
+                )}
                 <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
                   <Tag>{paymentMethodLabel(expense.payment_method, language)}</Tag>
                   <div className="flex items-center gap-1">

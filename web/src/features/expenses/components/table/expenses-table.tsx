@@ -37,6 +37,8 @@ interface ExpensesTableProps {
   loading: boolean
   /** Background refresh in progress while keeping previous rows on screen. */
   fetching?: boolean
+  /** Current search query highlighted inside matching merchant names and notes. */
+  searchQuery?: string
   /** Asks the page to confirm and delete these expenses (one row, or all selected rows). */
   onDelete: (expenses: Expense[]) => void
   /** The 0-based offset of the current page. */
@@ -66,6 +68,7 @@ export function ExpensesTable({
   total,
   loading,
   fetching = false,
+  searchQuery = "",
   onDelete,
   offset = 0,
   pageSize = expenses.length,
@@ -89,11 +92,12 @@ export function ExpensesTable({
         formatDate,
         categoryName,
         categoryIconName,
+        searchQuery,
         deleting,
         onEdit: editor.start,
         onDelete,
       }),
-    [t, language, formatDate, categoryName, categoryIconName, deleting, editor.start, onDelete],
+    [t, language, formatDate, categoryName, categoryIconName, searchQuery, deleting, editor.start, onDelete],
   )
 
   const table = useTable({
@@ -141,6 +145,7 @@ export function ExpensesTable({
         expenses={expenses}
         loading={loading}
         deleting={deleting}
+        searchQuery={searchQuery}
         selectedIds={rowSelection}
         onToggleSelect={(id, checked) =>
           setRowSelection((prev) => {

@@ -88,6 +88,7 @@ const hi: Translation<typeof en> = {
     generating: "बनाया जा रहा है…",
     copyLink: "आमंत्रण लिंक कॉपी करें",
     copied: "आमंत्रण लिंक कॉपी हो गया",
+    copyFailed: "लिंक कॉपी नहीं हो सका। कृपया इसे चुनकर स्वयं कॉपी करें।",
     oneTimeNotice: "इस लिंक को अभी कॉपी कर लें — सुरक्षा के लिए टोकन दोबारा नहीं दिखाया जाएगा।",
     revoke: "रद्द करें",
     revokeTitle: "यह आमंत्रण लिंक रद्द करें?",
@@ -278,6 +279,7 @@ const hi: Translation<typeof en> = {
       upiCopied: "UPI आईडी कॉपी हो गई",
       copyReminder: "रिमाइंडर कॉपी करें",
       reminderCopied: "रिमाइंडर कॉपी हो गया",
+      copyFailed: "क्लिपबोर्ड पर कॉपी नहीं हो सका। कृपया स्वयं कॉपी करें।",
       reminderTemplate: "नमस्ते {person}, trackwise.ai पर {context} के लिए {amount} का निपटान करने का रिमाइंडर।",
       reminderWithUpi:
         "नमस्ते {person}, trackwise.ai पर {context} के लिए {amount} का निपटान करने का रिमाइंडर। UPI आईडी: {upi}",

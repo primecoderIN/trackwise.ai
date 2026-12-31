@@ -7,9 +7,11 @@ import { useTranslations } from "next-intl"
 import { useState, type SubmitEvent } from "react"
 
 import { CategorySelect } from "@/features/categories"
+import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
 import { CurrencySelect } from "@/shared/components/currency-select"
 import { DatePicker } from "@/shared/components/date-picker"
 import { LabeledField } from "@/shared/components/labeled-field"
+import { MoneyInput } from "@/shared/components/money-input"
 
 import type { Expense, ExpenseChanges } from "../../api"
 import { changesBetween, draftOf, isComplete } from "../../expense-form"
@@ -113,9 +115,9 @@ function EditExpenseDrawer({
       <div className="grid gap-4">
         <p className="text-sm text-fg-secondary">{t("edit.description")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
+          <MoneyInput
             label={t("fields.amount")}
-            inputMode="decimal"
+            currency={draft.currency || DEFAULT_CURRENCY}
             value={draft.amount}
             onValueChange={(value) => setField("amount", value)}
             size="small"

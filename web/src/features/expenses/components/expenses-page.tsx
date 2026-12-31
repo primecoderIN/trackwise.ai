@@ -2,7 +2,7 @@
 // parameters (so Categories and Dashboard drill-downs work directly), handles `?add=1` deep-links, and lays out the
 // filter card, responsive table/cards, Add dialog, and Delete confirmation.
 
-import { Card } from "@primecoderin/fast-ui-react"
+import { Affix, Card } from "@primecoderin/fast-ui-react"
 import { CardContent } from "@/shared/components/card-parts"
 import { ReceiptText } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -98,7 +98,9 @@ export function ExpensesPage() {
         actions={<AddExpenseDialog open={addOpen} onOpenChange={handleAddOpenChange} />}
       />
 
-      <FiltersBar filters={filters} onChange={handleFiltersChange} />
+      <Affix offsetTop={0} className="z-10 data-affixed:rounded-2xl data-affixed:shadow-md">
+        <FiltersBar filters={filters} onChange={handleFiltersChange} />
+      </Affix>
 
       {expenses.isError && expenses.data && (
         <RefreshNotice
@@ -131,6 +133,7 @@ export function ExpensesPage() {
           total={expenses.data?.total ?? 0}
           loading={expenses.isPending}
           fetching={expenses.isFetching}
+          searchQuery={filters.search ?? ""}
           onDelete={setPendingDelete}
           offset={offset}
           pageSize={LIMITS.listDefault}

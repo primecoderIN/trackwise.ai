@@ -13,6 +13,7 @@ import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
 import { CurrencySelect } from "@/shared/components/currency-select"
 import { DatePicker } from "@/shared/components/date-picker"
 import { LabeledField } from "@/shared/components/labeled-field"
+import { MoneyInput } from "@/shared/components/money-input"
 import { todayIso } from "@/shared/lib/format"
 import { useMessageOf } from "@/shared/lib/use-message-of"
 
@@ -111,9 +112,9 @@ function AddExpenseFields({ draft, setField }: Pick<ExpenseDraftState, "draft" |
   return (
     <div className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField
+        <MoneyInput
           label={t("fields.amount")}
-          inputMode="decimal"
+          currency={draft.currency || DEFAULT_CURRENCY}
           placeholder={EXAMPLE_AMOUNT}
           value={draft.amount}
           onValueChange={(value) => setField("amount", value)}

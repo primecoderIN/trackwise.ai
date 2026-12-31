@@ -62,6 +62,8 @@ const en = {
     revokeTitle: "Revoke this token?",
     revokeDescription: "Apps using “{name}” will stop working at once. This can't be undone.",
     revoked: "The token is revoked.",
+    mcpConfigTitle: "Connect an MCP client",
+    mcpConfigHint: "Replace <YOUR_ACCESS_TOKEN> with a token you create above.",
   },
   newToken: {
     title: "New access token",

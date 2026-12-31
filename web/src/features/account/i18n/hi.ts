@@ -65,6 +65,8 @@ const hi: Translation<typeof en> = {
     revokeTitle: "यह टोकन रद्द करें?",
     revokeDescription: "“{name}” का उपयोग करने वाले ऐप्स तुरंत काम करना बंद कर देंगे। इसे वापस नहीं किया जा सकता।",
     revoked: "टोकन रद्द कर दिया गया है।",
+    mcpConfigTitle: "MCP क्लाइंट जोड़ें",
+    mcpConfigHint: "<YOUR_ACCESS_TOKEN> को ऊपर बनाए गए अपने टोकन से बदलें।",
   },
   newToken: {
     title: "नया एक्सेस टोकन",

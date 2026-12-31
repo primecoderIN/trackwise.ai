@@ -1,6 +1,7 @@
 // Owner-only invite link manager for Shared groups: create general or guest-targeted links, copy once, revoke.
 
 import { Button, Card, Popconfirm, SelectField, StatusBadge, Tag, type SelectOption } from "@primecoderin/fast-ui-react"
+import { useClipboard } from "@primecoderin/fast-ui-react/hooks"
 import { Check, Copy, Link2, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
@@ -39,7 +40,7 @@ export function InvitesPanel({ groupId, members, invites, archived }: InvitesPan
   const [days, setDays] = useState(String(SPLITS.defaultInviteLifetimeDays))
   const [maxUses, setMaxUses] = useState("5")
   const [fresh, setFresh] = useState<CreatedGroupInvite | null>(null)
-  const [copied, setCopied] = useState(false)
+  const { copy, copied, reset: resetCopied } = useClipboard({ timeoutMs: 1800 })
 
   const targetOptions = useMemo<SelectOption[]>(
     () => [
@@ -72,7 +73,7 @@ export function InvitesPanel({ groupId, members, invites, archived }: InvitesPan
         },
       })
       setFresh(created)
-      setCopied(false)
+      resetCopied()
     } catch (err) {
       toast.error(messageOf(err))
     }
@@ -80,14 +81,9 @@ export function InvitesPanel({ groupId, members, invites, archived }: InvitesPan
 
   async function handleCopy() {
     if (!inviteUrl) return
-    try {
-      await navigator.clipboard.writeText(inviteUrl)
-      setCopied(true)
-      toast.success(t("invites.copied"))
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      toast.error(inviteUrl)
-    }
+    const ok = await copy(inviteUrl)
+    if (ok) toast.success(t("invites.copied"))
+    else toast.error(t("invites.copyFailed"))
   }
 
   async function handleRevoke(inviteId: number) {

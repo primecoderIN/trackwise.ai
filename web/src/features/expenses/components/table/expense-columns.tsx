@@ -1,7 +1,7 @@
 // A part of the expenses feature's table: TanStack Table v9 column definitions with compact 7-column density,
 // colour-coded category pills, truncated inline notes under merchant, and clean right-aligned amounts & actions.
 
-import { Button, CheckboxBox, Tag } from "@primecoderin/fast-ui-react"
+import { Button, CheckboxBox, Highlight, Tag } from "@primecoderin/fast-ui-react"
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -61,6 +61,7 @@ export interface ExpenseColumnOptions {
   formatDate: (value: string | Date) => string
   categoryName: (id: number) => string
   categoryIconName: (id: number) => string | undefined
+  searchQuery: string
   deleting: boolean
   onEdit: (id: number) => void
   onDelete: (expenses: Expense[]) => void
@@ -93,8 +94,9 @@ function dataColumns({
   categoryName,
   formatDate,
   language,
+  searchQuery,
   t,
-}: Pick<ExpenseColumnOptions, "categoryIconName" | "categoryName" | "formatDate" | "language" | "t">) {
+}: Pick<ExpenseColumnOptions, "categoryIconName" | "categoryName" | "formatDate" | "language" | "searchQuery" | "t">) {
   return columnHelper.columns([
     columnHelper.accessor("spent_on", {
       header: sortableHeader(t("fields.date")),
@@ -108,12 +110,14 @@ function dataColumns({
         return (
           <div className="flex max-w-xs flex-col gap-0.5 py-0.5 whitespace-normal">
             <div className="flex items-center gap-1.5">
-              <span className="truncate font-medium text-foreground">{merchant}</span>
+              <span className="truncate font-medium text-foreground">
+                <Highlight text={merchant} query={searchQuery} />
+              </span>
               <span className="shrink-0 font-mono text-[11px] text-muted-foreground/75 tabular-nums">#{id}</span>
             </div>
             {note && (
               <span className="truncate text-xs text-muted-foreground" title={note}>
-                {note}
+                <Highlight text={note} query={searchQuery} />
               </span>
             )}
           </div>

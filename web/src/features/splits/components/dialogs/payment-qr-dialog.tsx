@@ -3,9 +3,9 @@
 // one-click Copy Reminder for all currencies.
 
 import { Button, Dialog } from "@primecoderin/fast-ui-react"
+import { useClipboard } from "@primecoderin/fast-ui-react/hooks"
 import { Check, Copy, ExternalLink, QrCode } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useState } from "react"
 
 import { linkButtonClass } from "@/shared/components/link-button"
 import { toast } from "@/shared/lib/toast"
@@ -37,8 +37,8 @@ export function PaymentQrDialog({ target, onClose, onRecordSettlement }: Payment
   const t = useTranslations("splits")
   const tCommon = useTranslations("common")
   const { formatMoney } = useFormatters()
-  const [copiedReminder, setCopiedReminder] = useState(false)
-  const [copiedUpi, setCopiedUpi] = useState(false)
+  const reminderClipboard = useClipboard({ timeoutMs: 1800 })
+  const upiClipboard = useClipboard({ timeoutMs: 1800 })
 
   if (!target) return null
 
@@ -65,19 +65,12 @@ export function PaymentQrDialog({ target, onClose, onRecordSettlement }: Payment
         })
 
   async function copyText(text: string, kind: "reminder" | "upi") {
-    try {
-      await navigator.clipboard.writeText(text)
-      if (kind === "reminder") {
-        setCopiedReminder(true)
-        toast.success(t("dialogs.paymentQr.reminderCopied"))
-        setTimeout(() => setCopiedReminder(false), 1800)
-      } else {
-        setCopiedUpi(true)
-        toast.success(t("dialogs.paymentQr.upiCopied"))
-        setTimeout(() => setCopiedUpi(false), 1800)
-      }
-    } catch {
-      toast.error(text)
+    const clipboard = kind === "reminder" ? reminderClipboard : upiClipboard
+    const ok = await clipboard.copy(text)
+    if (ok) {
+      toast.success(t(kind === "reminder" ? "dialogs.paymentQr.reminderCopied" : "dialogs.paymentQr.upiCopied"))
+    } else {
+      toast.error(t("dialogs.paymentQr.copyFailed"))
     }
   }
 
@@ -138,7 +131,7 @@ export function PaymentQrDialog({ target, onClose, onRecordSettlement }: Payment
               <Button
                 size="small"
                 variant="secondary"
-                icon={copiedUpi ? <Check /> : <Copy />}
+                icon={upiClipboard.copied ? <Check /> : <Copy />}
                 onClick={() => void copyText(target.toUpiId!, "upi")}
               >
                 {t("dialogs.paymentQr.copyUpiId")}
@@ -159,7 +152,7 @@ export function PaymentQrDialog({ target, onClose, onRecordSettlement }: Payment
           <Button
             variant="secondary"
             size="small"
-            icon={copiedReminder ? <Check /> : <Copy />}
+            icon={reminderClipboard.copied ? <Check /> : <Copy />}
             onClick={() => void copyText(reminderText, "reminder")}
           >
             {t("dialogs.paymentQr.copyReminder")}

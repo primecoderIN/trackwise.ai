@@ -8,6 +8,7 @@ import { DEFAULT_USER_CURRENCY, SPLITS } from "@/shared/api/contracts.gen"
 import { CurrencySelect } from "@/shared/components/currency-select"
 import { DatePicker } from "@/shared/components/date-picker"
 import { LabeledField } from "@/shared/components/labeled-field"
+import { MoneyInput } from "@/shared/components/money-input"
 import { todayIso } from "@/shared/lib/format"
 import { toast } from "@/shared/lib/toast"
 import { useFormatters } from "@/shared/lib/use-formatters"
@@ -161,10 +162,9 @@ export function SettleUpDialog({ open, contacts, defaultCurrency, preset, onOpen
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TextField
+          <MoneyInput
             label={t("dialogs.settle.amountLabel")}
-            type="text"
-            inputMode="decimal"
+            currency={currency}
             required
             placeholder="0.00"
             value={amount}

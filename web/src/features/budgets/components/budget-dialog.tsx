@@ -1,9 +1,11 @@
 // A component of the budgets feature: the "Set limit" / "Change limit" button and dialog, with currency-prefixed
 // numeric input and clear Save / Remove actions. Used by the overall card and the category rows.
 
-import { Button, Dialog, TextField } from "@primecoderin/fast-ui-react"
+import { Button, Dialog } from "@primecoderin/fast-ui-react"
 import { useTranslations } from "next-intl"
 import { useId } from "react"
+
+import { MoneyInput } from "@/shared/components/money-input"
 
 import type { BudgetScope } from "../api"
 import { useBudgetEditor } from "../use-budget-editor"
@@ -62,13 +64,12 @@ export function BudgetDialog({ scope, name, currency, currentLimit }: BudgetDial
         }
       >
         <form id={formId} onSubmit={editor.onSubmit}>
-          <TextField
+          <MoneyInput
             label={t("dialog.limit")}
-            inputMode="decimal"
+            currency={currency}
             placeholder="500.00"
             value={editor.limit}
             onValueChange={editor.setLimit}
-            contentBefore={<span className="text-xs font-semibold text-fg-secondary">{currency}</span>}
           />
         </form>
       </Dialog>

@@ -1,11 +1,12 @@
-// What the "new access token" dialog shows once the token is made: the token itself, this once, with Copy. Part of the
-// account feature (components/tokens/). Used by create-token-dialog.tsx, which forgets the token when the dialog
-// closes. The token is never written to browser storage or a log: it lives in this dialog's memory only.
+// What the "new access token" dialog shows once the token is made: the token itself, this once, with Copy
+// powered by fast-ui-react's useClipboard. Part of the account feature (components/tokens/).
 
 import { Button } from "@primecoderin/fast-ui-react"
-import { toast } from "@/shared/lib/toast"
-import { Copy } from "lucide-react"
+import { useClipboard } from "@primecoderin/fast-ui-react/hooks"
+import { Check, Copy } from "lucide-react"
 import { useTranslations } from "next-intl"
+
+import { toast } from "@/shared/lib/toast"
 
 interface TokenCreatedProps {
   /** The new token, as the server sent it. */
@@ -15,15 +16,13 @@ interface TokenCreatedProps {
 /** The token in a read-only box (focusing it selects it all) with a Copy button. */
 export function TokenCreated({ token }: TokenCreatedProps) {
   const t = useTranslations("account")
+  const { copy, copied } = useClipboard({ timeoutMs: 2000 })
 
   // The clipboard can refuse (an insecure page, a denied permission): then the person copies it by hand.
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(token)
-      toast.success(t("newToken.copied"))
-    } catch {
-      toast.error(t("newToken.copyFailed"))
-    }
+  async function handleCopy() {
+    const ok = await copy(token)
+    if (ok) toast.success(t("newToken.copied"))
+    else toast.error(t("newToken.copyFailed"))
   }
 
   return (
@@ -41,7 +40,7 @@ export function TokenCreated({ token }: TokenCreatedProps) {
           value={token}
           onFocus={(event) => event.target.select()}
         />
-        <Button variant="secondary" icon={<Copy />} onClick={() => void copy()}>
+        <Button variant="secondary" icon={copied ? <Check /> : <Copy />} onClick={() => void handleCopy()}>
           {t("newToken.copy")}
         </Button>
       </div>
