@@ -1,22 +1,24 @@
-// The theme's React context: the preference and resolved colour scheme it holds, and useTheme to read or change them.
-// Part of shared/theme. Used by ThemeProvider (which fills it), ModeToggle, CommandPalette, PreferencesCard, and
-// DesignSystemBridge (app/_shell/providers.tsx).
+// The theme's React context: thin state holder over @primecoderin/fast-ui-react's `useLocalStorage` and
+// `useColorScheme` feeding `DesignSystemProvider` (`themeMode` and `theme`). Part of shared/theme.
 
 import { createContext, useContext } from "react"
 
-import type { ResolvedTheme } from "./apply-theme"
-import type { Theme } from "./theme-constants"
+import type { ResolvedTheme, Theme, ThemeAccent } from "./theme-constants"
 
-export type { ResolvedTheme, Theme }
+export type { ResolvedTheme, Theme, ThemeAccent }
 
-/** What useTheme gives: the chosen preference, the active light/dark scheme, and a way to change (and save) it. */
+/** What useTheme gives: light/dark mode, resolved scheme, accent colour, and setters persisted via `useLocalStorage`. */
 export interface ThemeContextValue {
-  /** The chosen preference ("system" means follow the operating system). */
+  /** The chosen appearance mode ("system" means follow the operating system). */
   theme: Theme
   /** The active concrete scheme ("light" or "dark"). */
   resolvedTheme: ResolvedTheme
-  /** Applies a theme smoothly and saves it for the next visit. */
+  /** Updates `themeMode` (applied by @primecoderin/fast-ui-react's `DesignSystemProvider`). */
   setTheme: (theme: Theme) => void
+  /** The chosen brand accent colour (default "teal"). */
+  accent: ThemeAccent
+  /** Updates `accent` (applied via @primecoderin/fast-ui-react's `createTheme` on `DesignSystemProvider`). */
+  setAccent: (accent: ThemeAccent) => void
 }
 
 /**
@@ -25,7 +27,7 @@ export interface ThemeContextValue {
  */
 export const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-/** The current theme, resolved scheme, and setTheme. Throws if used outside <ThemeProvider>. */
+/** The current theme, resolved scheme, accent colour, and setters. Throws if used outside <ThemeProvider>. */
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext)
   if (!context) throw new Error("useTheme must be used inside <ThemeProvider>")

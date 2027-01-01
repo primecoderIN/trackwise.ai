@@ -2,6 +2,7 @@
 // browser-local theme selection. Part of the account feature (components/). Used by settings-page.tsx.
 
 import { Button, Card } from "@primecoderin/fast-ui-react"
+import { useHydrated } from "@primecoderin/fast-ui-react/hooks"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
 import { toast } from "@/shared/lib/toast"
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react"
@@ -16,7 +17,7 @@ import { isLanguage, LANGUAGE_CODES, LANGUAGES, useLanguage } from "@/shared/i18
 import { isSupportedCurrency, type SupportedCurrency } from "@/shared/lib/currencies"
 import { detectBrowserTimezone } from "@/shared/lib/timezones"
 import { useMessageOf } from "@/shared/lib/use-message-of"
-import { useTheme, type Theme } from "@/shared/theme"
+import { ACCENT_PALETTES, ACCENTS, useTheme, type Theme, type ThemeAccent } from "@/shared/theme"
 
 import { useUpdatePreferences } from "../queries"
 
@@ -36,7 +37,7 @@ function CurrencyAndTimezoneFields({
 }: {
   currency: string
   timezone: string
-  browserZone: string
+  browserZone: string | null
   disabled: boolean
   onCurrencyChange: (next: SupportedCurrency) => void
   onTimezoneChange: (next: string) => void
@@ -75,20 +76,82 @@ function CurrencyAndTimezoneFields({
             disabled={disabled}
             ariaLabel={t("preferences.timezoneTitle")}
           />
-          {browserZone !== timezone && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="small"
-              className="h-auto p-0 text-xs"
-              disabled={disabled}
-              onClick={() => onTimezoneChange(browserZone)}
-            >
-              {t("preferences.useBrowserTimezone", { zone: browserZone })}
-            </Button>
-          )}
+          {/* Always mounted (hidden when matching or during SSR) so switching timezone never shifts the Theme card below. */}
+          <Button
+            type="button"
+            variant="tertiary"
+            size="small"
+            className={`h-auto min-h-5 p-0 text-xs ${browserZone && browserZone !== timezone ? "" : "invisible"}`}
+            disabled={disabled || !browserZone || browserZone === timezone}
+            aria-hidden={!browserZone || browserZone === timezone}
+            tabIndex={browserZone && browserZone !== timezone ? undefined : -1}
+            onClick={() => browserZone && onTimezoneChange(browserZone)}
+          >
+            {t("preferences.useBrowserTimezone", { zone: browserZone ?? timezone })}
+          </Button>
         </div>
       </div>
+    </div>
+  )
+}
+
+function ThemePreferencesFields({
+  theme,
+  accent,
+  onThemeChange,
+  onAccentChange,
+}: {
+  theme: Theme
+  accent: ThemeAccent
+  onThemeChange: (next: Theme) => void
+  onAccentChange: (next: ThemeAccent) => void
+}) {
+  const t = useTranslations("account")
+  const tCommon = useTranslations("common")
+
+  return (
+    <div className="flex flex-col gap-6">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium">{t("preferences.themeTitle")}</legend>
+        <p className="text-xs text-muted-foreground">{t("preferences.themeDescription")}</p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {THEME_CHOICES.map(({ theme: choice, icon: Icon }) => (
+            <Button
+              key={choice}
+              variant={theme === choice ? "primary" : "secondary"}
+              size="small"
+              aria-pressed={theme === choice}
+              onClick={() => onThemeChange(choice)}
+            >
+              <Icon className="size-4" />
+              {tCommon(`theme.${choice}`)}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium">{t("preferences.themeColorTitle")}</legend>
+        <p className="text-xs text-muted-foreground">{t("preferences.themeColorDescription")}</p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {ACCENTS.map((choice) => (
+            <Button
+              key={choice}
+              variant={accent === choice ? "primary" : "secondary"}
+              size="small"
+              aria-pressed={accent === choice}
+              onClick={() => onAccentChange(choice)}
+            >
+              <span
+                aria-hidden="true"
+                className="size-3.5 shrink-0 rounded-full ring-1 ring-black/20 dark:ring-white/25"
+                style={{ backgroundColor: ACCENT_PALETTES[choice].primary }}
+              />
+              {tCommon(`theme.colors.${choice}`)}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
     </div>
   )
 }
@@ -100,9 +163,10 @@ export function PreferencesCard() {
   const messageOf = useMessageOf()
   const user = useSignedInUser().data
   const { language, setLanguage } = useLanguage()
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, accent, setAccent } = useTheme()
   const updatePreferences = useUpdatePreferences()
-  const browserZone = useMemo(() => detectBrowserTimezone(), [])
+  const hydrated = useHydrated()
+  const browserZone = useMemo(() => (hydrated ? detectBrowserTimezone() : null), [hydrated])
 
   const currency = isSupportedCurrency(user?.default_currency) ? user.default_currency : DEFAULT_USER_CURRENCY
   const timezone = user?.timezone ?? DEFAULT_TIMEZONE
@@ -160,24 +224,7 @@ export function PreferencesCard() {
           onTimezoneChange={(next) => next !== timezone && void save({ timezone: next })}
         />
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">{t("preferences.themeTitle")}</legend>
-          <p className="text-xs text-muted-foreground">{t("preferences.themeDescription")}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {THEME_CHOICES.map(({ theme: choice, icon: Icon }) => (
-              <Button
-                key={choice}
-                variant={theme === choice ? "primary" : "secondary"}
-                size="small"
-                aria-pressed={theme === choice}
-                onClick={() => setTheme(choice)}
-              >
-                <Icon className="size-4" />
-                {tCommon(`theme.${choice}`)}
-              </Button>
-            ))}
-          </div>
-        </fieldset>
+        <ThemePreferencesFields theme={theme} accent={accent} onThemeChange={setTheme} onAccentChange={setAccent} />
       </CardContent>
     </Card>
   )

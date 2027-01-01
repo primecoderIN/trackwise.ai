@@ -109,7 +109,7 @@ App-wide constants, each defined once:
 | the app's name and one-line description | `src/shared/config/app.ts` (also the pages' metadata, `app/_seo/seo.ts`) |
 | page addresses | `src/shared/config/routes.ts` |
 | the languages (English, Hindi), each one's locale for numbers and dates, writing direction and date picker locale, the default (and fallback) language, where the choice is saved (`spendwise-language`) | `src/shared/i18n/languages.ts` |
-| theme storage key, the dark class, the boot script | `src/shared/theme/theme-constants.ts` (the root layout, `app/layout.tsx`, puts the boot script into `<head>`) |
+| theme & accent storage keys (`spendwise-theme`, `spendwise-accent`), the 6 `createTheme` palettes, `data-theme` / `<style id="fast-theme">`, the boot script | `src/shared/theme/theme-constants.ts` (the root layouts put `THEME_BOOT_SCRIPT` into `<head>`) |
 | the proxy's timeout (`PROXY_TIMEOUT_MS = 180 s`), no compression | `next.config.ts` (D188) |
 | what kinds of data a change touches | `src/shared/config/data-scopes.ts` |
 

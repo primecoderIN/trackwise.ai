@@ -51,7 +51,7 @@ export function SceneCardBody({ scene, phase }: { scene: WalkthroughSceneTexts; 
       {scanning ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-0.5 bg-primary shadow-[0_0_12px_2px_oklch(0.47_0.19_262_/_0.65)] transition-transform duration-700"
+          className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-0.5 bg-primary shadow-primary transition-transform duration-700"
         />
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-2">

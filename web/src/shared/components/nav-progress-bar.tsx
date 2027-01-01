@@ -100,8 +100,8 @@ export function NavProgressBar() {
         status === "finishing" ? "opacity-0" : "opacity-100"
       }`}
     >
-      <div className="nav-loader-bar absolute inset-y-0 left-0 w-2/5 rounded-r-full bg-gradient-to-r from-primary/65 via-primary to-sky-400" />
-      <div className="nav-loader-bar-trail absolute inset-y-0 left-0 w-1/3 rounded-r-full bg-gradient-to-r from-transparent via-primary to-sky-400" />
+      <div className="nav-loader-bar absolute inset-y-0 left-0 w-2/5 rounded-r-full bg-linear-to-r from-primary/65 via-primary to-primary-hover" />
+      <div className="nav-loader-bar-trail absolute inset-y-0 left-0 w-1/3 rounded-r-full bg-linear-to-r from-transparent via-primary to-primary-hover" />
     </div>
   )
 }

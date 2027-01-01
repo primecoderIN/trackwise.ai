@@ -4,6 +4,7 @@
 // app composition (app/). Used once, by client-root.tsx, around the page.
 
 import { DesignSystemProvider, type ToastLabelsInput } from "@primecoderin/fast-ui-react"
+import { useHydrated } from "@primecoderin/fast-ui-react/hooks"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { useMemo, type ReactNode } from "react"
@@ -13,12 +14,13 @@ import { ToastBridge } from "@/shared/components/toast-bridge"
 import { useLanguage } from "@/shared/i18n/use-language"
 import { PrivacyModeProvider } from "@/shared/privacy"
 import { ThemePersistGuard, ThemeProvider, useTheme } from "@/shared/theme"
-import { readDocumentTheme } from "@/shared/theme/apply-theme"
+import { ACCENT_THEMES, readBootFastTheme, readBootThemeMode } from "@/shared/theme/theme-constants"
 
 import { queryClient } from "./query-client"
 
 function DesignSystemBridge({ children }: { children: ReactNode }) {
-  const { resolvedTheme } = useTheme()
+  const hydrated = useHydrated()
+  const { theme, resolvedTheme, accent } = useTheme()
   const { dir } = useLanguage()
   const t = useTranslations("common")
 
@@ -36,12 +38,14 @@ function DesignSystemBridge({ children }: { children: ReactNode }) {
     [t],
   )
 
-  // Read the boot-scripted attribute first so DesignSystemProvider's mount effect is a no-op during hydration,
-  // while ThemeProvider owns every user and OS switch through applyResolvedTheme.
-  const providerTheme = readDocumentTheme() ?? resolvedTheme
+  // During hydration (`!hydrated`), match what THEME_BOOT_SCRIPT already applied so DesignSystemProvider's mount
+  // layout effect is a no-op; once hydrated, hand `theme` ("light" | "dark" | "system") and `createTheme` directly
+  // to DesignSystemProvider so fast-ui-react owns all theme switching, OS tracking, and View Transitions natively.
+  const activeMode = hydrated ? theme : (readBootThemeMode() ?? resolvedTheme)
+  const activeFastTheme = hydrated ? (ACCENT_THEMES[accent] ?? undefined) : readBootFastTheme()
 
   return (
-    <DesignSystemProvider themeMode={providerTheme} direction={dir} toastLabels={toastLabels}>
+    <DesignSystemProvider themeMode={activeMode} direction={dir} theme={activeFastTheme} toastLabels={toastLabels}>
       <ThemePersistGuard />
       <ToastBridge />
       {children}

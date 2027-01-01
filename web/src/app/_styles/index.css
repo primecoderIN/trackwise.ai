@@ -2,7 +2,7 @@
  * The app's global stylesheet: @primecoderin/fast-ui-react's design tokens, Inter font and component utilities,
  * Tailwind 4, semantic finance tokens (positive, warning, info, 8-colour chart palette), and compatibility aliases
  * mapped onto the --fast-* foundation. Part of the app composition (app/); loaded once, by the root layouts. Dark
- * mode is `data-theme="dark"` on <html> (managed by THEME_BOOT_SCRIPT and shared/theme/apply-theme.ts).
+ * mode (`data-theme="dark"`) and brand themes (`<style id="fast-theme">`) are managed by @primecoderin/fast-ui-react.
  */
 @import "@primecoderin/fast-ui-react/styles.css";
 @import "tailwindcss";
@@ -157,6 +157,11 @@
     overflow-x: clip;
     @apply bg-background text-foreground;
   }
+  html {
+    /* Reserve the scrollbar's track always, so opening a menu/dialog (which locks scrolling) or a page growing past
+       the viewport never shifts the page sideways. */
+    scrollbar-gutter: stable;
+  }
   body {
     @apply antialiased selection:bg-primary/20 selection:text-foreground;
   }
@@ -166,15 +171,7 @@
   }
 }
 
-/* Freeze all CSS transitions across the full tree while a theme switch flushes styles and captures snapshots. */
-:root[data-theme-switching],
-:root[data-theme-switching] *,
-:root[data-theme-switching] *::before,
-:root[data-theme-switching] *::after {
-  transition: none !important;
-}
-
-/* Never swallow clicks while the root View Transition cross-fade runs. */
+/* Never swallow clicks while fast-ui-react's root View Transition cross-fade runs. */
 ::view-transition-group(root) {
   pointer-events: none;
 }

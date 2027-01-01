@@ -3,6 +3,8 @@
 
 import { ImageResponse } from "next/og"
 
+import { DEFAULT_BRAND_PALETTE } from "@/shared/theme/theme-constants"
+
 /** Visual options when rendering the square trackwise.ai brand icon PNG. */
 export interface BrandIconOptions {
   /**
@@ -16,11 +18,12 @@ const STANDARD_GLYPH_RATIO = 0.6
 const MASKABLE_GLYPH_RATIO = 0.48
 const STANDARD_RADIUS_RATIO = 0.24
 
-/** Render the cobalt-indigo Wallet badge as an `ImageResponse` PNG at the given square size. */
+/** Render the teal Wallet badge (matching the default website theme) as an `ImageResponse` PNG at `boxSize`. */
 export function renderBrandIcon(boxSize: number, options?: BrandIconOptions): ImageResponse {
   const maskable = options?.maskable ?? false
   const iconSize = Math.round(boxSize * (maskable ? MASKABLE_GLYPH_RATIO : STANDARD_GLYPH_RATIO))
   const radius = maskable ? 0 : Math.round(boxSize * STANDARD_RADIUS_RATIO)
+  const { iconStart, iconEnd, iconStroke } = DEFAULT_BRAND_PALETTE
   return new ImageResponse(
     <div
       style={{
@@ -30,7 +33,7 @@ export function renderBrandIcon(boxSize: number, options?: BrandIconOptions): Im
         alignItems: "center",
         justifyContent: "center",
         borderRadius: `${radius}px`,
-        background: "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)",
+        background: `linear-gradient(135deg, ${iconStart} 0%, ${iconEnd} 100%)`,
       }}
     >
       <svg
@@ -38,7 +41,7 @@ export function renderBrandIcon(boxSize: number, options?: BrandIconOptions): Im
         height={iconSize}
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#ffffff"
+        stroke={iconStroke}
         strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"

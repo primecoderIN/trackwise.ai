@@ -8,6 +8,7 @@ import { APP_DESCRIPTION, APP_NAME } from "@/shared/config/app"
 import { localizedPath, ROUTES } from "@/shared/config/routes"
 import { resolvePublicUrl } from "@/shared/config/site"
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES, openGraphLocale, type Language } from "@/shared/i18n/languages"
+import { DARK_CANVAS_COLOR, LIGHT_SURFACE_COLOR } from "@/shared/theme/theme-constants"
 
 // Optional environment variable for Google Search Console verification (<meta name="google-site-verification" ...>).
 const GOOGLE_SITE_VERIFICATION_SETTING = "GOOGLE_SITE_VERIFICATION"
@@ -37,8 +38,8 @@ export const SITE_VIEWPORT: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: light)", color: LIGHT_SURFACE_COLOR },
+    { media: "(prefers-color-scheme: dark)", color: DARK_CANVAS_COLOR },
   ],
 }
 

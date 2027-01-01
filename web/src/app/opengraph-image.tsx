@@ -4,6 +4,7 @@
 import { ImageResponse } from "next/og"
 
 import { APP_DESCRIPTION, APP_NAME } from "@/shared/config/app"
+import { BRAND_HERO_GRADIENT, DEFAULT_BRAND_PALETTE } from "@/shared/theme/theme-constants"
 
 /** Alt text for the generated social preview image. */
 export const alt = `${APP_NAME} — ${APP_DESCRIPTION}`
@@ -25,7 +26,7 @@ export default function Image() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "72px",
-        background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%)",
+        background: `linear-gradient(135deg, ${BRAND_HERO_GRADIENT.from} 0%, ${BRAND_HERO_GRADIENT.via} 55%, ${BRAND_HERO_GRADIENT.to} 100%)`,
         color: "#f8fafc",
         fontFamily: "sans-serif",
       }}
@@ -36,8 +37,8 @@ export default function Image() {
             width: "52px",
             height: "52px",
             borderRadius: "14px",
-            background: "#4f46e5",
-            color: "#ffffff",
+            background: `linear-gradient(135deg, ${DEFAULT_BRAND_PALETTE.iconStart} 0%, ${DEFAULT_BRAND_PALETTE.iconEnd} 100%)`,
+            color: DEFAULT_BRAND_PALETTE.iconStroke,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -48,7 +49,7 @@ export default function Image() {
             height="30"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#ffffff"
+            stroke={DEFAULT_BRAND_PALETTE.iconStroke}
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"

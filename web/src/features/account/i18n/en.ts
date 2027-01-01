@@ -34,6 +34,9 @@ const en = {
     useBrowserTimezone: "Use browser timezone ({zone})",
     themeTitle: "Theme",
     themeDescription: "Switch between light and dark mode, or follow your device (saved on this browser).",
+    themeColorTitle: "Theme color",
+    themeColorDescription:
+      "Pick the accent color used across buttons, highlights, charts, and the browser tab icon (saved on this browser).",
     saved: "Preferences saved.",
   },
   security: {

@@ -1,116 +1,70 @@
 "use client"
 
-// The theme's provider and unmount guard: tracks the saved theme preference and OS colour scheme without SSR
-// hydration mismatches, applies switches through applyResolvedTheme, and stops DesignSystemProvider's unmount cleanup
-// from reverting <html data-theme> on client navigation. Part of shared/theme; used by app/_shell/providers.tsx.
+// Thin preference state provider powered exclusively by @primecoderin/fast-ui-react (`applyTheme`, `applyThemePreference`)
+// and `@primecoderin/fast-ui-react/hooks` (`useLocalStorage`, `useColorScheme`, `useHydrated`). All DOM attribute
+// updates, system dark-mode tracking, transition freezing, View Transitions, and `<style id="fast-theme">` management
+// are performed natively by `DesignSystemProvider`.
 
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from "react"
-import { flushSync } from "react-dom"
+import { applyTheme, applyThemePreference } from "@primecoderin/fast-ui-react"
+import { useColorScheme, useHydrated, useLocalStorage } from "@primecoderin/fast-ui-react/hooks"
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react"
 
+import { syncAccentFavicon } from "./favicon-sync"
 import {
-  applyResolvedTheme,
-  readDocumentTheme,
-  readSavedTheme,
-  resolveTheme,
-  writeSavedTheme,
+  ACCENT_STORAGE_KEY,
+  ACCENT_STORAGE_OPTIONS,
+  ACCENT_THEMES,
+  DEFAULT_ACCENT,
+  DEFAULT_THEME,
+  THEME_STORAGE_KEY,
+  THEME_STORAGE_OPTIONS,
   type ResolvedTheme,
-} from "./apply-theme"
-import { DEFAULT_THEME, PREFERS_DARK_QUERY, THEME_ATTRIBUTE, THEME_STORAGE_KEY, type Theme } from "./theme-constants"
-import { ThemeContext } from "./theme-context"
-
-const listeners = new Set<() => void>()
-
-function subscribeStore(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-function notifyStore(): void {
-  for (const listener of listeners) listener()
-}
-
-function getThemeSnapshot(): Theme {
-  return readSavedTheme()
-}
-
-function getServerThemeSnapshot(): Theme {
-  return DEFAULT_THEME
-}
-
-function getSystemDarkSnapshot(): boolean {
-  return typeof window !== "undefined" && window.matchMedia(PREFERS_DARK_QUERY).matches
-}
-
-function getServerSystemDarkSnapshot(): boolean {
-  return false
-}
-
-function commitStoreUpdate(inViewTransition: boolean): void {
-  if (inViewTransition) flushSync(notifyStore)
-  else notifyStore()
-}
-
-function applyThemePreference(next: Theme): void {
-  writeSavedTheme(next)
-  applyResolvedTheme(resolveTheme(next), { onUpdate: commitStoreUpdate })
-}
+} from "./theme-constants"
+import { ThemeContext, useTheme } from "./theme-context"
 
 /**
- * Holds the chosen theme preference and active light/dark scheme using SSR-safe external store snapshots, saves
- * changes to localStorage, follows OS changes live on `"system"`, and syncs across browser tabs.
+ * Persists `theme` and `accent` via fast-ui-react's `useLocalStorage` (SSR-safe with automatic same-tab and cross-tab
+ * sync) and feeds `DesignSystemProvider` in `app/_shell/providers.tsx`.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore(subscribeStore, getThemeSnapshot, getServerThemeSnapshot)
-  const systemDark = useSyncExternalStore(subscribeStore, getSystemDarkSnapshot, getServerSystemDarkSnapshot)
-  const resolvedTheme: ResolvedTheme = theme === "system" ? (systemDark ? "dark" : "light") : theme
+  const hydrated = useHydrated()
+  const [theme, setTheme] = useLocalStorage(THEME_STORAGE_KEY, DEFAULT_THEME, THEME_STORAGE_OPTIONS)
+  const [accent, setAccent] = useLocalStorage(ACCENT_STORAGE_KEY, DEFAULT_ACCENT, ACCENT_STORAGE_OPTIONS)
+  const systemScheme = useColorScheme("light")
+  const resolvedTheme: ResolvedTheme = theme === "system" ? systemScheme : theme
 
   useEffect(() => {
-    // Self-heal if <html data-theme> was missing or drifted before mount (e.g. without THEME_BOOT_SCRIPT).
-    if (readDocumentTheme() !== resolvedTheme) {
-      applyResolvedTheme(resolvedTheme, { animate: false })
-    }
-  }, [resolvedTheme])
+    if (hydrated) syncAccentFavicon(accent)
+  }, [hydrated, accent])
 
-  useEffect(() => {
-    function handleStorage(event: StorageEvent) {
-      if (event.key !== null && event.key !== THEME_STORAGE_KEY) return
-      const next = readSavedTheme()
-      applyResolvedTheme(resolveTheme(next), { animate: false, onUpdate: () => notifyStore() })
-    }
-    window.addEventListener("storage", handleStorage)
-    return () => window.removeEventListener("storage", handleStorage)
-  }, [])
-
-  useEffect(() => {
-    if (theme !== "system") return
-    const query = window.matchMedia(PREFERS_DARK_QUERY)
-    function handleSystemChange() {
-      applyResolvedTheme(query.matches ? "dark" : "light", { onUpdate: commitStoreUpdate })
-    }
-    query.addEventListener("change", handleSystemChange)
-    return () => query.removeEventListener("change", handleSystemChange)
-  }, [theme])
-
-  const value = useMemo(() => ({ theme, resolvedTheme, setTheme: applyThemePreference }), [theme, resolvedTheme])
+  const value = useMemo(
+    () => ({ theme, resolvedTheme, setTheme, accent, setAccent }),
+    [theme, resolvedTheme, setTheme, accent, setAccent],
+  )
 
   return <ThemeContext value={value}>{children}</ThemeContext>
 }
 
 /**
- * Restores the user's chosen `data-theme` right after DesignSystemProvider's unmount cleanup runs, so navigating from
- * a client route (e.g. `/sign-in`) to a server-rendered public route never reverts a theme change made during the
- * visit. Must render inside `<DesignSystemProvider>`.
+ * Re-applies the user's chosen `theme` and `createTheme` accent through fast-ui-react right after
+ * `DesignSystemProvider`'s unmount cleanup runs, so navigating from `/sign-in` to a server-rendered public route
+ * keeps the active theme seamless. Must render inside `<DesignSystemProvider>`.
  */
 export function ThemePersistGuard() {
+  const { theme, accent } = useTheme()
+  const latestRef = useRef({ theme, accent })
+
+  useLayoutEffect(() => {
+    latestRef.current = { theme, accent }
+  }, [theme, accent])
+
   useLayoutEffect(() => {
     return () => {
-      const desired = resolveTheme(getThemeSnapshot())
-      if (document.documentElement.getAttribute(THEME_ATTRIBUTE) !== desired) {
-        document.documentElement.setAttribute(THEME_ATTRIBUTE, desired)
-      }
+      const stop = applyThemePreference(latestRef.current.theme)
+      stop()
+      applyTheme(ACCENT_THEMES[latestRef.current.accent])
     }
   }, [])
+
   return null
 }

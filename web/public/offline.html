@@ -5,28 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
     <title>Offline | trackwise.ai</title>
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f8fafc;
+        --bg: #f3f6f8;
         --card: #ffffff;
-        --fg: #0f172a;
+        --fg: #111827;
         --muted: #475569;
-        --line: #e2e8f0;
-        --primary: #4f46e5;
-        --primary-hover: #4338ca;
+        --line: #d9e0e5;
+        --primary: #00c5c1;
+        --primary-hover: #00afa9;
+        --on-primary: #111827;
+        --focus: #00977a;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0f172a;
-          --card: #1e293b;
-          --fg: #f8fafc;
-          --muted: #94a3b8;
-          --line: #334155;
-          --primary: #6366f1;
-          --primary-hover: #4f46e5;
+          --bg: #14171c;
+          --card: #1a1d24;
+          --fg: #f3f4f6;
+          --muted: #b6bcc8;
+          --line: #2f3542;
+          --primary: #00c5c1;
+          --primary-hover: #1ad0cc;
+          --on-primary: #111827;
+          --focus: #33deda;
         }
       }
       * {
@@ -41,7 +45,14 @@
           calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
         background: var(--bg);
         color: var(--fg);
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       main {
@@ -60,7 +71,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 0.75rem;
-        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+        background: linear-gradient(135deg, #00c5c1 0%, #00977a 100%);
         margin-bottom: 1.25rem;
       }
       h1 {
@@ -81,9 +92,9 @@
         justify-content: center;
         min-height: 2.5rem;
         padding: 0 1.25rem;
-        border-radius: 0.625rem;
+        border-radius: 0.5rem;
         background: var(--primary);
-        color: #ffffff;
+        color: var(--on-primary);
         font-size: 0.875rem;
         font-weight: 600;
         text-decoration: none;
@@ -92,7 +103,7 @@
         background: var(--primary-hover);
       }
       a:focus-visible {
-        outline: 2px solid var(--primary);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
     </style>
@@ -105,7 +116,7 @@
           height="24"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#ffffff"
+          stroke="#111827"
           stroke-width="2.1"
           stroke-linecap="round"
           stroke-linejoin="round"
@@ -117,11 +128,8 @@
         </svg>
       </div>
       <h1>You are offline</h1>
-      <p>
-        trackwise.ai needs a connection to sync your expenses and budgets. Check your network and try again.
-      </p>
+      <p>trackwise.ai needs a connection to sync your expenses and budgets. Check your network and try again.</p>
       <a href="">Try again</a>
     </main>
   </body>
 </html>
-

@@ -28,7 +28,7 @@ export function AuthPageShell({ title, description, children }: AuthPageShellPro
   const auth = useAuthRuntime()
 
   return (
-    <main className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top,color-mix(in_oklch,var(--primary)_11%,transparent),transparent_60%)] px-4 pt-16 pb-8 sm:py-12">
+    <main className="relative flex min-h-svh flex-col items-center justify-start overflow-hidden bg-[radial-gradient(ellipse_at_top,color-mix(in_oklch,var(--primary)_11%,transparent),transparent_60%)] px-4 pt-16 pb-10 sm:pt-20">
       <div className="absolute top-4 right-4 flex items-center gap-1">
         <LanguageMenu />
         <ModeToggle />
@@ -36,7 +36,7 @@ export function AuthPageShell({ title, description, children }: AuthPageShellPro
 
       <div className="flex w-full max-w-md flex-col items-center gap-6">
         <div className="flex flex-col items-center text-center">
-          <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-sm">
+          <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-primary">
             <Wallet aria-hidden className="size-5" />
           </span>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>

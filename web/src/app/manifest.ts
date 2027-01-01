@@ -4,9 +4,10 @@ import type { MetadataRoute } from "next"
 
 import { APP_DESCRIPTION, APP_NAME } from "@/shared/config/app"
 import { ROUTES } from "@/shared/config/routes"
+import { DEFAULT_BRAND_PALETTE, LIGHT_SURFACE_COLOR } from "@/shared/theme/theme-constants"
 
-const BRAND_BACKGROUND = "#ffffff"
-const BRAND_THEME = "#4f46e5"
+const BRAND_BACKGROUND = LIGHT_SURFACE_COLOR
+const BRAND_THEME = DEFAULT_BRAND_PALETTE.primary
 
 /** Web App Manifest declaring trackwise.ai's standalone app shell, required PNG/maskable icon sizes, and shortcuts. */
 export default function manifest(): MetadataRoute.Manifest {

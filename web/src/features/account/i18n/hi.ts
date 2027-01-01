@@ -38,6 +38,8 @@ const hi: Translation<typeof en> = {
     useBrowserTimezone: "ब्राउज़र टाइमज़ोन उपयोग करें ({zone})",
     themeTitle: "थीम",
     themeDescription: "लाइट और डार्क मोड के बीच बदलें, या अपने डिवाइस का अनुसरण करें (इस ब्राउज़र पर सहेजा जाता है)।",
+    themeColorTitle: "थीम रंग",
+    themeColorDescription: "बटन, हाइलाइट, चार्ट और ब्राउज़र टैब आइकन के लिए मुख्य रंग चुनें (इस ब्राउज़र पर सहेजा जाता है)।",
     saved: "प्राथमिकताएँ सहेजी गईं।",
   },
   security: {

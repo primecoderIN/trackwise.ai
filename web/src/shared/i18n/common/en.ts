@@ -24,9 +24,19 @@ const en = {
   },
   theme: {
     change: "Change theme",
+    mode: "Appearance",
+    color: "Theme color",
     light: "Light",
     dark: "Dark",
     system: "System",
+    colors: {
+      teal: "Teal",
+      blue: "Blue",
+      indigo: "Indigo",
+      emerald: "Emerald",
+      rose: "Rose",
+      amber: "Amber",
+    },
   },
   ui: {
     close: "Close",

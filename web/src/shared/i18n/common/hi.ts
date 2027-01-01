@@ -26,9 +26,19 @@ const hi: Translation<typeof en> = {
   },
   theme: {
     change: "थीम बदलें",
+    mode: "रूप-रंग",
+    color: "थीम रंग",
     light: "लाइट",
     dark: "डार्क",
     system: "सिस्टम",
+    colors: {
+      teal: "टील",
+      blue: "नीला",
+      indigo: "इंडिगो",
+      emerald: "पन्ना",
+      rose: "गुलाबी",
+      amber: "एंबर",
+    },
   },
   ui: {
     close: "बंद करें",
