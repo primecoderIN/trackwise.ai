@@ -5,7 +5,7 @@
 // banner, keyboard shortcuts via fast-ui-react's useHotkeys, command palette, welcome dialog, and responsive
 // Assistant drawer or ResizablePanels split view.
 
-import { Drawer } from "@primecoderin/fast-ui-react"
+import { Drawer, ResizablePanels } from "@primecoderin/fast-ui-react"
 import { useDisclosure, useHotkeys, useMediaQuery, useOnline } from "@primecoderin/fast-ui-react/hooks"
 import { WifiOff } from "lucide-react"
 import { usePathname } from "next/navigation"
@@ -22,7 +22,7 @@ import { usePrivacyMode } from "@/shared/privacy"
 
 import { AppSidebar } from "./app-sidebar"
 import { CommandPalette } from "./command-palette"
-import { SPLIT_CHAT_WIDTH, TopBar, WORKSPACE_CONTAINER } from "./top-bar"
+import { SPLIT_CHAT_GUTTER, TopBar, WORKSPACE_GUTTER } from "./top-bar"
 import { useSyncUserLanguage } from "./use-sync-user-language"
 import { WelcomeDialog } from "./welcome-dialog"
 
@@ -106,16 +106,26 @@ export function AppLayout({ children }: { children: ReactNode }) {
     </ErrorBoundary>
   )
 
-  // One scroll container whose position in the tree never changes, whether the assistant is open, closed, or a
-  // drawer: React keeps the page (its scroll position, state and measured charts) alive across every toggle. The
-  // gutter is always reserved so a scrollbar appearing never reflows the content sideways.
   const pageBody = (
-    <div className="h-full overflow-x-hidden overflow-y-auto py-4 [scrollbar-gutter:stable] sm:py-6">
-      <div className={WORKSPACE_CONTAINER}>
-        <Page>{children}</Page>
-      </div>
+    <div
+      className={cn(
+        "h-full overflow-x-hidden overflow-y-auto py-4 sm:py-6",
+        splitChatOpen ? SPLIT_CHAT_GUTTER : WORKSPACE_GUTTER,
+      )}
+    >
+      <Page>{children}</Page>
     </div>
   )
+
+  // Always keep ResizablePanels mounted with panel "page" at index 0 so toggling the desktop split chat (or crossing
+  // the 1023px drawer breakpoint) never unmounts the active page or resets its scroll position, while preserving
+  // drag-to-resize when the split chat is open.
+  const panels = splitChatOpen
+    ? [
+        { id: "page", defaultSize: 66, minSize: 40, content: pageBody },
+        { id: "chat", defaultSize: 34, minSize: 25, content: panel },
+      ]
+    : [{ id: "page", defaultSize: 100, minSize: 40, content: pageBody }]
 
   return (
     <div className="safe-area-shell flex h-svh w-full overflow-hidden bg-canvas text-fg">
@@ -152,17 +162,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <CommandPalette open={palette.open} onOpenChange={palette.onOpenChange} onToggleChat={chat.onToggle} />
         <WelcomeDialog onOpenChat={chat.onOpen} />
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{pageBody}</div>
-          {splitChatOpen && (
-            <section
-              aria-label={t("assistant.title")}
-              className={cn("h-full shrink-0 overflow-hidden", SPLIT_CHAT_WIDTH)}
-            >
-              {panel}
-            </section>
-          )}
-        </div>
+        <ResizablePanels
+          orientation="horizontal"
+          className="min-h-0 flex-1"
+          labels={{ resize: () => tCommon("ui.resizePanels") }}
+          panels={panels}
+        />
 
         {compactChat && (
           <Drawer

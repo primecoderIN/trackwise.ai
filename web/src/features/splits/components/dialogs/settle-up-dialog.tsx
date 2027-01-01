@@ -176,17 +176,13 @@ export function SettleUpDialog({ open, contacts, defaultCurrency, preset, onOpen
           </LabeledField>
         </div>
 
-        {/* The preview's slot exists for the whole time a settlement has an outstanding balance, so typing the
-            amount never inserts or removes it (the Date and Note fields stay put). */}
-        {preset?.outstandingMinor !== undefined && (
-          <p className="min-h-9 rounded-md bg-subtle px-3 py-2 text-xs text-fg-secondary">
-            {remainingMinor !== null && remainingMinor >= 0
-              ? remainingMinor === 0
-                ? t("dialogs.settle.fullySettledPreview")
-                : t("dialogs.settle.remainingPreview", {
-                    amount: formatMoney(formatMinorToMajor(remainingMinor, currency), currency),
-                  })
-              : "\u00a0"}
+        {remainingMinor !== null && remainingMinor >= 0 && (
+          <p className="rounded-md bg-subtle px-3 py-2 text-xs text-fg-secondary">
+            {remainingMinor === 0
+              ? t("dialogs.settle.fullySettledPreview")
+              : t("dialogs.settle.remainingPreview", {
+                  amount: formatMoney(formatMinorToMajor(remainingMinor, currency), currency),
+                })}
           </p>
         )}
 

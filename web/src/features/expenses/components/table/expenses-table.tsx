@@ -24,7 +24,6 @@ import type { Expense } from "../../api"
 import { useIsDeletingExpenses } from "../../queries"
 import { EditExpenseSheet } from "../dialogs/edit-expense-sheet"
 import { ariaSortOf, expenseColumns, expenseTableFeatures } from "./expense-columns"
-import { EXPENSE_COLUMN_WIDTHS } from "./column-widths"
 import { ExpenseMobileList } from "./expense-mobile-list"
 import { ExpensesPagination, ExpensesToolbar } from "./expenses-toolbar"
 import { useExpenseEditor } from "./use-expense-editor"
@@ -161,16 +160,12 @@ export function ExpensesTable({
       />
 
       <LoadingOverlay loading={fetching && !loading} label={t("table.loading")} className="hidden rounded-2xl lg:block">
-        <Table className="table-fixed" containerClassName="rounded-2xl border border-border/80 bg-card shadow-xs">
+        <Table containerClassName="rounded-2xl border border-border/80 bg-card shadow-xs">
           <TableHead>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHeaderCell
-                    key={header.id}
-                    aria-sort={ariaSortOf(header.column.getIsSorted())}
-                    className={EXPENSE_COLUMN_WIDTHS[header.column.id]}
-                  >
+                  <TableHeaderCell key={header.id} aria-sort={ariaSortOf(header.column.getIsSorted())}>
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHeaderCell>
                 ))}

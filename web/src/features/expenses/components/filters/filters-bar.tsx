@@ -133,19 +133,11 @@ export function FiltersBar({ filters, onChange }: FiltersBarProps) {
           aria-label={t("filters.presetsLabel")}
         />
 
-        {/* Always mounted (hidden while nothing is filtered) so toggling a filter never changes the bar's height. */}
-        <Button
-          type="button"
-          variant="subtle"
-          size="small"
-          disabled={!hasFilters}
-          aria-hidden={!hasFilters}
-          tabIndex={hasFilters ? undefined : -1}
-          className={hasFilters ? undefined : "invisible"}
-          onClick={() => onChange({})}
-        >
-          <X className="size-3.5" aria-hidden="true" /> {t("filters.clear")}
-        </Button>
+        {hasFilters && (
+          <Button type="button" variant="subtle" size="small" onClick={() => onChange({})}>
+            <X className="size-3.5" aria-hidden="true" /> {t("filters.clear")}
+          </Button>
+        )}
       </div>
     </div>
   )

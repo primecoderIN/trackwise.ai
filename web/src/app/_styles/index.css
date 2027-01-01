@@ -157,11 +157,6 @@
     overflow-x: clip;
     @apply bg-background text-foreground;
   }
-  html {
-    /* Reserve the scrollbar's track always, so opening a menu/dialog (which locks scrolling) or a page growing past
-       the viewport never shifts the page sideways. */
-    scrollbar-gutter: stable;
-  }
   body {
     @apply antialiased selection:bg-primary/20 selection:text-foreground;
   }

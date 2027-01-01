@@ -20,17 +20,9 @@ interface SensitiveAmountProps {
 export function SensitiveAmount({ children, className }: SensitiveAmountProps) {
   const { hidden } = usePrivacyMode()
   const t = useTranslations("common")
-  // The unmasked figure uses the same box model as the masked one (an inline-flex wrapper around an inline-block),
-  // so turning Privacy Mode on or off only blurs the text: it never changes line breaks or baselines.
-  if (!hidden) {
-    return (
-      <span className={cn("inline-flex items-center", className)}>
-        <span className="inline-block">{children}</span>
-      </span>
-    )
-  }
+  if (!hidden) return <>{children}</>
   return (
-    <Sensitive masked revealOnClick aria-label={t("privacy.revealAmount")} className={className}>
+    <Sensitive masked revealOnClick aria-label={t("privacy.revealAmount")} className={cn("max-w-full", className)}>
       {children}
     </Sensitive>
   )

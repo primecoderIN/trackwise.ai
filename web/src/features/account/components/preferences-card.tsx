@@ -76,19 +76,18 @@ function CurrencyAndTimezoneFields({
             disabled={disabled}
             ariaLabel={t("preferences.timezoneTitle")}
           />
-          {/* Always mounted (hidden when matching or during SSR) so switching timezone never shifts the Theme card below. */}
-          <Button
-            type="button"
-            variant="tertiary"
-            size="small"
-            className={`h-auto min-h-5 p-0 text-xs ${browserZone && browserZone !== timezone ? "" : "invisible"}`}
-            disabled={disabled || !browserZone || browserZone === timezone}
-            aria-hidden={!browserZone || browserZone === timezone}
-            tabIndex={browserZone && browserZone !== timezone ? undefined : -1}
-            onClick={() => browserZone && onTimezoneChange(browserZone)}
-          >
-            {t("preferences.useBrowserTimezone", { zone: browserZone ?? timezone })}
-          </Button>
+          {browserZone && browserZone !== timezone && (
+            <Button
+              type="button"
+              variant="tertiary"
+              size="small"
+              className="h-auto p-0 text-xs"
+              disabled={disabled}
+              onClick={() => onTimezoneChange(browserZone)}
+            >
+              {t("preferences.useBrowserTimezone", { zone: browserZone })}
+            </Button>
+          )}
         </div>
       </div>
     </div>

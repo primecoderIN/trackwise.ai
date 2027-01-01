@@ -287,59 +287,67 @@ export function SplitDialog({
             size="small"
           />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <MoneyInput
-              label={t("dialogs.split.amountLabel")}
-              currency={currency}
-              required
-              disabled={locked}
-              placeholder="0.00"
-              value={amount}
-              onValueChange={setAmount}
-              size="small"
-            />
-            <LabeledField id="split-currency" label={t("dialogs.split.currencyLabel")}>
-              <CurrencySelect id="split-currency" value={currency} onChange={setCurrency} disabled={locked} />
-            </LabeledField>
-            <LabeledField id="split-date" label={t("dialogs.split.dateLabel")}>
-              <DatePicker
-                id="split-date"
-                value={spentOn}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <MoneyInput
+                label={t("dialogs.split.amountLabel")}
+                currency={currency}
+                required
                 disabled={locked}
-                ariaLabel={t("dialogs.split.dateLabel")}
-                onChange={(value) => value && setSpentOn(value)}
+                placeholder="0.00"
+                value={amount}
+                onValueChange={setAmount}
+                size="small"
               />
-            </LabeledField>
+            </div>
+            <div className="min-w-0">
+              <LabeledField id="split-currency" label={t("dialogs.split.currencyLabel")}>
+                <CurrencySelect id="split-currency" value={currency} onChange={setCurrency} disabled={locked} />
+              </LabeledField>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SelectField
-              label={t("dialogs.split.paidByLabel")}
-              options={paidByOptions}
-              value={paidBy}
-              onValueChange={setPaidBy}
-              disabled={locked}
-              size="small"
-            />
-
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-fg">{t("dialogs.split.methodLabel")}</span>
-              <ButtonGroup aria-label={t("dialogs.split.methodLabel")} className="grid w-full grid-cols-2">
-                {(["equal", "exact"] as const).map((option) => (
-                  <Button
-                    key={option}
-                    size="small"
-                    disabled={locked}
-                    aria-pressed={method === option}
-                    variant={method === option ? "primary" : "secondary"}
-                    className="hover:translate-y-0"
-                    onClick={() => setMethod(option)}
-                  >
-                    {option === "equal" ? t("dialogs.split.equal") : t("dialogs.split.exact")}
-                  </Button>
-                ))}
-              </ButtonGroup>
+            <div className="min-w-0">
+              <LabeledField id="split-date" label={t("dialogs.split.dateLabel")}>
+                <DatePicker
+                  id="split-date"
+                  value={spentOn}
+                  disabled={locked}
+                  ariaLabel={t("dialogs.split.dateLabel")}
+                  onChange={(value) => value && setSpentOn(value)}
+                />
+              </LabeledField>
             </div>
+            <div className="min-w-0">
+              <SelectField
+                label={t("dialogs.split.paidByLabel")}
+                options={paidByOptions}
+                value={paidBy}
+                onValueChange={setPaidBy}
+                disabled={locked}
+                size="small"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-fg">{t("dialogs.split.methodLabel")}</span>
+            <ButtonGroup aria-label={t("dialogs.split.methodLabel")} className="grid w-full grid-cols-2">
+              {(["equal", "exact"] as const).map((option) => (
+                <Button
+                  key={option}
+                  size="small"
+                  disabled={locked}
+                  aria-pressed={method === option}
+                  variant={method === option ? "primary" : "secondary"}
+                  className="hover:translate-y-0"
+                  onClick={() => setMethod(option)}
+                >
+                  {option === "equal" ? t("dialogs.split.equal") : t("dialogs.split.exact")}
+                </Button>
+              ))}
+            </ButtonGroup>
           </div>
 
           <SplitParticipantsField
@@ -363,20 +371,17 @@ export function SplitDialog({
             size="small"
           />
 
-          {/* Kept mounted whenever the person is among the participants (disabled until an amount is entered), so
-              typing the first digit never pops a 100px box into the dialog. */}
-          {!editing && selectedKeys.includes(selfKey) && (
+          {!editing && myShareMinor > 0 && (
             <div className="flex flex-col gap-3 rounded-md border border-line bg-subtle p-3">
               <p className="text-xs font-medium text-fg-secondary">{t("dialogs.split.personalExpenseSection")}</p>
               <CheckboxField
                 label={t("dialogs.split.recordMyShareToggle", {
                   amount: formatMoney(formatMinorToMajor(myShareMinor, currency), currency),
                 })}
-                checked={recordPersonal && myShareMinor > 0}
-                disabled={myShareMinor <= 0}
+                checked={recordPersonal}
                 onCheckedChange={setRecordPersonal}
               />
-              {recordPersonal && myShareMinor > 0 && (
+              {recordPersonal && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <CategorySelect
                     label={t("dialogs.split.categoryLabel")}

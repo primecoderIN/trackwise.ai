@@ -80,18 +80,11 @@ export function ExpensesToolbar({
         )}
       </span>
       <div className="flex flex-wrap items-center gap-2">
-        {/* Always mounted (hidden until something is ticked) so ticking the first row never reflows the strip. */}
-        <Button
-          size="small"
-          variant="destructive"
-          disabled={deleting || selected === 0}
-          aria-hidden={selected === 0}
-          tabIndex={selected === 0 ? -1 : undefined}
-          className={selected === 0 ? "invisible" : undefined}
-          onClick={onDeleteSelected}
-        >
-          <Trash2 className="size-3.5" /> {t("toolbar.deleteSelected")}
-        </Button>
+        {selected > 0 && (
+          <Button size="small" variant="destructive" disabled={deleting} onClick={onDeleteSelected}>
+            <Trash2 className="size-3.5" /> {t("toolbar.deleteSelected")}
+          </Button>
+        )}
         {hasPaging && (
           <ExpensesPagination
             page={currentPage}
