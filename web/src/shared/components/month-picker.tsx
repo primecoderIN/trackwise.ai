@@ -41,11 +41,6 @@ export function MonthPicker({ month, onChange, maxMonth = MAX_MONTH }: MonthPick
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {!isCurrent && (
-        <Button variant="secondary" size="small" onClick={() => onChange(nowMonth)}>
-          {t("monthPicker.current")}
-        </Button>
-      )}
       <ButtonGroup aria-label={t("monthPicker.choose")}>
         <Button
           variant="secondary"
@@ -64,7 +59,7 @@ export function MonthPicker({ month, onChange, maxMonth = MAX_MONTH }: MonthPick
               variant="secondary"
               size="small"
               aria-label={t("monthPicker.choose")}
-              className="min-w-32 justify-between gap-1.5 tabular-nums sm:min-w-40"
+              className="w-40 justify-between gap-1.5 tabular-nums sm:w-44"
             >
               <CalendarDays className="size-3.5 shrink-0 text-fg-secondary" aria-hidden="true" />
               <span aria-live="polite" className="truncate font-medium">
@@ -94,6 +89,18 @@ export function MonthPicker({ month, onChange, maxMonth = MAX_MONTH }: MonthPick
           disabled={month >= maxMonth}
         />
       </ButtonGroup>
+      {/* Always mounted (hidden on the current month) so the stepper never moves under the pointer. */}
+      <Button
+        variant="secondary"
+        size="small"
+        disabled={isCurrent}
+        aria-hidden={isCurrent}
+        tabIndex={isCurrent ? -1 : undefined}
+        className={isCurrent ? "invisible" : undefined}
+        onClick={() => onChange(nowMonth)}
+      >
+        {t("monthPicker.current")}
+      </Button>
     </div>
   )
 }

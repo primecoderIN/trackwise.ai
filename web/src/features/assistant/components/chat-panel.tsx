@@ -72,18 +72,14 @@ export function ChatPanel({ onClose }: ChatPanelProps) {
         <div className="ml-auto flex gap-1">
           <Button
             variant="icon"
-
+            size="small"
+            icon={<SquarePen />}
             aria-label={t("panel.newConversation")}
             title={t("panel.newConversation")}
             onClick={chat.reset}
             disabled={chat.sending || chat.messages.length === 0}
-            size="small"
-          >
-            <SquarePen className="size-4" />
-          </Button>
-          <Button variant="icon" aria-label={t("panel.close")} onClick={onClose} size="small">
-            <X className="size-4" />
-          </Button>
+          />
+          <Button variant="icon" size="small" icon={<X />} aria-label={t("panel.close")} onClick={onClose} />
         </div>
       </div>
 

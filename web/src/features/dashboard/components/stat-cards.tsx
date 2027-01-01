@@ -77,7 +77,7 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
             <Wallet className="size-4.5" aria-hidden="true" />
           </span>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <CardContent className="flex min-h-7 flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <DeltaBadge currentMinor={summary.total_minor} previousMinor={previousTotalMinor} />
           {previousTotalMinor === null || previousTotalMinor <= 0 ? (
             <span>{summary.expense_count === 0 ? t("stats.noExpensesThisMonth") : t("stats.totalOfMonth")}</span>
@@ -99,7 +99,7 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
             <ReceiptText className="size-4.5" aria-hidden="true" />
           </span>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
+        <CardContent className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
           <span>{t("stats.categoriesUsed", { count: summary.by_category.length })}</span>
           {summary.expense_count > 0 && (
             <>
@@ -132,7 +132,7 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
             <TopIcon className="size-4.5" aria-hidden="true" />
           </span>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
+        <CardContent className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
           {top ? (
             <>
               <span className="font-medium text-foreground">

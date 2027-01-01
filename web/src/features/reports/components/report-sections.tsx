@@ -64,7 +64,7 @@ export function ReportStatCards({ report }: { report: MonthlyReport }) {
             <CardTitle className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
               <span>{changeNum === null ? "—" : `${changeNum > 0 ? "+" : ""}${report.change_percent}%`}</span>
               {changeNum !== null && (
-                <StatusBadge tone={deltaTone} className="gap-0.5">
+                <StatusBadge tone={deltaTone} className="min-w-0 gap-0.5 px-1.5">
                   <DeltaIcon className="size-3" aria-hidden="true" />
                 </StatusBadge>
               )}

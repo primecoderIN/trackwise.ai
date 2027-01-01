@@ -29,7 +29,7 @@ export function BudgetCard({ month = currentMonth() }: { month?: string }) {
   return (
     <Card>
       <CardHeader className="pb-1">
-        <CardTitle className="flex flex-wrap items-center gap-2">
+        <CardTitle className="flex min-h-7 flex-wrap items-center gap-2">
           <span>{t("budget.title")}</span>
           {overallState && <BudgetStateBadge state={overallState} />}
         </CardTitle>
@@ -44,7 +44,7 @@ export function BudgetCard({ month = currentMonth() }: { month?: string }) {
           </Link>
         </CardAction>
       </CardHeader>
-      <CardContent className="grid gap-3 text-sm">
+      <CardContent className="grid min-h-14 items-center gap-3 text-sm">
         {status.isError && status.data && (
           <RefreshNotice message={messageOf(status.error)} onRetry={retry} retrying={status.isFetching} />
         )}
@@ -53,12 +53,18 @@ export function BudgetCard({ month = currentMonth() }: { month?: string }) {
         ) : status.isError ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-muted-foreground">{t("budget.loadFailed")}</p>
-            <Button variant="secondary" size="small" onClick={retry} disabled={status.isFetching}>
+            <Button
+              variant="secondary"
+              size="small"
+              onClick={retry}
+              disabled={status.isFetching}
+              className="min-w-24 justify-center"
+            >
               {tCommon(status.isFetching ? "retry.tryingAgain" : "retry.retry")}
             </Button>
           </div>
         ) : (
-          <SkeletonItem className="h-12 rounded-xl" />
+          <SkeletonItem className="h-14 rounded-xl" />
         )}
       </CardContent>
     </Card>

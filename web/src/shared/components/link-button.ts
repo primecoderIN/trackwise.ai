@@ -10,7 +10,7 @@ export type LinkButtonVariant = "primary" | "secondary" | "outline" | "subtle" |
 export type LinkButtonSize = "small" | "medium" | "large"
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-button font-semibold no-underline transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-button font-semibold no-underline transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
 
 const VARIANTS: Record<LinkButtonVariant, string> = {
   primary: "bg-primary text-on-primary shadow-primary hover:bg-primary-hover active:bg-primary-active",
@@ -21,8 +21,8 @@ const VARIANTS: Record<LinkButtonVariant, string> = {
 }
 
 const SIZES: Record<LinkButtonSize, string> = {
-  small: "h-8 px-3 text-xs",
-  medium: "h-10 px-4 text-sm",
+  small: "h-7.5 px-3 text-xs",
+  medium: "h-10.5 px-4 text-sm",
   large: "h-12 px-5 text-sm",
 }
 

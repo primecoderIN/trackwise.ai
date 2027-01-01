@@ -291,7 +291,7 @@ export function GroupDetailView({
                         balances.map((b) => (
                           <span
                             key={b.currency}
-                            className={`text-xs font-medium ${
+                            className={`text-xs font-medium tabular-nums ${
                               b.net_minor > 0
                                 ? "text-emerald-600 dark:text-emerald-400"
                                 : "text-amber-600 dark:text-amber-400"

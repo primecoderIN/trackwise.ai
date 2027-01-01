@@ -62,6 +62,7 @@ export function ReportsPage() {
         menuLabel={t("downloads.moreFormats")}
         disabled={!canExport}
         isLoading={downloading !== null}
+        className="[&>button:first-child]:min-w-36"
         onClick={() => void handleDownload(PRIMARY_EXPORT_FORMAT)}
       >
         {REPORT_FORMATS.map((format) => (

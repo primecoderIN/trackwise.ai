@@ -50,15 +50,14 @@ export function AttachButton({ disabled, onAttach }: AttachButtonProps) {
       />
       <Button
         type="button"
-
         variant="icon"
+        size="small"
+        icon={<Paperclip />}
         aria-label={t("composer.attach")}
         title={t("composer.attach")}
         disabled={disabled}
         onClick={() => picker.current?.click()}
-      >
-        <Paperclip />
-      </Button>
+      />
     </>
   )
 }

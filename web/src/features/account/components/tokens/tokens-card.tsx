@@ -1,11 +1,12 @@
 // The Settings page's "Access tokens" card: the person's tokens, "New token", and a copyable MCP client
 // configuration snippet rendered with fast-ui-react's CodeBlock. Part of the account feature (components/tokens/).
 
-import { CodeBlock, type CodeBlockLabels } from "@primecoderin/fast-ui-react"
+import { Card, CodeBlock, type CodeBlockLabels } from "@primecoderin/fast-ui-react"
 import { useHydrated } from "@primecoderin/fast-ui-react/hooks"
 import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 
+import { CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
 import { EmptyState } from "@/shared/components/empty-state"
 
 import { useAccessTokens } from "../../queries"
@@ -49,16 +50,16 @@ export function TokensCard() {
   )
 
   return (
-    <SectionCard
-      title={t("tokens.title")}
-      description={t("tokens.description")}
-      query={tokens}
-      loadFailed={t("tokens.loadFailed")}
-      action={<CreateTokenDialog />}
-    >
-      {(items) => (
-        <div className="flex flex-col gap-5">
-          {items.length === 0 ? (
+    <div className="flex flex-col gap-6">
+      <SectionCard
+        title={t("tokens.title")}
+        description={t("tokens.description")}
+        query={tokens}
+        loadFailed={t("tokens.loadFailed")}
+        action={<CreateTokenDialog />}
+      >
+        {(items) =>
+          items.length === 0 ? (
             <EmptyState message={t("tokens.none")} />
           ) : (
             <ul className="divide-y">
@@ -66,21 +67,26 @@ export function TokensCard() {
                 <TokenRow key={token.id} token={token} />
               ))}
             </ul>
-          )}
+          )
+        }
+      </SectionCard>
 
-          <div className="flex flex-col gap-2 border-t border-line-subtle pt-4">
-            <p className="text-xs font-semibold text-fg">{t("tokens.mcpConfigTitle")}</p>
-            <p className="text-xs text-fg-secondary">{t("tokens.mcpConfigHint")}</p>
-            <CodeBlock
-              code={mcpSnippet}
-              language="json"
-              filename="mcp.json"
-              showLineNumbers={false}
-              labels={codeLabels}
-            />
-          </div>
-        </div>
-      )}
-    </SectionCard>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("tokens.mcpConfigTitle")}</CardTitle>
+          <CardDescription>{t("tokens.mcpConfigHint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CodeBlock
+            code={mcpSnippet}
+            language="json"
+            filename="mcp.json"
+            showLineNumbers={false}
+            labels={codeLabels}
+            className="[&_button:last-child]:min-w-20 [&_button:last-child]:justify-center"
+          />
+        </CardContent>
+      </Card>
+    </div>
   )
 }

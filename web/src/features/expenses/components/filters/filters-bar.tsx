@@ -123,20 +123,29 @@ export function FiltersBar({ filters, onChange }: FiltersBarProps) {
         </LabeledField>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+      <div className="flex min-h-7.5 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
         <ChipGroup
           items={presetItems}
           value={activePreset ? [activePreset] : []}
           onValueChange={handlePresetChange}
           size="small"
+          showCheck={false}
           aria-label={t("filters.presetsLabel")}
         />
 
-        {hasFilters && (
-          <Button type="button" variant="subtle" size="small" onClick={() => onChange({})}>
-            <X className="size-3.5" aria-hidden="true" /> {t("filters.clear")}
-          </Button>
-        )}
+        {/* Always mounted (hidden while nothing is filtered) so toggling a filter never changes the bar's height. */}
+        <Button
+          type="button"
+          variant="subtle"
+          size="small"
+          disabled={!hasFilters}
+          aria-hidden={!hasFilters}
+          tabIndex={hasFilters ? undefined : -1}
+          className={hasFilters ? undefined : "invisible"}
+          onClick={() => onChange({})}
+        >
+          <X className="size-3.5" aria-hidden="true" /> {t("filters.clear")}
+        </Button>
       </div>
     </div>
   )

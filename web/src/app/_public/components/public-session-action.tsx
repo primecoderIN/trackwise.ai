@@ -56,12 +56,27 @@ export function PublicSessionAction({
     }
   }, [])
 
+  // Stack both labels in one grid cell so the button reserves max(signedOut, signedIn) width from SSR onward
+  // and never shifts sibling header/CTA buttons when the auth probe resolves.
   return (
     <Link
       href={signedIn ? ROUTES.dashboard : localizedPath(ROUTES.signIn, lang)}
       className={linkButtonClass({ variant, size, className })}
     >
-      {signedIn ? signedInLabel : signedOutLabel}
+      <span className="inline-grid place-items-center">
+        <span
+          aria-hidden={signedIn || undefined}
+          className={`col-start-1 row-start-1 ${signedIn ? "invisible select-none" : ""}`}
+        >
+          {signedOutLabel}
+        </span>
+        <span
+          aria-hidden={!signedIn || undefined}
+          className={`col-start-1 row-start-1 ${signedIn ? "" : "invisible select-none"}`}
+        >
+          {signedInLabel}
+        </span>
+      </span>
     </Link>
   )
 }

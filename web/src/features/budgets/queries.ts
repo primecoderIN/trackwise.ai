@@ -3,7 +3,7 @@
 // also public (index.ts): the app's refresh rule marks budgets out of date when expenses change, and the Dashboard's
 // budget card reads the status.
 
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 
 import { DATA_SCOPES } from "@/shared/config/data-scopes"
 
@@ -22,9 +22,16 @@ export const budgetKeys = {
 // Both mutations say they changed budgets; what that makes out of date is decided by the app, not here.
 const CHANGES_BUDGETS = { changes: DATA_SCOPES.budgets }
 
-/** The status of `month` ("YYYY-MM"), cached per month. Returns TanStack Query's result (`data`, `isError`...). */
+/**
+ * The status of `month` ("YYYY-MM"), cached per month. The previous month stays on screen while the next one loads
+ * (no skeleton collapse when stepping months). Returns TanStack Query's result (`data`, `isError`...).
+ */
 export function useBudgetStatus(month: string) {
-  return useQuery({ queryKey: budgetKeys.status(month), queryFn: ({ signal }) => getBudgetStatus(month, signal) })
+  return useQuery({
+    queryKey: budgetKeys.status(month),
+    queryFn: ({ signal }) => getBudgetStatus(month, signal),
+    placeholderData: keepPreviousData,
+  })
 }
 
 /** One limit to set: which budget, and the new limit as typed. */

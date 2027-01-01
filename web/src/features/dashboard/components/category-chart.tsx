@@ -96,11 +96,13 @@ export function CategoryChart({ summary }: { summary: MonthlySummary }) {
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <EmptyState
-            icon={BarChart3}
-            message={t("byCategory.empty")}
-            action={{ label: t("addExpense"), to: `${ROUTES.expenses}?add=1`, primary: true }}
-          />
+          <div className="flex min-h-64 items-center justify-center">
+            <EmptyState
+              icon={BarChart3}
+              message={t("byCategory.empty")}
+              action={{ label: t("addExpense"), to: `${ROUTES.expenses}?add=1`, primary: true }}
+            />
+          </div>
         ) : (
           <div className="w-full" style={{ height: `${Math.max(256, rows.length * 40)}px` }}>
             <ResponsiveContainer width="100%" height="100%">

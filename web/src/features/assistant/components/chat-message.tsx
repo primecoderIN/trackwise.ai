@@ -66,27 +66,38 @@ export const ChatMessageBubble = memo(function ChatMessageBubble({
     )
   }
 
-  const copyAction =
-    !streaming && displayText && !message.status ? (
-      <Button
-        variant="subtle"
-        size="small"
-        icon={copied ? <Check /> : <Copy />}
-        onClick={() => void handleCopy()}
-        aria-label={copied ? t("transcript.copiedReply") : t("transcript.copyReply")}
-      >
-        {copied ? t("transcript.copiedReply") : t("transcript.copyReply")}
-      </Button>
-    ) : undefined
+  // The Copy row is always part of an assistant turn (hidden until the reply is complete) so finishing a stream never
+  // adds a row; its width is fixed so "Copy reply" ↔ "Copied" never moves its neighbours.
+  const copyReady = !streaming && Boolean(displayText) && !message.status
+  const copyAction = (
+    <Button
+      variant="subtle"
+      size="small"
+      icon={copied ? <Check /> : <Copy />}
+      onClick={() => void handleCopy()}
+      disabled={!copyReady}
+      aria-hidden={!copyReady}
+      tabIndex={copyReady ? undefined : -1}
+      className={cn("min-w-28 justify-center", !copyReady && "invisible")}
+      aria-label={copied ? t("transcript.copiedReply") : t("transcript.copyReply")}
+    >
+      {copied ? t("transcript.copiedReply") : t("transcript.copyReply")}
+    </Button>
+  )
 
+  const hasStructuredContent =
+    Boolean(message.tools && message.tools.length > 0) || Boolean(message.surfaces && message.surfaces.length > 0)
+
+  // `streaming` is deliberately not passed to MessageBubble: its pulsing cursor sits on a line of its own under the
+  // text, so the bubble would shrink by a line the moment the stream ended. Turns with tool traces or A2UI cards take
+  // the full track width so expanding a trace or streaming details never snaps the bubble wider or narrower.
   return (
     <MessageBubble
       sender="assistant"
       author={t("transcript.assistantAuthor")}
       avatarText="AI"
-      streaming={streaming}
       actions={copyAction}
-      className="w-full"
+      className={cn("w-full", hasStructuredContent && "[&>div]:w-full [&>div>div]:w-full")}
     >
       <div className="flex w-full flex-col gap-2.5">
         {message.tools && message.tools.length > 0 && <ToolTrace tools={message.tools} />}

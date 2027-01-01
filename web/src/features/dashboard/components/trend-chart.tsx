@@ -41,11 +41,13 @@ export function TrendChart({ trend }: { trend: MonthlyTrend }) {
       </CardHeader>
       <CardContent>
         {nothingSpent ? (
-          <EmptyState
-            icon={TrendingUp}
-            message={t("trend.empty", { count })}
-            action={{ label: t("addExpense"), to: `${ROUTES.expenses}?add=1`, primary: true }}
-          />
+          <div className="flex min-h-64 items-center justify-center">
+            <EmptyState
+              icon={TrendingUp}
+              message={t("trend.empty", { count })}
+              action={{ label: t("addExpense"), to: `${ROUTES.expenses}?add=1`, primary: true }}
+            />
+          </div>
         ) : (
           <AreaChart
             data={rows}

@@ -59,15 +59,20 @@ export function AttachedFile({ name, file, onRemove }: AttachedFileProps) {
           "bg-muted/40 text-foreground",
         )}
       >
-        {isImage && previewUrl ? (
-          <button
-            type="button"
-            onClick={lightbox.onOpen}
-            aria-label={t("lightbox.previewReceipt", { name })}
-            className="shrink-0 cursor-zoom-in overflow-hidden rounded-md border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <img src={previewUrl} alt="" className="size-7 object-cover" />
-          </button>
+        {isImage ? (
+          previewUrl ? (
+            <button
+              type="button"
+              onClick={lightbox.onOpen}
+              aria-label={t("lightbox.previewReceipt", { name })}
+              className="shrink-0 cursor-zoom-in overflow-hidden rounded-md border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <img src={previewUrl} alt="" className="size-7 object-cover" />
+            </button>
+          ) : (
+            // Same footprint as the thumbnail, so the chip doesn't grow when the file has been read.
+            <span aria-hidden="true" className="size-7.5 shrink-0 animate-pulse rounded-md border bg-muted" />
+          )
         ) : isPdf ? (
           <FileText className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
         ) : (

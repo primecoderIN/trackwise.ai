@@ -61,7 +61,7 @@ export function GroupsList({ groups, onSelectGroup, onNewGroup }: GroupsListProp
                     <p className="text-xs text-muted-foreground">
                       {t("groups.memberCount", { count: group.member_count })}
                     </p>
-                    <div className="flex flex-wrap gap-2 pt-1 text-xs font-medium">
+                    <div className="flex flex-wrap gap-2 pt-1 text-xs font-medium tabular-nums">
                       {group.my_balances.length === 0 ? (
                         <span className="text-muted-foreground">{t("groups.settled")}</span>
                       ) : (

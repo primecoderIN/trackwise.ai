@@ -190,15 +190,17 @@ export function GroupDialog({ open, contacts, editing, onOpenChange, onCreated }
             <div className="flex-1">
               <CurrencySelect id="group-currency" value={currency} onChange={(next) => setCurrency(next)} />
             </div>
-            {currency && (
-              <Button
-                variant="icon"
-                size="small"
-                icon={<X />}
-                aria-label={tCommon("datePicker.clear")}
-                onClick={() => setCurrency("")}
-              />
-            )}
+            <Button
+              variant="icon"
+              size="small"
+              icon={<X />}
+              aria-label={tCommon("datePicker.clear")}
+              disabled={!currency}
+              aria-hidden={!currency}
+              tabIndex={currency ? undefined : -1}
+              className={currency ? undefined : "invisible"}
+              onClick={() => setCurrency("")}
+            />
           </div>
         </LabeledField>
 

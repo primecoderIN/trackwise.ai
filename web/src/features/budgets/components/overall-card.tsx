@@ -30,7 +30,7 @@ export function OverallCard({ status }: { status: BudgetStatus }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
+        <CardTitle className="flex min-h-7 flex-wrap items-center gap-2">
           <span>{t("overall.title")}</span>
           {overall.state && <BudgetStateBadge state={overall.state} />}
         </CardTitle>

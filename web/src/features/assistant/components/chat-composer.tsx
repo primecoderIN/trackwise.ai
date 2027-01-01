@@ -109,15 +109,26 @@ export const ChatComposer = memo(function ChatComposer({
         maxLength={LIMITS.messageLength}
         labels={labels}
         inputRef={textareaRef}
-        header={file ? <AttachedFile name={file.name} file={file} onRemove={() => setFile(null)} /> : undefined}
-        footer={<AttachButton disabled={sending} onAttach={setFile} />}
-        actions={
-          !sending && file && !input.trim() ? (
-            <Button variant="primary" size="small" icon={<SendHorizontal />} onClick={sendFileOnly}>
-              {t("composer.sendReceipt")}
-            </Button>
+        header={
+          file ? (
+            // The Send receipt button lives beside the chip (not in the action bar), so typing or clearing text
+            // never makes a second send button appear or vanish.
+            <div className="flex items-center justify-between gap-2">
+              <AttachedFile name={file.name} file={file} onRemove={() => setFile(null)} />
+              <Button
+                variant="primary"
+                size="small"
+                icon={<SendHorizontal />}
+                disabled={sending}
+                onClick={() => handleSubmit(input.trim())}
+                className="shrink-0"
+              >
+                {t("composer.sendReceipt")}
+              </Button>
+            </div>
           ) : undefined
         }
+        footer={<AttachButton disabled={sending} onAttach={setFile} />}
       />
       <p className="mt-1.5 hidden px-1 text-[11px] text-muted-foreground/80 sm:block">{t("composer.hint")}</p>
     </div>

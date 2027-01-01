@@ -126,17 +126,16 @@ export function InvitesPanel({ groupId, members, invites, archived }: InvitesPan
                 size="small"
               />
             </div>
-            {target === ANY_TARGET && (
-              <div className="w-full sm:w-24">
-                <SelectField
-                  label={t("invites.maxUsesLabel")}
-                  options={MAX_USE_OPTIONS}
-                  value={maxUses}
-                  onValueChange={setMaxUses}
-                  size="small"
-                />
-              </div>
-            )}
+            <div className="w-full sm:w-24">
+              <SelectField
+                label={t("invites.maxUsesLabel")}
+                options={MAX_USE_OPTIONS}
+                value={target === ANY_TARGET ? maxUses : MAX_USE_OPTIONS[0].value}
+                onValueChange={setMaxUses}
+                disabled={target !== ANY_TARGET}
+                size="small"
+              />
+            </div>
             <Button
               variant="primary"
               size="small"

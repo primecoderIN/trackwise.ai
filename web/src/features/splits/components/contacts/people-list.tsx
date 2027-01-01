@@ -175,11 +175,11 @@ export function PeopleList({
                               <span className="font-medium text-muted-foreground">{t("people.directContext")}</span>
                             )}
                             <span
-                              className={
+                              className={`tabular-nums ${
                                 ob.direction === "owed_to_you"
                                   ? "font-semibold text-emerald-600 dark:text-emerald-400"
                                   : "font-semibold text-amber-600 dark:text-amber-400"
-                              }
+                              }`}
                             >
                               {ob.direction === "owed_to_you"
                                 ? t("people.owesYou", { amount: formatMoney(ob.amount, ob.currency) })

@@ -48,7 +48,7 @@ export function WalkthroughStageCanvas({
   const kpiTone = isSplits && kpiUpdated ? "text-emerald-600 dark:text-emerald-400" : ""
 
   return (
-    <div className="grid min-h-[260px] md:grid-cols-12">
+    <div className="grid min-h-65 md:grid-cols-12">
       <aside className="hidden min-w-0 border-r bg-muted/20 p-3 lg:col-span-3 lg:flex lg:flex-col lg:gap-1 xl:hidden 2xl:col-span-3 2xl:flex">
         <div className="mb-2 flex items-center gap-1.5 px-2 py-1 text-xs font-semibold">
           <Wallet className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -57,8 +57,8 @@ export function WalkthroughStageCanvas({
         {navItems.map(({ key, label, icon: Icon, active }) => (
           <div
             key={key}
-            className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors ${
-              active ? "bg-primary/12 font-semibold text-primary" : "text-muted-foreground"
+            className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              active ? "bg-primary/12 text-primary" : "text-muted-foreground"
             }`}
           >
             <Icon className="size-3.5 shrink-0" aria-hidden="true" />

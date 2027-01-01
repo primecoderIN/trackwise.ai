@@ -7,6 +7,8 @@ import { Sensitive } from "@primecoderin/fast-ui-react"
 import { useTranslations } from "next-intl"
 import type { ReactNode } from "react"
 
+import { cn } from "@/shared/lib/utils"
+
 import { usePrivacyMode } from "./privacy-context"
 
 interface SensitiveAmountProps {
@@ -18,7 +20,15 @@ interface SensitiveAmountProps {
 export function SensitiveAmount({ children, className }: SensitiveAmountProps) {
   const { hidden } = usePrivacyMode()
   const t = useTranslations("common")
-  if (!hidden) return <>{children}</>
+  // The unmasked figure uses the same box model as the masked one (an inline-flex wrapper around an inline-block),
+  // so turning Privacy Mode on or off only blurs the text: it never changes line breaks or baselines.
+  if (!hidden) {
+    return (
+      <span className={cn("inline-flex items-center", className)}>
+        <span className="inline-block">{children}</span>
+      </span>
+    )
+  }
   return (
     <Sensitive masked revealOnClick aria-label={t("privacy.revealAmount")} className={className}>
       {children}

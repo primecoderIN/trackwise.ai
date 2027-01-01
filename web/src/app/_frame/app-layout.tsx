@@ -5,7 +5,7 @@
 // banner, keyboard shortcuts via fast-ui-react's useHotkeys, command palette, welcome dialog, and responsive
 // Assistant drawer or ResizablePanels split view.
 
-import { Drawer, ResizablePanels } from "@primecoderin/fast-ui-react"
+import { Drawer } from "@primecoderin/fast-ui-react"
 import { useDisclosure, useHotkeys, useMediaQuery, useOnline } from "@primecoderin/fast-ui-react/hooks"
 import { WifiOff } from "lucide-react"
 import { usePathname } from "next/navigation"
@@ -22,7 +22,7 @@ import { usePrivacyMode } from "@/shared/privacy"
 
 import { AppSidebar } from "./app-sidebar"
 import { CommandPalette } from "./command-palette"
-import { SPLIT_CHAT_GUTTER, TopBar, WORKSPACE_GUTTER } from "./top-bar"
+import { SPLIT_CHAT_WIDTH, TopBar, WORKSPACE_CONTAINER } from "./top-bar"
 import { useSyncUserLanguage } from "./use-sync-user-language"
 import { WelcomeDialog } from "./welcome-dialog"
 
@@ -106,9 +106,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
     </ErrorBoundary>
   )
 
+  // One scroll container whose position in the tree never changes, whether the assistant is open, closed, or a
+  // drawer: React keeps the page (its scroll position, state and measured charts) alive across every toggle. The
+  // gutter is always reserved so a scrollbar appearing never reflows the content sideways.
   const pageBody = (
-    <div className={cn("h-full overflow-auto py-4 sm:py-6", splitChatOpen ? SPLIT_CHAT_GUTTER : WORKSPACE_GUTTER)}>
-      <Page>{children}</Page>
+    <div className="h-full overflow-x-hidden overflow-y-auto py-4 [scrollbar-gutter:stable] sm:py-6">
+      <div className={WORKSPACE_CONTAINER}>
+        <Page>{children}</Page>
+      </div>
     </div>
   )
 
@@ -138,7 +143,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           chatOpen={chat.open}
-          splitChatOpen={splitChatOpen}
           isMac={isMac}
           onToggleSidebar={handleToggleSidebar}
           onToggleChat={chat.onToggle}
@@ -148,33 +152,30 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <CommandPalette open={palette.open} onOpenChange={palette.onOpenChange} onToggleChat={chat.onToggle} />
         <WelcomeDialog onOpenChat={chat.onOpen} />
 
-        {compactChat ? (
-          <>
-            <div className="min-h-0 flex-1 overflow-hidden">{pageBody}</div>
-            <Drawer
-              open={chat.open}
-              onOpenChange={chat.onOpenChange}
-              title={t("assistant.title")}
-              hideTitle
-              side="end"
-              padding="none"
-              className="w-full sm:w-[min(28rem,92vw)]"
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{pageBody}</div>
+          {splitChatOpen && (
+            <section
+              aria-label={t("assistant.title")}
+              className={cn("h-full shrink-0 overflow-hidden", SPLIT_CHAT_WIDTH)}
             >
               {panel}
-            </Drawer>
-          </>
-        ) : chat.open ? (
-          <ResizablePanels
-            orientation="horizontal"
-            className="min-h-0 flex-1"
-            labels={{ resize: () => tCommon("ui.resizePanels") }}
-            panels={[
-              { id: "page", defaultSize: 66, minSize: 40, content: pageBody },
-              { id: "chat", defaultSize: 34, minSize: 25, content: panel },
-            ]}
-          />
-        ) : (
-          <div className="min-h-0 flex-1 overflow-hidden">{pageBody}</div>
+            </section>
+          )}
+        </div>
+
+        {compactChat && (
+          <Drawer
+            open={chat.open}
+            onOpenChange={chat.onOpenChange}
+            title={t("assistant.title")}
+            hideTitle
+            side="end"
+            padding="none"
+            className="w-full sm:w-[min(28rem,92vw)]"
+          >
+            {panel}
+          </Drawer>
         )}
       </div>
     </div>

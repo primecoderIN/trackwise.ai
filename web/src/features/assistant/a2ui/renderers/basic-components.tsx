@@ -53,7 +53,7 @@ function flexBox(baseClass: string, { node, renderChildren }: A2uiRendererProps)
 
 /** Row: its children side by side. */
 export function A2uiRow(props: A2uiRendererProps) {
-  return flexBox("flex flex-row gap-2", props)
+  return flexBox("flex min-w-0 flex-row flex-wrap gap-2", props)
 }
 
 /** Column: its children one under another. */

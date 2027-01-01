@@ -1,7 +1,7 @@
 // The categories feature's server state, through TanStack Query: the cache key, the list hook, and a name lookup.
 // Used by CategorySelect; public (index.ts): the expenses table and the Dashboard use the list and the names.
 
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { useCallback, useMemo } from "react"
 
@@ -28,11 +28,12 @@ export function useCategories() {
   })
 }
 
-/** One month's spending per category, for the Categories page. */
+/** One month's spending per category, for the Categories page (the previous month stays up while the next loads). */
 export function useCategoryMonthlySummary(month: string) {
   return useQuery({
     queryKey: categoryKeys.summary(month),
     queryFn: ({ signal }) => getCategoryMonthlySummary(month, signal),
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -121,6 +121,7 @@ function WelcomeDialogBody({
           disabled={!termsAccepted || busy}
           isLoading={busy}
           onClick={() => void handleFinish(false)}
+          className="min-w-28 justify-center"
         >
           {busy ? t("welcome.saving") : t("welcome.finish")}
         </Button>
@@ -139,7 +140,7 @@ function WelcomeDialogBody({
       description={t("welcome.description")}
       actions={actions}
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex min-h-72 flex-col gap-5">
         <div className="flex gap-1.5" aria-hidden="true">
           <span className={`h-1.5 w-8 rounded-full ${step >= 1 ? "bg-primary" : "bg-muted"}`} />
           <span className={`h-1.5 w-8 rounded-full ${step >= 2 ? "bg-primary" : "bg-muted"}`} />

@@ -112,9 +112,9 @@ export function WalkthroughPlayer({ walkthrough }: { walkthrough: WalkthroughTex
                   setElapsedMs(idx * SCENE_MS + 100)
                   setUserPlaying(true)
                 }}
-                className={`overflow-hidden rounded-xl border px-2.5 py-2 text-left text-[11px] transition-colors ${mobileSpan} ${
+                className={`overflow-hidden rounded-xl border px-2.5 py-2 text-left text-[11px] font-medium transition-colors ${mobileSpan} ${
                   active
-                    ? "border-primary/45 bg-card font-semibold text-primary shadow-2xs"
+                    ? "border-primary/45 bg-card text-primary shadow-2xs"
                     : "border-transparent bg-background/60 text-muted-foreground hover:border-border hover:text-foreground"
                 }`}
               >

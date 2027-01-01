@@ -123,11 +123,11 @@ export function ActivityList({
                         <span className={isVoided ? "line-through" : "font-medium"}>
                           {t("activity.settlementLine", { from: fromLabel, to: toLabel })}
                         </span>
-                        <span className={isVoided ? "line-through" : "font-semibold"}>
+                        <span className={`tabular-nums ${isVoided ? "line-through" : "font-semibold"}`}>
                           {formatMoney(s.amount, s.currency)}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground tabular-nums">
                         {formatDate(s.settled_on)}
                         {s.group_name ? ` · ${s.group_name}` : ""}
                         {s.note ? ` · ${s.note}` : ""}
@@ -150,7 +150,7 @@ export function ActivityList({
                   <div className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{sp.description}</span>
-                      <span className="font-semibold">{formatMoney(sp.amount, sp.currency)}</span>
+                      <span className="font-semibold tabular-nums">{formatMoney(sp.amount, sp.currency)}</span>
                       <Tag className="text-xs">
                         {sp.split_method === "exact" ? t("activity.methodExact") : t("activity.methodEqual")}
                       </Tag>
@@ -161,7 +161,7 @@ export function ActivityList({
                         </Tag>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {formatDate(sp.spent_on)} · {t("activity.paidBy", { name: payerLabel })}
                       {sp.group_name ? ` · ${sp.group_name}` : ""}
                       {sp.my_share_minor > 0

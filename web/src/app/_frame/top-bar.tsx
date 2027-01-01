@@ -18,12 +18,16 @@ import { cn } from "@/shared/lib/utils"
 
 import { currentPageFor } from "./pages"
 
-export const WORKSPACE_GUTTER = "px-4 sm:px-6 lg:px-10 xl:px-20 2xl:px-40"
-export const SPLIT_CHAT_GUTTER = "px-4 sm:px-6 lg:px-8"
+/**
+ * The workspace's content column: centred, capped, with one fixed set of side gutters. The top bar and every page use
+ * it, so nothing moves sideways when the assistant opens or closes.
+ */
+export const WORKSPACE_CONTAINER = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8"
+/** The desktop assistant column's width: a third of the workspace, never narrower than 20rem or wider than 30rem. */
+export const SPLIT_CHAT_WIDTH = "w-[clamp(20rem,34%,30rem)]"
 
 interface TopBarProps {
   chatOpen: boolean
-  splitChatOpen: boolean
   isMac: boolean
   onToggleSidebar: () => void
   onToggleChat: () => void
@@ -31,7 +35,7 @@ interface TopBarProps {
 }
 
 /** Contextual workspace header with navigation breadcrumb, quick actions, and Privacy Mode toggle. */
-export function TopBar({ chatOpen, splitChatOpen, isMac, onToggleSidebar, onToggleChat, onOpenPalette }: TopBarProps) {
+export function TopBar({ chatOpen, isMac, onToggleSidebar, onToggleChat, onOpenPalette }: TopBarProps) {
   const pathname = usePathname()
   const t = useTranslations("app")
   const tCommon = useTranslations("common")
@@ -47,76 +51,73 @@ export function TopBar({ chatOpen, splitChatOpen, isMac, onToggleSidebar, onTogg
     : t("topBar.hideBalances", { shortcut: privacyShortcut })
 
   return (
-    <header
-      className={cn(
-        "relative flex h-14 shrink-0 items-center gap-1.5 border-b border-line-subtle bg-surface/90 backdrop-blur-md sm:gap-2",
-        splitChatOpen ? SPLIT_CHAT_GUTTER : WORKSPACE_GUTTER,
-      )}
-    >
-      <Button
-        variant="icon"
-        size="small"
-        icon={<PanelLeft />}
-        aria-label={tCommon("ui.toggleSidebar")}
-        onClick={onToggleSidebar}
-        className="-ms-1 shrink-0"
-      />
-      <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
-      <div className="flex min-w-0 items-center gap-1.5 text-sm">
-        {groupLabel && (
-          <>
-            <span className="hidden truncate text-fg-secondary sm:inline">{groupLabel}</span>
-            <ChevronRight className="hidden size-3.5 shrink-0 text-fg-tertiary sm:inline" aria-hidden="true" />
-          </>
-        )}
-        <span className="truncate font-semibold text-fg">{pageTitle}</span>
-      </div>
-
-      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+    <header className="relative h-14 shrink-0 border-b border-line-subtle bg-surface/90 backdrop-blur-md">
+      <div className={cn(WORKSPACE_CONTAINER, "flex h-full items-center gap-1.5 sm:gap-2")}>
         <Button
-          variant="secondary"
+          variant="icon"
           size="small"
-          onClick={onOpenPalette}
-          aria-label={t("palette.open")}
-          icon={<Search />}
-          className="px-2 sm:px-2.5"
-        >
-          <span className="hidden lg:inline">{t("palette.open")}</span>
-          <Kbd className="hidden md:inline-flex">{paletteShortcut}</Kbd>
-        </Button>
-
-        <Button
-          variant={hidden ? "secondary" : "icon"}
-          size="small"
-          icon={hidden ? <EyeOff /> : <Eye />}
-          aria-label={privacyLabel}
-          title={privacyLabel}
-          aria-pressed={hidden}
-          onClick={togglePrivacy}
-          className="shrink-0"
+          icon={<PanelLeft />}
+          aria-label={tCommon("ui.toggleSidebar")}
+          onClick={onToggleSidebar}
+          className="-ms-1 shrink-0"
         />
+        <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
+        <div className="flex min-w-0 items-center gap-1.5 text-sm">
+          {groupLabel && (
+            <>
+              <span className="hidden truncate text-fg-secondary sm:inline">{groupLabel}</span>
+              <ChevronRight className="hidden size-3.5 shrink-0 text-fg-tertiary sm:inline" aria-hidden="true" />
+            </>
+          )}
+          <span className="truncate font-semibold text-fg">{pageTitle}</span>
+        </div>
 
-        <Link
-          href={`${ROUTES.expenses}?add=1`}
-          aria-label={t("topBar.addExpense")}
-          className={linkButtonClass({ variant: "primary", size: "small", className: "px-2 sm:px-2.5" })}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("topBar.addExpense")}</span>
-        </Link>
+        <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={onOpenPalette}
+            aria-label={t("palette.open")}
+            icon={<Search />}
+            className="px-2 sm:px-2.5"
+          >
+            <span className="hidden lg:inline">{t("palette.open")}</span>
+            <Kbd className="hidden min-w-11 justify-center md:inline-flex">{paletteShortcut}</Kbd>
+          </Button>
 
-        <Button
-          variant={chatOpen ? "primary" : "secondary"}
-          size="small"
-          onClick={onToggleChat}
-          aria-pressed={chatOpen}
-          aria-label={t("assistant.open")}
-          title={t("topBar.assistantShortcut", { shortcut: chatShortcut })}
-          icon={<Sparkles />}
-          className="px-2 sm:px-2.5"
-        >
-          <span className="hidden sm:inline">{t("assistant.open")}</span>
-        </Button>
+          <Button
+            variant={hidden ? "secondary" : "icon"}
+            size="small"
+            icon={hidden ? <EyeOff /> : <Eye />}
+            aria-label={privacyLabel}
+            title={privacyLabel}
+            aria-pressed={hidden}
+            onClick={togglePrivacy}
+            className="shrink-0"
+          />
+
+          <Link
+            href={`${ROUTES.expenses}?add=1`}
+            aria-label={t("topBar.addExpense")}
+            className={linkButtonClass({ variant: "primary", size: "small", className: "px-2 sm:px-2.5" })}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">{t("topBar.addExpense")}</span>
+          </Link>
+
+          <Button
+            variant={chatOpen ? "primary" : "secondary"}
+            size="small"
+            onClick={onToggleChat}
+            aria-pressed={chatOpen}
+            aria-label={t("assistant.open")}
+            title={t("topBar.assistantShortcut", { shortcut: chatShortcut })}
+            icon={<Sparkles />}
+            className="px-2 sm:px-2.5"
+          >
+            <span className="hidden sm:inline">{t("assistant.open")}</span>
+          </Button>
+        </div>
       </div>
       <NavProgressBar />
     </header>

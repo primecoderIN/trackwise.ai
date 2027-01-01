@@ -66,7 +66,7 @@ function FeaturesMatrix({ texts }: { texts: PublicSiteTexts }) {
           </p>
         </div>
         <div className="mt-8 overflow-x-auto rounded-2xl border bg-card shadow-xs">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <table className="w-full min-w-160 border-collapse text-left text-sm">
             <thead>
               <tr className="border-b bg-muted/40 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 <th className="px-5 py-3.5">{featuresPage.matrixHeaders.capability}</th>

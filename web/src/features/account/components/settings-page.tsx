@@ -97,9 +97,9 @@ export function SettingsPage() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => selectSection(id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-full ${
+                className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-full ${
                   active
-                    ? "bg-primary/10 font-semibold text-primary"
+                    ? "bg-primary/10 text-primary-text"
                     : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                 }`}
               >

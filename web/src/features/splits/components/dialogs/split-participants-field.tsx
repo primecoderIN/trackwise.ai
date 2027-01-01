@@ -63,7 +63,7 @@ export function SplitParticipantsField({
         <span className="text-xs font-semibold text-fg">{t("dialogs.split.participantsLabel")}</span>
         {method === "exact" && diffMinor !== null && (
           <span
-            className={`text-xs font-medium ${diffMinor === 0 ? "text-positive-foreground" : "text-warning-foreground"}`}
+            className={`text-xs font-medium tabular-nums ${diffMinor === 0 ? "text-positive-foreground" : "text-warning-foreground"}`}
           >
             {diffMinor === 0
               ? t("dialogs.split.exactMatched")
@@ -82,7 +82,7 @@ export function SplitParticipantsField({
           const checked = selectedKeys.includes(opt.key)
           const equalMinor = equalMap[opt.key]
           return (
-            <div key={opt.key} className="flex items-center justify-between gap-2">
+            <div key={opt.key} className="flex min-h-8 items-center justify-between gap-2">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
                 <CheckboxBox checked={checked} disabled={disabled} onCheckedChange={() => onToggle(opt.key)} />
                 <span className="truncate">{opt.label}</span>

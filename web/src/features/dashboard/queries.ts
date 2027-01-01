@@ -2,7 +2,7 @@
 // the Dashboard page; `dashboardKeys` is also public (index.ts), so the app's refresh rule can mark the totals out
 // of date whenever expenses change.
 
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { getMonthlySummary, getMonthlyTrend } from "./api"
 
@@ -17,9 +17,16 @@ export const dashboardKeys = {
   trend: (months: number) => [...dashboardKeys.all, "trend", months] as const,
 }
 
-/** The totals of `month` ("YYYY-MM"), cached per month. Returns TanStack Query's result (`data`, `isError`...). */
+/**
+ * The totals of `month` ("YYYY-MM"), cached per month. The previous month's figures stay on screen while the next
+ * month loads, so stepping months never collapses the page into a shorter skeleton. Returns TanStack Query's result.
+ */
 export function useMonthlySummary(month: string) {
-  return useQuery({ queryKey: dashboardKeys.summary(month), queryFn: ({ signal }) => getMonthlySummary(month, signal) })
+  return useQuery({
+    queryKey: dashboardKeys.summary(month),
+    queryFn: ({ signal }) => getMonthlySummary(month, signal),
+    placeholderData: keepPreviousData,
+  })
 }
 
 /** The totals of the last `months` months, cached per length. Returns TanStack Query's result. */

@@ -7,7 +7,6 @@ import {
   type MessageScrollerHandle,
   type PromptSuggestion,
 } from "@primecoderin/fast-ui-react"
-import { useElementSize } from "@primecoderin/fast-ui-react/hooks"
 import { BarChart3, Loader2, PlusCircle, Sparkles, Utensils } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useMemo, useRef } from "react"
@@ -21,8 +20,10 @@ import type en from "../i18n/en"
 import { MESSAGE_ROLES, TOOL_STATUSES, type ChatMessage } from "../model/chat-types"
 import { ChatMessageBubble } from "./chat-message"
 
-const MIN_VIEWPORT_HEIGHT = 240
-const DEFAULT_VIEWPORT_HEIGHT = 420
+// MessageScroller sizes its log with an inline pixel height. These utilities hand the sizing to flexbox instead (the
+// panel's height is the only truth), and reserve the scrollbar's gutter so a scrollbar never moves the messages.
+const SCROLLER_FILLS_PANEL =
+  "h-full rounded-none border-0 bg-transparent [&>[role=log]]:h-auto! [&>[role=log]]:min-h-0 [&>[role=log]]:flex-1 [&>[role=log]]:[scrollbar-gutter:stable]"
 
 const SUGGESTIONS: readonly { key: keyof typeof en.suggestions; icon: typeof Utensils }[] = [
   { key: "foodThisMonth", icon: Utensils },
@@ -67,26 +68,23 @@ function useSuggestionItems(sending: boolean): PromptSuggestion[] {
  * `MessageBubble` turns with a jump-to-latest control, and quick follow-up pills once a reply completes.
  */
 export function ChatTranscript({ messages, sending, onSuggestion, onFormChange, onFormSubmit }: ChatTranscriptProps) {
-  const { ref: viewportRef, height: measuredHeight } = useElementSize()
   const scrollerRef = useRef<MessageScrollerHandle>(null)
   const t = useTranslations("assistant")
   const suggestionItems = useSuggestionItems(sending)
   const last = messages.at(-1)
-  const scrollerHeight = Math.max(MIN_VIEWPORT_HEIGHT, Math.floor(measuredHeight || DEFAULT_VIEWPORT_HEIGHT))
+  const showFollowUps = !sending && last?.role === MESSAGE_ROLES.assistant && !last.status
 
   useEffect(() => {
     if (messages.length > 0) scrollerRef.current?.scrollToBottom()
   }, [messages.length, last?.surfaces?.length, sending])
 
   return (
-    <div ref={viewportRef} className="min-h-0 flex-1 overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <MessageScroller
-        key={messages.length === 0 ? "empty" : "active"}
         scrollerRef={scrollerRef}
-        height={scrollerHeight}
         jumpToLatestLabel={t("transcript.jumpToLatest")}
         aria-label={t("transcript.label")}
-        className="h-full rounded-none border-0 bg-transparent"
+        className={SCROLLER_FILLS_PANEL}
       >
         {messages.length === 0 && (
           <div className="flex flex-1 flex-col justify-center gap-5 py-6">
@@ -118,20 +116,25 @@ export function ChatTranscript({ messages, sending, onSuggestion, onFormChange, 
           />
         ))}
 
-        {sending && isWaiting(last) && (
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin text-primary" /> {t("transcript.thinking")}
+        {/* One footer slot for the whole turn: "Thinking…" while waiting, follow-up pills when done, so neither
+            pops in or out of the flow (and the slot never collapses between a tool result and the first words). */}
+        {messages.length > 0 && (
+          <div className="flex min-h-8 shrink-0 items-center">
+            {sending
+              ? isWaiting(last) && (
+                  <div className="inline-flex w-fit items-center gap-2 rounded-full border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin text-primary" /> {t("transcript.thinking")}
+                  </div>
+                )
+              : showFollowUps && (
+                  <PromptSuggestions
+                    variant="pills"
+                    items={suggestionItems.slice(0, 2)}
+                    onSelect={(_item, prompt) => onSuggestion(prompt)}
+                    aria-label={t("transcript.followUpsLabel")}
+                  />
+                )}
           </div>
-        )}
-
-        {!sending && last?.role === MESSAGE_ROLES.assistant && !last.status && (
-          <PromptSuggestions
-            variant="pills"
-            items={suggestionItems.slice(0, 2)}
-            onSelect={(_item, prompt) => onSuggestion(prompt)}
-            aria-label={t("transcript.followUpsLabel")}
-            className="pt-1"
-          />
         )}
       </MessageScroller>
     </div>

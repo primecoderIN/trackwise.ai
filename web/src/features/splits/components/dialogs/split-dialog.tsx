@@ -332,6 +332,7 @@ export function SplitDialog({
                     disabled={locked}
                     aria-pressed={method === option}
                     variant={method === option ? "primary" : "secondary"}
+                    className="hover:translate-y-0"
                     onClick={() => setMethod(option)}
                   >
                     {option === "equal" ? t("dialogs.split.equal") : t("dialogs.split.exact")}
@@ -362,17 +363,20 @@ export function SplitDialog({
             size="small"
           />
 
-          {!editing && myShareMinor > 0 && (
+          {/* Kept mounted whenever the person is among the participants (disabled until an amount is entered), so
+              typing the first digit never pops a 100px box into the dialog. */}
+          {!editing && selectedKeys.includes(selfKey) && (
             <div className="flex flex-col gap-3 rounded-md border border-line bg-subtle p-3">
               <p className="text-xs font-medium text-fg-secondary">{t("dialogs.split.personalExpenseSection")}</p>
               <CheckboxField
                 label={t("dialogs.split.recordMyShareToggle", {
                   amount: formatMoney(formatMinorToMajor(myShareMinor, currency), currency),
                 })}
-                checked={recordPersonal}
+                checked={recordPersonal && myShareMinor > 0}
+                disabled={myShareMinor <= 0}
                 onCheckedChange={setRecordPersonal}
               />
-              {recordPersonal && (
+              {recordPersonal && myShareMinor > 0 && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <CategorySelect
                     label={t("dialogs.split.categoryLabel")}

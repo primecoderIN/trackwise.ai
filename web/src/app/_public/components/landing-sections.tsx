@@ -116,7 +116,7 @@ export function LandingWorkflowAndCta({ texts }: { texts: PublicSiteTexts }) {
 
       <section className="py-12 sm:py-16">
         <div className={PUBLIC_CONTAINER}>
-          <div className="rounded-xl bg-gradient-to-br from-hero-from via-hero-via to-hero-to p-6 text-white shadow-lg sm:p-10 lg:p-12">
+          <div className="rounded-xl bg-linear-to-br from-hero-from via-hero-via to-hero-to p-6 text-white shadow-lg sm:p-10 lg:p-12">
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-3xl">
                 <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{landing.ctaTitle}</h2>
