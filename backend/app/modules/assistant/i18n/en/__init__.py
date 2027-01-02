@@ -6,9 +6,10 @@ Part of the assistant module (i18n/). i18n/__init__.py registers EN; define_cata
 from app.core.i18n import TextValue
 from app.modules.assistant.i18n.en.cards import CARDS
 from app.modules.assistant.i18n.en.chips import CHIPS
+from app.modules.assistant.i18n.en.extended import EXTENDED
 from app.modules.assistant.i18n.en.replies import REPLIES
 from app.modules.assistant.i18n.keys import ChatText
 
-EN: dict[ChatText, TextValue] = {**CARDS, **CHIPS, **REPLIES}
+EN: dict[ChatText, TextValue] = {**CARDS, **CHIPS, **REPLIES, **EXTENDED}
 
 __all__ = ["EN"]

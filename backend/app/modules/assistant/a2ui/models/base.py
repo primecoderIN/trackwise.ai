@@ -30,11 +30,14 @@ class Catalog(StrEnum):
 
 
 class ActionName(StrEnum):
-    """The only actions a button may trigger. A form the model writes may only use SAVE_EXPENSE."""
+    """The only actions a button may trigger. Model-written forms may only use SAVE_EXPENSE or SAVE_SPLIT."""
 
     SAVE_EXPENSE = "save_expense"
+    SAVE_SPLIT = "save_split"
     APPROVE_DELETE = "approve_delete"
     CANCEL_DELETE = "cancel_delete"
+    APPROVE_ACTION = "approve_action"
+    CANCEL_ACTION = "cancel_action"
 
 
 # The kinds of chart a Chart component may draw.

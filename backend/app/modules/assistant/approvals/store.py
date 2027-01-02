@@ -11,8 +11,9 @@ from sqlalchemy import delete
 from sqlmodel import col, select
 
 from app.core.cqrs import Context
-from app.modules.assistant.approvals.models import MAX_PENDING, TTL_MINUTES, ExpenseSnapshot
+from app.modules.assistant.approvals.models import MAX_PENDING, TTL_MINUTES
 from app.modules.assistant.approvals.persistence.tables import PendingApproval
+from app.modules.assistant.approvals.snapshots import ApprovalPayload
 
 
 def forget_expired(ctx: Context) -> None:
@@ -22,24 +23,21 @@ def forget_expired(ctx: Context) -> None:
 
 
 def store_card(
-    ctx: Context, owner_id: int, thread_id: str, approval_id: str, expense: ExpenseSnapshot, created_at: datetime
+    ctx: Context, owner_id: int, thread_id: str, approval_id: str, payload: ApprovalPayload, created_at: datetime
 ) -> None:
     """Save one of `owner_id`'s cards, dated `created_at`, then keep only their newest MAX_PENDING cards."""
     forget_expired(ctx)
-    # merge: insert, or replace the same card's record.
     ctx.session.merge(
         PendingApproval(
             approval_id=approval_id,
             owner_id=owner_id,
             thread_id=thread_id,
-            expense=expense.model_dump(mode="json"),
+            kind=payload.kind.value,
+            payload=payload.model_dump(mode="json"),
             created_at=created_at,
         )
     )
-    # Write the new row now, so the trim below counts it.
     ctx.session.flush()
-    # Keep at most MAX_PENDING per person: forget their oldest beyond that. Per person, so one person's unanswered
-    # cards can never push out another's (D190).
     theirs = col(PendingApproval.owner_id) == owner_id
     keep = (
         select(PendingApproval.approval_id)

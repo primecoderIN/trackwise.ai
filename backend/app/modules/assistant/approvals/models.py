@@ -1,43 +1,50 @@
-"""What the approval commands share: the card's snapshot of an expense, a taken card, its id, and the limits.
+"""Approval kinds, shared limits, and the personal-expense snapshot for pending approval cards.
 
-The approvals' shared models (like a domain module's models.py and values.py). The command slices (commands/)
-and store.py use it; persistence/tables.py takes APPROVAL_ID_LENGTH from it; the package's __init__.py re-exports
-it for the rest of the assistant (application/assistant.py and application/decisions.py).
+The approvals' shared constants and base snapshot model. Other domain snapshots live in snapshots.py so each file
+stays compact; persistence/tables.py reads the column lengths here, and __init__.py re-exports the public contract.
 """
 
-from datetime import datetime
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.mcp import ExpenseView
 
-# An unanswered card stops working after this long, and at most this many are remembered. A short life
-# means an old card, scrolled out of sight, can't delete anything; the cap keeps the table small even if
-# cards are never answered. (application/decisions.py quotes TTL_MINUTES to the user: ChatText.STALE_APPROVAL.)
+# An unanswered card stops working after this long, and at most this many are remembered per user.
 TTL_MINUTES = 15
 MAX_PENDING = 200
 
-# The longest card id stored (ApprovalId below checks the same limit in the commands, and the table's column
-# has it too). The ids the assistant makes ("approval_" + 32 hex characters, application/assistant.py) fit
-# with room to spare.
+# Column and validation bounds for approval_id and kind on pending_approval.
 APPROVAL_ID_LENGTH = 64
+APPROVAL_KIND_LENGTH = 48
 
 # The card's surface id (what the browser sends back with a click).
 ApprovalId = Annotated[str, Field(min_length=1, max_length=APPROVAL_ID_LENGTH)]
 
 
-class ExpenseSnapshot(BaseModel):
-    """The expense exactly as a card showed it, in the assistant's own terms.
+# Every destructive or shared-ledger mutation that waits for an explicit Approve click in the web panel.
+class ApprovalKind(StrEnum):
+    DELETE_EXPENSE = "delete_expense"
+    DELETE_SPLIT_CONTACT = "delete_split_contact"
+    DELETE_SPLIT_GROUP = "delete_split_group"
+    LEAVE_SPLIT_GROUP = "leave_split_group"
+    TRANSFER_GROUP_OWNERSHIP = "transfer_group_ownership"
+    REVOKE_GROUP_INVITE = "revoke_group_invite"
+    DELETE_SPLIT_EXPENSE = "delete_split_expense"
+    VOID_SETTLEMENT = "void_settlement"
+    REVOKE_ACCESS_TOKEN = "revoke_access_token"
+    DELETE_CONVERSATION = "delete_conversation"
 
-    A copy, not the MCP contract's ExpenseView: rows stored here must keep reading correctly even if
-    that contract changes later.
-    """
+
+class ExpenseSnapshot(BaseModel):
+    """The personal expense exactly as an approval card showed it, including optimistic-lock `version`."""
 
     model_config = ConfigDict(frozen=True, extra="ignore")
 
+    kind: Literal[ApprovalKind.DELETE_EXPENSE] = Field(default=ApprovalKind.DELETE_EXPENSE)
     id: int
-    version: int  # Approve deletes only this version (DeleteExpense.expected_version)
+    version: int
     amount: str
     currency: str
     category: str
@@ -48,18 +55,5 @@ class ExpenseSnapshot(BaseModel):
 
     @classmethod
     def of(cls, expense: ExpenseView) -> ExpenseSnapshot:
-        """The snapshot of an expense the tools returned.
-
-        Made from its JSON form (amount, date and payment method as text), the same form the table
-        stores, so a fresh snapshot and a stored one compare equal when nothing has changed.
-        """
+        """Build a JSON-normalized snapshot from an MCP `ExpenseView`."""
         return cls.model_validate(expense.model_dump(mode="json"))
-
-
-# What TakeApproval returns: the card's snapshot, plus when it was shown, so RestoreApproval can put
-# it back with its original age.
-class PendingCard(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    expense: ExpenseSnapshot
-    created_at: datetime

@@ -6,9 +6,10 @@ Part of the assistant module (i18n/). i18n/__init__.py registers HI; define_cata
 from app.core.i18n import TextValue
 from app.modules.assistant.i18n.hi.cards import CARDS
 from app.modules.assistant.i18n.hi.chips import CHIPS
+from app.modules.assistant.i18n.hi.extended import EXTENDED
 from app.modules.assistant.i18n.hi.replies import REPLIES
 from app.modules.assistant.i18n.keys import ChatText
 
-HI: dict[ChatText, TextValue] = {**CARDS, **CHIPS, **REPLIES}
+HI: dict[ChatText, TextValue] = {**CARDS, **CHIPS, **REPLIES, **EXTENDED}
 
 __all__ = ["HI"]

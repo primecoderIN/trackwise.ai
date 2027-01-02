@@ -37,6 +37,9 @@ REPLIES: dict[ChatText, TextValue] = {
     ChatText.DELETED: "Done: expense {ref} is deleted.",
     # The tool's own message (why the delete failed) goes to the server log only (D180).
     ChatText.DELETE_FAILED: "I couldn't delete {ref} just now. Nothing was deleted; ask me again in a moment.",
+    ChatText.ACTION_CANCELLED: "Okay, cancelled ({target}). Nothing was changed.",
+    ChatText.ACTION_APPROVED: "Done: completed ({target}).",
+    ChatText.ACTION_FAILED: "I couldn't complete that change ({target}) right now. Nothing was changed.",
     # All a person is told about a bug in a run: the details go to the server log only.
     ChatText.RUN_FAILED: "Something went wrong on the server. The server log has the details.",
     # The model (or another outside service) failed; its own words go to the server log only (D180).
