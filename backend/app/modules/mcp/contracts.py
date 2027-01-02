@@ -18,8 +18,20 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
+from app.modules.accounts import AccessTokenRead, CurrentUser
 from app.modules.budgets import BudgetAlert
-from app.modules.expenses import MonthlySummary, MonthTotal, PaymentMethod
+from app.modules.conversations import ThreadSummaryRead
+from app.modules.expenses import MonthlySummary, MonthlyTrend, MonthTotal, PaymentMethod
+from app.modules.mcp.split_contracts import (
+    SplitContactDeleted,
+    SplitContactList,
+    SplitExpenseDeleted,
+    SplitExpenseResult,
+    SplitGroupList,
+    SplitGroupRemoved,
+    SplitInviteList,
+    SplitInviteRevoked,
+)
 
 # How a client authenticates to /mcp/ over HTTP: "Authorization: Bearer <personal access token>" (D191).
 AUTHORIZATION_HEADER = "Authorization"
@@ -36,11 +48,44 @@ class ToolName(StrEnum):
     LIST_EXPENSES = "list_expenses"
     GET_EXPENSE = "get_expense"
     GET_SUMMARY = "get_summary"
+    GET_SPENDING_TREND = "get_spending_trend"
+    LIST_CATEGORIES = "list_categories"
     UPDATE_EXPENSE = "update_expense"
     DELETE_EXPENSE = "delete_expense"
     GET_MONTHLY_REPORT = "get_monthly_report"
     GET_BUDGETS = "get_budgets"
     SET_BUDGET = "set_budget"
+    REMOVE_BUDGET = "remove_budget"
+    GET_ACCOUNT_PROFILE = "get_account_profile"
+    UPDATE_ACCOUNT_PREFERENCES = "update_account_preferences"
+    LIST_ACCESS_TOKENS = "list_access_tokens"
+    REVOKE_ACCESS_TOKEN = "revoke_access_token"
+    LIST_CONVERSATION_THREADS = "list_conversation_threads"
+    DELETE_CONVERSATION_HISTORY = "delete_conversation_history"
+    GET_SPLITS_OVERVIEW = "get_splits_overview"
+    GET_SPLIT_PROFILE = "get_split_profile"
+    UPDATE_SPLIT_PROFILE = "update_split_profile"
+    LIST_SPLIT_CONTACTS = "list_split_contacts"
+    SAVE_SPLIT_CONTACT = "save_split_contact"
+    DELETE_SPLIT_CONTACT = "delete_split_contact"
+    LIST_SPLIT_GROUPS = "list_split_groups"
+    GET_SPLIT_GROUP = "get_split_group"
+    CREATE_SPLIT_GROUP = "create_split_group"
+    UPDATE_SPLIT_GROUP = "update_split_group"
+    DELETE_SPLIT_GROUP = "delete_split_group"
+    LEAVE_SPLIT_GROUP = "leave_split_group"
+    TRANSFER_SPLIT_GROUP_OWNERSHIP = "transfer_split_group_ownership"
+    LIST_GROUP_INVITES = "list_group_invites"
+    REVOKE_GROUP_INVITE = "revoke_group_invite"
+    LIST_SPLIT_EXPENSES = "list_split_expenses"
+    GET_SPLIT_EXPENSE = "get_split_expense"
+    CREATE_SPLIT_EXPENSE = "create_split_expense"
+    UPDATE_SPLIT_EXPENSE = "update_split_expense"
+    DELETE_SPLIT_EXPENSE = "delete_split_expense"
+    MANAGE_SPLIT_EXPENSE_LINK = "manage_split_expense_link"
+    LIST_SETTLEMENTS = "list_settlements"
+    RECORD_SETTLEMENT = "record_settlement"
+    VOID_SETTLEMENT = "void_settlement"
 
 
 # Argument names other code refers to. The server checks at start-up that its tools really have them.
@@ -117,3 +162,91 @@ class MonthSpending(MonthlySummary):
     """One month's spending (see expenses.MonthlySummary), plus the month before, for comparison."""
 
     previous_month: MonthTotal
+
+
+# get_account_profile's result.
+class AccountProfileFound(BaseModel):
+    profile: CurrentUser
+
+
+# update_account_preferences's result: updated profile and optional newly switched UI language code.
+class AccountPreferencesUpdated(BaseModel):
+    profile: CurrentUser
+    switched_language: str | None = None
+
+
+# list_access_tokens's result: metadata only, never raw token values.
+class AccessTokenList(BaseModel):
+    count: int
+    tokens: list[AccessTokenRead]
+
+
+# revoke_access_token's result.
+class AccessTokenRevoked(BaseModel):
+    revoked_token_id: int
+
+
+# One category with its monthly spending figure for list_categories.
+class CategorySummaryItem(BaseModel):
+    id: int
+    name: str
+    icon: str
+    month_spent: Decimal
+    expense_count: int
+
+
+# list_categories's result.
+class CategoryListResult(BaseModel):
+    month: str
+    currency: str
+    categories: list[CategorySummaryItem]
+
+
+# list_conversation_threads's result.
+class ConversationThreadList(BaseModel):
+    count: int
+    threads: list[ThreadSummaryRead]
+
+
+# delete_conversation_history's result.
+class ConversationHistoryDeleted(BaseModel):
+    deleted_messages: int
+    delete_all: bool
+    thread_id: str | None = None
+
+
+__all__ = [
+    "AUTHORIZATION_HEADER",
+    "BEARER_SCHEME",
+    "CLEAR_NOTE_ARGUMENT",
+    "CONFIRM_ARGUMENT",
+    "EXPECTED_VERSION_ARGUMENT",
+    "EXPENSE_ID_ARGUMENT",
+    "SERVER_NAME",
+    "AccessTokenList",
+    "AccessTokenRevoked",
+    "AccountPreferencesUpdated",
+    "AccountProfileFound",
+    "CategoryListResult",
+    "CategorySummaryItem",
+    "ConversationHistoryDeleted",
+    "ConversationThreadList",
+    "ExpenseDeleted",
+    "ExpenseFound",
+    "ExpenseSaved",
+    "ExpenseSearch",
+    "ExpenseUpdated",
+    "ExpenseView",
+    "MonthSpending",
+    "MonthlyTrend",
+    "ResourceUri",
+    "SplitContactDeleted",
+    "SplitContactList",
+    "SplitExpenseDeleted",
+    "SplitExpenseResult",
+    "SplitGroupList",
+    "SplitGroupRemoved",
+    "SplitInviteList",
+    "SplitInviteRevoked",
+    "ToolName",
+]

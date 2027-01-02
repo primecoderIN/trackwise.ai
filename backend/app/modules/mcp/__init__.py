@@ -1,17 +1,4 @@
-"""MCP module: exposes SpendWise's expense tools and resources over the Model Context Protocol.
-
-It owns no tables and no business rules. Like a REST router, it is only an adapter: it turns MCP
-calls into commands and queries for the expenses and categories modules.
-
-Inside: contracts.py (names and typed results), server.py (assembles the server), tools/ (the tools, one
-file each, and support.py: what they share), resources.py, views.py (expenses as the tools show them),
-caller.py (who a request acts for), http.py (the HTTP endpoint and its access-token check), module.py (for
-bootstrap). Every tool acts for one person, its caller, and touches only their expenses (D191).
-
-Public interface, for other modules (the assistant) and the stdio server: the contract below (tool and argument
-names, resource addresses, the typed results) and how to set the caller (acting_for, act_for_process). Importing it
-loads no server code. The composition root builds the server through module.py.
-"""
+"""MCP module: exposes trackwise.ai's domain tools and resources over the Model Context Protocol."""
 
 from app.modules.mcp.caller import CallerLookup, act_for_process, act_for_request, acting_for
 from app.modules.mcp.contracts import (
@@ -20,14 +7,31 @@ from app.modules.mcp.contracts import (
     EXPECTED_VERSION_ARGUMENT,
     EXPENSE_ID_ARGUMENT,
     SERVER_NAME,
+    AccessTokenList,
+    AccessTokenRevoked,
+    AccountPreferencesUpdated,
+    AccountProfileFound,
+    CategoryListResult,
+    CategorySummaryItem,
+    ConversationHistoryDeleted,
+    ConversationThreadList,
     ExpenseDeleted,
     ExpenseFound,
     ExpenseSaved,
     ExpenseSearch,
     ExpenseUpdated,
     ExpenseView,
+    MonthlyTrend,
     MonthSpending,
     ResourceUri,
+    SplitContactDeleted,
+    SplitContactList,
+    SplitExpenseDeleted,
+    SplitExpenseResult,
+    SplitGroupList,
+    SplitGroupRemoved,
+    SplitInviteList,
+    SplitInviteRevoked,
     ToolName,
 )
 
@@ -37,7 +41,15 @@ __all__ = [
     "EXPECTED_VERSION_ARGUMENT",
     "EXPENSE_ID_ARGUMENT",
     "SERVER_NAME",
+    "AccessTokenList",
+    "AccessTokenRevoked",
+    "AccountPreferencesUpdated",
+    "AccountProfileFound",
     "CallerLookup",
+    "CategoryListResult",
+    "CategorySummaryItem",
+    "ConversationHistoryDeleted",
+    "ConversationThreadList",
     "ExpenseDeleted",
     "ExpenseFound",
     "ExpenseSaved",
@@ -45,7 +57,16 @@ __all__ = [
     "ExpenseUpdated",
     "ExpenseView",
     "MonthSpending",
+    "MonthlyTrend",
     "ResourceUri",
+    "SplitContactDeleted",
+    "SplitContactList",
+    "SplitExpenseDeleted",
+    "SplitExpenseResult",
+    "SplitGroupList",
+    "SplitGroupRemoved",
+    "SplitInviteList",
+    "SplitInviteRevoked",
     "ToolName",
     "act_for_process",
     "act_for_request",
