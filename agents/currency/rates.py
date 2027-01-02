@@ -33,6 +33,10 @@ class UnsupportedCurrencyError(Exception):
     """The provider has no rate for this currency; its message names it."""
 
 
+class RateProviderError(Exception):
+    """The rate provider couldn't be reached or returned an unusable answer."""
+
+
 @dataclass(frozen=True)
 class Rate:
     """What 1 unit of one currency is worth in another, the day that rate is for, and where it came from."""

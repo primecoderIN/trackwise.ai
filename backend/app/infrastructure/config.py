@@ -42,6 +42,11 @@ DEFAULT_STORAGE_PROVIDER = "b2"
 # Supported identity providers; adding another provider means registering a builder in bootstrap._IDENTITY_PROVIDERS.
 AUTH_PROVIDERS = ("firebase",)
 DEFAULT_AUTH_PROVIDER = "firebase"
+# Supported exchange-rate providers for the hosted currency agent (D235).
+FX_PROVIDERS = ("frankfurter", "mock")
+DEFAULT_FX_PROVIDER = "frankfurter"
+DEFAULT_FX_API_BASE_URL = "https://api.frankfurter.dev/v2"
+DEFAULT_FX_TIMEOUT_SECONDS = 5.0
 MAX_ISSUER_LENGTH = 255
 FIREBASE_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,127}$")
 
@@ -107,8 +112,27 @@ class Settings(BaseSettings):
     firebase_project_id: str | None = None
     firebase_issuer: str | None = None
     firebase_jwks_url: str | None = None
+    # Exchange-rate provider passed to the hosted currency A2A agent (D235).
+    fx_provider: str = DEFAULT_FX_PROVIDER
+    fx_api_base_url: str = DEFAULT_FX_API_BASE_URL
+    fx_timeout_seconds: float = Field(default=DEFAULT_FX_TIMEOUT_SECONDS, ge=1.0, le=30.0)
     # The origin people open the web app at (scheme, host and port: no path). Used for HTTPS/HSTS and MCP Origin checks.
     public_url: str = "http://localhost:5173"
+
+    @field_validator("fx_provider")
+    @classmethod
+    def _valid_fx_provider(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in FX_PROVIDERS:
+            raise ValueError(f"FX_PROVIDER must be one of {', '.join(FX_PROVIDERS)}")
+        return cleaned
+
+    @field_validator("fx_api_base_url")
+    @classmethod
+    def _valid_fx_api_base_url(cls, value: str) -> str:
+        validated = _validate_http_url(value, "FX_API_BASE_URL")
+        assert validated is not None
+        return validated.rstrip("/")
 
     @field_validator("public_url")
     @classmethod

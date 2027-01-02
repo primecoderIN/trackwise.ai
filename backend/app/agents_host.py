@@ -32,14 +32,27 @@ AGENT_LOGGERS = ("receipt", "insights", "currency", "agent_kit")
 KEY_BYTES = 32
 
 
-def hosted_agents(llm: LanguageModel, clock: Clock) -> A2AAgents:
+def hosted_agents(
+    llm: LanguageModel,
+    clock: Clock,
+    *,
+    fx_provider: str = "frankfurter",
+    fx_api_base_url: str = "https://api.frankfurter.dev/v2",
+    fx_timeout_seconds: float = 5.0,
+) -> A2AAgents:
     """The three agents, built in this process, and the A2A client that reaches them in memory, by the names the
     modules ask for ("receipt", "insights", "currency"). `llm` reads receipts and writes tips; `clock` dates rates."""
     # The agents import themselves from agents/ ("receipt", "agent_kit"...): that folder joins the import path here,
     # where they're built, rather than in every entry point (uvicorn, seed.py, mcp_stdio.py, the export script).
     if str(AGENTS_DIR) not in sys.path:
         sys.path.append(str(AGENTS_DIR))
-    builders = _builders(llm, clock)
+    builders = _builders(
+        llm,
+        clock,
+        fx_provider=fx_provider,
+        fx_api_base_url=fx_api_base_url,
+        fx_timeout_seconds=fx_timeout_seconds,
+    )
     endpoints, transports = {}, {}
     cleanups: list[Callable[[], Coroutine[Any, Any, None]]] = []
     for name, build in builders.items():
@@ -50,14 +63,28 @@ def hosted_agents(llm: LanguageModel, clock: Clock) -> A2AAgents:
         close = getattr(getattr(app.state, "a2a_handler", None), "aclose", None)
         if inspect.iscoroutinefunction(close):
             cleanups.append(close)
+        rate_closer = getattr(getattr(app.state, "rate_provider", None), "close", None)
+        if callable(rate_closer):
+
+            async def _close_rates(closer: Callable[[], Any] = rate_closer) -> None:
+                closer()
+
+            cleanups.append(_close_rates)
     return A2AAgents(endpoints, transports, cleanups=cleanups)
 
 
-def _builders(llm: LanguageModel, clock: Clock) -> dict[str, Callable[[str], tuple[str, Starlette]]]:
+def _builders(
+    llm: LanguageModel,
+    clock: Clock,
+    *,
+    fx_provider: str,
+    fx_api_base_url: str,
+    fx_timeout_seconds: float,
+) -> dict[str, Callable[[str], tuple[str, Starlette]]]:
     """For each agent, how to build its app with a key: its card's URL and the app. Imported here, after the agents'
     folder is on the import path."""
-    from currency.rates import MockRateProvider
     from currency.server import build_app as currency_app
+    from currency.server import build_rate_provider
     from currency.settings import AgentSettings as CurrencySettings
     from insights.server import build_app as insights_app
     from insights.settings import AgentSettings as InsightsSettings
@@ -75,8 +102,15 @@ def _builders(llm: LanguageModel, clock: Clock) -> dict[str, Callable[[str], tup
         return settings.url, insights_app(settings, llm)
 
     def currency(key: str) -> tuple[str, Starlette]:
-        """The currency agent, with the mock rates and the backend's clock."""
-        settings = CurrencySettings(_env_file=None, currency_agent_key=key, currency_agent_port=9003)  # pyright: ignore[reportCallIssue]  (pydantic-settings' own argument)
-        return settings.url, currency_app(settings, MockRateProvider(), clock)
+        """The currency agent, using the configured FX provider and the backend's clock."""
+        settings = CurrencySettings(
+            _env_file=None,  # pyright: ignore[reportCallIssue]  (pydantic-settings' own argument)
+            currency_agent_key=key,
+            currency_agent_port=9003,
+            fx_provider=fx_provider,
+            fx_api_base_url=fx_api_base_url,
+            fx_timeout_seconds=fx_timeout_seconds,
+        )
+        return settings.url, currency_app(settings, build_rate_provider(settings, clock), clock)
 
     return {"receipt": receipt, "insights": insights, "currency": currency}

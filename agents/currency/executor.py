@@ -13,6 +13,7 @@ No model is involved: the arithmetic is core.money's convert_minor, the one rule
 import logging
 from decimal import Decimal
 
+import anyio
 from a2a.helpers import get_data_parts, get_text_parts, new_data_part
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
@@ -20,11 +21,11 @@ from a2a.types import Message
 from a2a.utils.errors import TaskNotCancelableError
 from pydantic import ValidationError
 
-from agent_kit.tasks import reject, start_task
+from agent_kit.tasks import fail, reject, start_task
 from app.core.clock import Clock
 from app.core.money import convert_minor, major_to_minor, minor_to_major
 from currency.contract import ARTIFACT_NAME, JSON_MEDIA_TYPE, ConversionAnswer, ConversionRequest, parse_text
-from currency.rates import RateProvider, UnsupportedCurrencyError
+from currency.rates import RateProvider, RateProviderError, UnsupportedCurrencyError
 
 logger = logging.getLogger(__name__)
 
@@ -57,10 +58,14 @@ class CurrencyExecutor(AgentExecutor):
             return
         try:
             request = _request_of(message)
-            answer = self._convert(request)
+            answer = await anyio.to_thread.run_sync(self._convert, request)
         except RejectedRequest as exc:
             logger.info("task %s rejected: %s", updater.task_id, exc)
             await reject(updater, str(exc))
+            return
+        except RateProviderError as exc:
+            logger.warning("task %s failed: %s", updater.task_id, exc)
+            await fail(updater, "exchange rate provider unavailable")
             return
         part = new_data_part(answer.model_dump(mode="json"), media_type=JSON_MEDIA_TYPE)
         await updater.add_artifact(parts=[part], name=ARTIFACT_NAME, last_chunk=True)
@@ -87,15 +92,15 @@ class CurrencyExecutor(AgentExecutor):
             rate = self._rates.rate(request.from_currency, request.to_currency, on)
         except UnsupportedCurrencyError as exc:
             raise RejectedRequest(UNSUPPORTED.format(currency=exc)) from exc
-        converted = convert_minor(major_to_minor(request.amount), rate.value)
+        converted = convert_minor(major_to_minor(request.amount, request.from_currency), rate.value)
         return ConversionAnswer(
             amount=request.amount,
             from_currency=request.from_currency,
             to_currency=request.to_currency,
             rate=_plain(rate.value),
             rate_date=rate.as_of,
-            # Money keeps its two decimals ("338.00"); only the rate is written without trailing zeros.
-            converted=str(minor_to_major(converted)),
+            # Keep the target currency's exact minor-unit decimals; write rates without trailing zeros.
+            converted=str(minor_to_major(converted, request.to_currency)),
             source=rate.source,
         )
 
