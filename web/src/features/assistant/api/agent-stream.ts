@@ -14,6 +14,7 @@ import { isAbort, UserFacingError } from "@/shared/lib/errors"
 import { newId } from "@/shared/lib/ids"
 
 import type { A2uiAction } from "../a2ui/protocol"
+import type { AssistantUiState } from "./agent-events"
 import { receiptPart, uploadReceipt, type Receipt } from "./receipts"
 import { sseData, StreamError } from "./sse"
 
@@ -60,16 +61,23 @@ export function messageContent(text: string, receipt?: Receipt): UserMessage["co
  * the conversation's history itself. `dataVersion` is the shared state as this browser knows it: the server
  * sends it back, raised, when data changed. `receipt` is the prompt's file, already uploaded.
  */
-export function runInput(threadId: string, prompt: AgentPrompt, dataVersion: number, receipt?: Receipt): RunAgentInput {
+export function runInput(
+  threadId: string,
+  prompt: AgentPrompt,
+  dataVersion: number,
+  receipt?: Receipt,
+  uiState?: AssistantUiState,
+): RunAgentInput {
   return {
     threadId,
     runId: newId(),
-    state: { [AGUI.stateDataVersion]: dataVersion },
+    state: {
+      [AGUI.stateDataVersion]: dataVersion,
+      ...(uiState ? { [AGUI.stateUiContext]: uiState } : {}),
+    },
     messages: "text" in prompt ? [{ id: newId(), role: USER_ROLE, content: messageContent(prompt.text, receipt) }] : [],
     tools: [],
     context: [],
-    // A click is an A2UI action message. AG-UI has no official place for one, so it goes in
-    // forwardedProps, AG-UI's field for extra data from the client (decisions D124).
     forwardedProps:
       "action" in prompt ? { [AGUI.forwardedA2uiAction]: { version: A2UI.version, action: prompt.action } } : {},
   }
@@ -98,16 +106,15 @@ async function startRun(
   prompt: AgentPrompt,
   dataVersion: number,
   signal?: AbortSignal,
+  uiState?: AssistantUiState,
 ): Promise<ReadableStream<string>> {
   const receipt = "file" in prompt && prompt.file ? await uploadReceipt(prompt.file, signal) : undefined
   let response: Response
   try {
-    // fetch, not EventSource: EventSource can only send GET requests, and a run needs a POST body.
     response = await fetch(AGENT_PATH, {
       method: "POST",
-      // The headers every API call carries: active language, X-CSRF, and the current session JWT.
       headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...(await requestHeaders()) },
-      body: JSON.stringify(runInput(threadId, prompt, dataVersion, receipt)),
+      body: JSON.stringify(runInput(threadId, prompt, dataVersion, receipt, uiState)),
       signal,
     })
   } catch (error) {
@@ -146,8 +153,9 @@ export async function runAgent(
   dataVersion: number,
   onEvent: (event: AgentEvent) => void,
   signal?: AbortSignal,
+  uiState?: AssistantUiState,
 ): Promise<void> {
-  const body = await startRun(threadId, prompt, dataVersion, signal)
+  const body = await startRun(threadId, prompt, dataVersion, signal, uiState)
   // Leaving this loop early (return or throw) cancels the reader, which closes the connection.
   for await (const data of sseData(body)) {
     const event = parseEvent(data)

@@ -4,6 +4,7 @@
 
 import { lazyWithRetry } from "@/shared/lib/lazy-with-retry"
 
+export { CreateTokenDialog } from "./components/tokens/create-token-dialog"
 export { accountKeys, useCompleteWelcome, useUpdatePreferences } from "./queries"
 
 /**

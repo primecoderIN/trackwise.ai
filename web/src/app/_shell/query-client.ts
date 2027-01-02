@@ -104,7 +104,16 @@ setUnauthorizedHandler(() => {
   void queryClient.invalidateQueries({ queryKey: authKeys.user })
 })
 
-/** When the assistant changes expenses, invalidate every expense-dependent query. */
-export function refreshAfterAssistant(): void {
-  refreshAfter(queryClient, DATA_SCOPES.expenses)
+const ALL_DATA_SCOPES: readonly DataScope[] = [
+  DATA_SCOPES.expenses,
+  DATA_SCOPES.budgets,
+  DATA_SCOPES.splits,
+  DATA_SCOPES.account,
+  DATA_SCOPES.accessTokens,
+]
+
+/** When the assistant mutates server state, invalidate the matching data scopes (or all scopes on uncertain abort). */
+export function refreshAfterAssistant(scopes?: readonly DataScope[]): void {
+  const targets = scopes && scopes.length > 0 ? scopes : ALL_DATA_SCOPES
+  for (const scope of targets) refreshAfter(queryClient, scope)
 }

@@ -1,8 +1,9 @@
-// The Settings page's "Access tokens" card: the person's tokens, "New token", and a copyable MCP client
-// configuration snippet rendered with fast-ui-react's CodeBlock. Part of the account feature (components/tokens/).
+// The Settings page's "Access tokens" card: the person's tokens, "New token" (also openable pre-filled via URL params
+// from the AI assistant), and a copyable MCP client configuration snippet rendered with fast-ui-react's CodeBlock.
 
 import { Card, CodeBlock, type CodeBlockLabels } from "@primecoderin/fast-ui-react"
 import { useHydrated } from "@primecoderin/fast-ui-react/hooks"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 
@@ -20,9 +21,7 @@ function buildMcpConfigSnippet(origin: string): string {
       mcpServers: {
         trackwise: {
           url: `${origin}/mcp`,
-          headers: {
-            Authorization: "Bearer <YOUR_ACCESS_TOKEN>",
-          },
+          headers: { Authorization: "Bearer <YOUR_ACCESS_TOKEN>" },
         },
       },
     },
@@ -31,21 +30,31 @@ function buildMcpConfigSnippet(origin: string): string {
   )
 }
 
-/** The list of the person's access tokens (never the tokens themselves), plus a ready-to-copy MCP JSON config. */
+/** The list of the person's access tokens (never raw tokens), plus a ready-to-copy MCP JSON config. */
 export function TokensCard() {
   const t = useTranslations("account")
   const tCommon = useTranslations("common")
   const hydrated = useHydrated()
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const tokens = useAccessTokens()
+
+  const autoOpen = searchParams.get("newToken") === "1"
+  const prefillName = searchParams.get("name") ?? ""
+  const rawDays = Number(searchParams.get("days") ?? "")
+  const prefillDays = Number.isFinite(rawDays) && rawDays > 0 ? rawDays : undefined
+
+  function handleAutoOpenChange(next: boolean) {
+    if (!next && autoOpen) {
+      router.replace(`${pathname}?section=developer`, { scroll: false })
+    }
+  }
 
   const origin = hydrated ? window.location.origin : "https://your-app.example.com"
   const mcpSnippet = useMemo(() => buildMcpConfigSnippet(origin), [origin])
   const codeLabels = useMemo<CodeBlockLabels>(
-    () => ({
-      copy: tCommon("ui.copy"),
-      copied: tCommon("ui.copied"),
-      toggleWrap: tCommon("ui.toggleWrap"),
-    }),
+    () => ({ copy: tCommon("ui.copy"), copied: tCommon("ui.copied"), toggleWrap: tCommon("ui.toggleWrap") }),
     [tCommon],
   )
 
@@ -56,7 +65,15 @@ export function TokensCard() {
         description={t("tokens.description")}
         query={tokens}
         loadFailed={t("tokens.loadFailed")}
-        action={<CreateTokenDialog />}
+        action={
+          <CreateTokenDialog
+            key={`${String(autoOpen)}:${prefillName}:${String(prefillDays ?? "")}`}
+            externalOpen={autoOpen ? true : undefined}
+            onExternalOpenChange={autoOpen ? handleAutoOpenChange : undefined}
+            initialName={prefillName}
+            initialLifetimeDays={prefillDays}
+          />
+        }
       >
         {(items) =>
           items.length === 0 ? (

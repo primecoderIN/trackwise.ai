@@ -186,8 +186,11 @@ export const A2UI = {
   },
   "actions": {
     "saveExpense": "save_expense",
+    "saveSplit": "save_split",
     "approveDelete": "approve_delete",
-    "cancelDelete": "cancel_delete"
+    "cancelDelete": "cancel_delete",
+    "approveAction": "approve_action",
+    "cancelAction": "cancel_action"
   },
   "functions": {
     "downloadReport": "downloadReport"
@@ -219,15 +222,81 @@ export const ACCOUNT = {
 
 export const AGUI = {
   "customEvents": {
-    "a2ui": "a2ui"
+    "a2ui": "a2ui",
+    "uiEffect": "ui_effect"
   },
   "forwardedA2uiAction": "a2uiAction",
   "stateDataVersion": "dataVersion",
+  "stateChangedScopes": "changedScopes",
+  "stateUiContext": "ui",
   "receiptProvider": "spendwise-receipts",
   "metadata": {
     "ok": "ok",
     "labels": "labels",
     "source": "source",
     "detail": "detail"
+  },
+  "scopes": {
+    "expenses": "expenses",
+    "budgets": "budgets",
+    "splits": "splits",
+    "accessTokens": "accessTokens",
+    "account": "account"
+  },
+  "uiEffects": {
+    "kinds": {
+      "setAppearance": "set_appearance",
+      "setLanguage": "set_language",
+      "navigate": "navigate",
+      "sidebar": "sidebar",
+      "openDialog": "open_dialog",
+      "showInviteLink": "show_invite_link",
+      "startNewChat": "start_new_chat"
+    },
+    "themeModes": {
+      "light": "light",
+      "dark": "dark",
+      "system": "system",
+      "toggle": "toggle"
+    },
+    "accents": {
+      "teal": "teal",
+      "blue": "blue",
+      "indigo": "indigo",
+      "emerald": "emerald",
+      "rose": "rose",
+      "amber": "amber"
+    },
+    "privacyActions": {
+      "hide": "hide",
+      "show": "show",
+      "toggle": "toggle"
+    },
+    "sidebarActions": {
+      "collapse": "collapse",
+      "expand": "expand",
+      "toggle": "toggle"
+    },
+    "destinations": {
+      "dashboard": "dashboard",
+      "expenses": "expenses",
+      "expensesNew": "expenses_new",
+      "budgets": "budgets",
+      "splits": "splits",
+      "categories": "categories",
+      "reports": "reports",
+      "settingsProfile": "settings_profile",
+      "settingsPreferences": "settings_preferences",
+      "settingsSecurity": "settings_security",
+      "settingsDeveloper": "settings_developer"
+    },
+    "dialogs": {
+      "commandPalette": "command_palette",
+      "accountSecurity": "account_security",
+      "createToken": "create_token",
+      "joinSplitInvite": "join_split_invite",
+      "installPwa": "install_pwa",
+      "signOutConfirm": "sign_out_confirm"
+    }
   }
 } as const

@@ -126,6 +126,22 @@ const hi: Translation<typeof en> = {
     assistant: "सहायक में कोई समस्या आ गई",
     backHome: "डैशबोर्ड पर जाएँ",
   },
+  assistantUi: {
+    signOutTitle: "{app} से साइन आउट करें?",
+    signOutDescription: "इस ब्राउज़र पर आपका सत्र समाप्त हो जाएगा।",
+    signOutConfirm: "साइन आउट करें",
+    cancel: "रद्द करें",
+    inviteLinkTitle: "{group} के लिए आमंत्रण लिंक",
+    inviteLinkDescription: "इस लिंक को अभी कॉपी करके साझा करें — सुरक्षा के लिए यह केवल एक बार दिखाया जाएगा।",
+    inviteCopy: "आमंत्रण लिंक कॉपी करें",
+    inviteCopied: "आमंत्रण लिंक कॉपी हो गया",
+    inviteDone: "हो गया",
+    joinInviteTitle: "साझा स्प्लिट समूह से जुड़ें",
+    joinInviteDescription: "समूह देखने और जुड़ने के लिए आपके साथ साझा किया गया आमंत्रण लिंक या टोकन पेस्ट करें।",
+    joinInviteLabel: "आमंत्रण लिंक या टोकन",
+    joinInvitePlaceholder: "spwi_… या https://…/splits/join/spwi_…",
+    joinInviteContinue: "आमंत्रण देखें",
+  },
 }
 
 export default hi

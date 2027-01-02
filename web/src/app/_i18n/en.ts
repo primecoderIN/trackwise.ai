@@ -123,6 +123,22 @@ const en = {
     assistant: "The assistant hit a problem",
     backHome: "Go to Dashboard",
   },
+  assistantUi: {
+    signOutTitle: "Sign out of {app}?",
+    signOutDescription: "Your session will end on this browser and unsaved chat drafts will clear.",
+    signOutConfirm: "Sign out",
+    cancel: "Cancel",
+    inviteLinkTitle: "Invite link for {group}",
+    inviteLinkDescription: "Copy and share this link now — for security, it will only be shown once.",
+    inviteCopy: "Copy invite link",
+    inviteCopied: "Invite link copied",
+    inviteDone: "Done",
+    joinInviteTitle: "Join a shared split group",
+    joinInviteDescription: "Paste the invite link or token shared with you to preview and join the group.",
+    joinInviteLabel: "Invite link or token",
+    joinInvitePlaceholder: "spwi_… or https://…/splits/join/spwi_…",
+    joinInviteContinue: "Preview invite",
+  },
 }
 
 export default en

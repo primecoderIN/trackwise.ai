@@ -1,38 +1,64 @@
-// The "New token" button and its dialog: first the form, then, once the token is made, the token itself, shown this
-// once. Part of the account feature (components/tokens/). Used by tokens-card.tsx.
+// The "New token" button and its dialog: supports standalone rendering in Settings > Developer as well as
+// pre-filled external opening from the AI assistant's UI effect bridge.
 
 import { Button, Dialog } from "@primecoderin/fast-ui-react"
-import { toast } from "@/shared/lib/toast"
 import { Plus } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState, type FormEvent } from "react"
 
+import { toast } from "@/shared/lib/toast"
 import { useMessageOf } from "@/shared/lib/use-message-of"
 
 import type { NewAccessToken } from "../../api"
 import { useCreateAccessToken } from "../../queries"
-import { BLANK_TOKEN, isComplete } from "../../token-form"
+import { BLANK_TOKEN, isComplete, isTokenLifetime } from "../../token-form"
 import { TokenCreated } from "./token-created"
 import { TokenFields } from "./token-fields"
 
 const FORM_ID = "create-token-form"
 
-/**
- * Makes a token. The token is kept only in this dialog's state while it's open: closing the dialog forgets it (and
- * the request's answer), so it can't be read again afterwards, by anyone. While it's on screen a click outside
- * doesn't close the dialog, so it isn't lost by accident before it's copied.
- */
-export function CreateTokenDialog() {
+interface CreateTokenDialogProps {
+  externalOpen?: boolean
+  onExternalOpenChange?: (open: boolean) => void
+  initialName?: string
+  initialLifetimeDays?: number
+  hideTrigger?: boolean
+}
+
+function buildInitialDraft(initialName?: string, initialLifetimeDays?: number): NewAccessToken {
+  const lifetime =
+    typeof initialLifetimeDays === "number" && isTokenLifetime(initialLifetimeDays)
+      ? initialLifetimeDays
+      : BLANK_TOKEN.lifetime_days
+  return { name: initialName ?? "", lifetime_days: lifetime }
+}
+
+/** Personal Access Token creation dialog; keeps the newly minted secret strictly in transient dialog state. */
+export function CreateTokenDialog({
+  externalOpen,
+  onExternalOpenChange,
+  initialName,
+  initialLifetimeDays,
+  hideTrigger = false,
+}: CreateTokenDialogProps = {}) {
   const t = useTranslations("account")
   const tCommon = useTranslations("common")
   const messageOf = useMessageOf()
-  const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState<NewAccessToken>(BLANK_TOKEN)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const [draft, setDraft] = useState<NewAccessToken>(() => buildInitialDraft(initialName, initialLifetimeDays))
   const [token, setToken] = useState<string | null>(null)
   const create = useCreateAccessToken()
 
+  const controlled = externalOpen !== undefined
+  const open = controlled ? externalOpen : internalOpen
+
+  function setOpenState(next: boolean) {
+    if (controlled) onExternalOpenChange?.(next)
+    else setInternalOpen(next)
+  }
+
   function close() {
-    setOpen(false)
+    setOpenState(false)
     setDraft(BLANK_TOKEN)
     setToken(null)
     create.reset()
@@ -40,7 +66,7 @@ export function CreateTokenDialog() {
 
   function handleOpenChange(next: boolean) {
     if (next) {
-      setOpen(true)
+      setOpenState(true)
       return
     }
     if (token !== null || create.isPending) return
@@ -48,11 +74,10 @@ export function CreateTokenDialog() {
   }
 
   function handleSubmit(event: FormEvent) {
-    event.preventDefault() // stop the browser's default form submit, which would reload the page
+    event.preventDefault()
     if (create.isPending || !draft.name.trim()) return
     create.mutate(
       { ...draft, name: draft.name.trim() },
-      // e.g. "You can have at most 10 access tokens", straight from the backend's rules. The dialog stays open.
       { onSuccess: (created) => setToken(created.token), onError: (error) => toast.error(messageOf(error)) },
     )
   }
@@ -81,9 +106,11 @@ export function CreateTokenDialog() {
 
   return (
     <>
-      <Button variant="primary" size="small" icon={<Plus />} onClick={() => setOpen(true)}>
-        {t("tokens.create")}
-      </Button>
+      {!hideTrigger && (
+        <Button variant="primary" size="small" icon={<Plus />} onClick={() => setOpenState(true)}>
+          {t("tokens.create")}
+        </Button>
+      )}
       <Dialog
         open={open}
         onOpenChange={handleOpenChange}

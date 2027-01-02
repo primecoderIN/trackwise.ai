@@ -4,7 +4,7 @@
 // assistant-context.ts) all share one definition.
 
 import type { A2uiAction, A2uiSurface } from "../a2ui/protocol"
-import type { ToolLabels } from "../api/agent-events"
+import type { AssistantUiState, ToolLabels, UiEffectListener } from "../api/agent-events"
 
 /**
  * Where a tool call stands. `unknown`: the connection broke (or Stop was pressed) while it ran, so it may have
@@ -69,4 +69,8 @@ export interface ChatState {
   submitForm: (action: A2uiAction) => Promise<void>
   /** Forgets the conversation; the next message starts a new thread on the server. */
   reset: () => void
+  /** Subscribe to browser-side `UI_EFFECT` events emitted by the web assistant. */
+  subscribeUiEffects: (listener: UiEffectListener) => () => void
+  /** Register a reader providing live browser UI state (`theme`, `accent`, `privacy`, `page`, `timezone`). */
+  setUiStateReader: (reader: (() => AssistantUiState) | null) => void
 }

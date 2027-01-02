@@ -21,10 +21,12 @@ import { cn } from "@/shared/lib/utils"
 import { usePrivacyMode } from "@/shared/privacy"
 
 import { AppSidebar } from "./app-sidebar"
+import { AssistantModals } from "./assistant-modals"
 import { CommandPalette } from "./command-palette"
 import { MobileBottomNav } from "./mobile/mobile-bottom-nav"
 import { MobileMoreDrawer } from "./mobile/mobile-more-drawer"
 import { SPLIT_CHAT_GUTTER, TopBar, WORKSPACE_GUTTER } from "./top-bar"
+import { useAssistantUiBridge } from "./use-assistant-ui-bridge"
 import { useSyncUserLanguage } from "./use-sync-user-language"
 import { WelcomeDialog } from "./welcome-dialog"
 
@@ -92,6 +94,23 @@ export function AppLayout({ children }: { children: ReactNode }) {
     else setSidebarCollapsed((collapsed) => !collapsed)
   }
 
+  function handleSidebarAction(action: "collapse" | "expand" | "toggle") {
+    if (compactNav) {
+      if (action === "collapse") mobileNav.onClose()
+      else if (action === "expand") mobileNav.onOpen()
+      else mobileNav.onToggle()
+    } else {
+      if (action === "collapse") setSidebarCollapsed(true)
+      else if (action === "expand") setSidebarCollapsed(false)
+      else setSidebarCollapsed((collapsed) => !collapsed)
+    }
+  }
+
+  const modals = useAssistantUiBridge({
+    onSidebarAction: handleSidebarAction,
+    onOpenPalette: palette.onOpen,
+  })
+
   useHotkeys([
     ["mod+j", chat.onToggle, { enableOnEditable: true }],
     ["mod+b", handleToggleSidebar, { enableOnEditable: true }],
@@ -153,6 +172,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {!online && <OfflineBanner />}
         <CommandPalette open={palette.open} onOpenChange={palette.onOpenChange} onToggleChat={chat.onToggle} />
         <WelcomeDialog onOpenChat={chat.onOpen} />
+        <AssistantModals
+          signOutOpen={modals.signOutOpen}
+          onSignOutOpenChange={modals.setSignOutOpen}
+          joinInviteOpen={modals.joinInviteOpen}
+          onJoinInviteOpenChange={modals.setJoinInviteOpen}
+          iosInstallOpen={modals.iosInstallOpen}
+          onIosInstallOpenChange={modals.setIosInstallOpen}
+          inviteLink={modals.inviteLink}
+          onClearInviteLink={modals.clearInviteLink}
+        />
 
         <ResizablePanels
           orientation="horizontal"
