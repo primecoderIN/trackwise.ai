@@ -90,7 +90,7 @@ function EditExpenseDrawer({
       className="w-[min(28rem,100vw)]"
       onSubmit={handleSubmit}
       footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+        <div className="safe-area-bottom flex w-full flex-wrap items-center justify-between gap-2">
           <Button
             variant="subtle"
             size="small"

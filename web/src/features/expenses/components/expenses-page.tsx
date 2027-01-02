@@ -23,6 +23,7 @@ import { useExpenses } from "../queries"
 import { AddExpenseDialog } from "./dialogs/add-expense-dialog"
 import { DeleteExpensesDialog } from "./dialogs/delete-expenses-dialog"
 import { FiltersBar } from "./filters/filters-bar"
+import { MobileFiltersBar } from "./filters/mobile-filters-bar"
 import { ExpensesTable } from "./table/expenses-table"
 
 const FILTER_DEBOUNCE_MS = 280
@@ -91,14 +92,16 @@ export function ExpensesPage() {
   const isFirstTimeEmpty = Boolean(expenses.data && expenses.data.total === 0 && !hasActiveFilters && offset === 0)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader
         title={t("page.title")}
         description={t("page.description")}
-        actions={<AddExpenseDialog open={addOpen} onOpenChange={handleAddOpenChange} />}
+        mobileMode="sr-only"
+        actions={<AddExpenseDialog open={addOpen} onOpenChange={handleAddOpenChange} hideTriggerOnMobile />}
       />
 
       <Affix offsetTop={0} className="z-10 data-affixed:rounded-2xl data-affixed:shadow-md">
+        <MobileFiltersBar filters={filters} onChange={handleFiltersChange} />
         <FiltersBar filters={filters} onChange={handleFiltersChange} />
       </Affix>
 

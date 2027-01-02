@@ -49,6 +49,10 @@ const hi: Translation<typeof en> = {
     presetLastMonth: "पिछला महीना",
     presetLast30Days: "पिछले 30 दिन",
     clear: "फ़िल्टर साफ़ करें",
+    openSheet: "फ़िल्टर",
+    openSheetActive: "फ़िल्टर ({count})",
+    sheetTitle: "खर्च फ़िल्टर करें",
+    done: "नतीजे दिखाएँ",
   },
   toolbar: {
     count: "{count, plural, one {# खर्च} other {# खर्च}}",

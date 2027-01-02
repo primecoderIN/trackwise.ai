@@ -11,17 +11,7 @@ import { DatePicker } from "@/shared/components/date-picker"
 import { LabeledField } from "@/shared/components/labeled-field"
 
 import type { ExpenseFilters } from "../../api"
-import { datePresetRange, type DatePreset } from "../../filter-params"
-
-const PRESETS: readonly { key: DatePreset; labelKey: "presetThisMonth" | "presetLastMonth" | "presetLast30Days" }[] = [
-  { key: "thisMonth", labelKey: "presetThisMonth" },
-  { key: "lastMonth", labelKey: "presetLastMonth" },
-  { key: "last30Days", labelKey: "presetLast30Days" },
-]
-
-function isDatePreset(value: string): value is DatePreset {
-  return PRESETS.some((preset) => preset.key === value)
-}
+import { activeDatePresetOf, DATE_PRESETS, datePresetRange, isDatePreset } from "../../filter-params"
 
 interface FiltersBarProps {
   /** The filters as they are now (the page's state). */
@@ -31,8 +21,8 @@ interface FiltersBarProps {
 }
 
 /**
- * Cohesive filter card: search box with inline clear, category selector, keyboard-editable From/To DateInput pickers,
- * and ChipGroup quick date range presets. Emptied values are removed (`undefined`), never sent as "".
+ * Cohesive desktop/tablet filter card (`hidden md:flex`): search box with inline clear, category selector,
+ * keyboard-editable From/To DateInput pickers, and ChipGroup quick date range presets.
  */
 export function FiltersBar({ filters, onChange }: FiltersBarProps) {
   const t = useTranslations("expenses")
@@ -40,14 +30,11 @@ export function FiltersBar({ filters, onChange }: FiltersBarProps) {
   const hasFilters = Object.values(filters).some((value) => value !== undefined && value !== "")
 
   const presetItems = useMemo<ChipGroupItem[]>(
-    () => PRESETS.map(({ key, labelKey }) => ({ value: key, label: t(`filters.${labelKey}`) })),
+    () => DATE_PRESETS.map(({ key, labelKey }) => ({ value: key, label: t(`filters.${labelKey}`) })),
     [t],
   )
 
-  const activePreset = PRESETS.find(({ key }) => {
-    const range = datePresetRange(key)
-    return filters.start_date === range.start && filters.end_date === range.end
-  })?.key
+  const activePreset = activeDatePresetOf(filters)
 
   function handlePresetChange(selected: string[]) {
     const chosen = selected[0]
@@ -60,7 +47,7 @@ export function FiltersBar({ filters, onChange }: FiltersBarProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+    <div className="hidden flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-xs md:flex">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(13rem,1.4fr)_minmax(10rem,1fr)_minmax(9.5rem,1fr)_minmax(9.5rem,1fr)]">
         <TextField
           label={t("filters.search")}

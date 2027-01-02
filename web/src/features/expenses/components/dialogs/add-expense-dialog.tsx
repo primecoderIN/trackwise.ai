@@ -33,9 +33,11 @@ const FORM_ID = "add-expense-form"
 export function AddExpenseDialog({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
+  hideTriggerOnMobile = false,
 }: {
   open?: boolean
   onOpenChange?: (next: boolean) => void
+  hideTriggerOnMobile?: boolean
 } = {}) {
   const t = useTranslations("expenses")
   const tCommon = useTranslations("common")
@@ -72,7 +74,12 @@ export function AddExpenseDialog({
 
   return (
     <>
-      <Button variant="primary" icon={<Plus />} onClick={() => handleOpenChange(true)}>
+      <Button
+        variant="primary"
+        icon={<Plus />}
+        onClick={() => handleOpenChange(true)}
+        className={hideTriggerOnMobile ? "hidden md:inline-flex" : undefined}
+      >
         {t("add.open")}
       </Button>
       <Dialog

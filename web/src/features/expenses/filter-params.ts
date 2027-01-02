@@ -8,6 +8,37 @@ import type { ExpenseFilters } from "./api"
 /** Date range preset keys offered in the Expenses filter bar. */
 export type DatePreset = "thisMonth" | "lastMonth" | "last30Days"
 
+/** Ordered quick date preset definitions shared by desktop and mobile filter controls. */
+export const DATE_PRESETS: readonly {
+  key: DatePreset
+  labelKey: "presetThisMonth" | "presetLastMonth" | "presetLast30Days"
+}[] = [
+  { key: "thisMonth", labelKey: "presetThisMonth" },
+  { key: "lastMonth", labelKey: "presetLastMonth" },
+  { key: "last30Days", labelKey: "presetLast30Days" },
+]
+
+/** Type guard checking whether `value` is one of `DATE_PRESETS`. */
+export function isDatePreset(value: string): value is DatePreset {
+  return DATE_PRESETS.some((preset) => preset.key === value)
+}
+
+/** Returns the preset matching `filters.start_date` and `filters.end_date`, if any. */
+export function activeDatePresetOf(filters: ExpenseFilters): DatePreset | undefined {
+  return DATE_PRESETS.find(({ key }) => {
+    const range = datePresetRange(key)
+    return filters.start_date === range.start && filters.end_date === range.end
+  })?.key
+}
+
+/** Counts non-search filter groups (category and date range) active inside the mobile filter drawer. */
+export function countDrawerFilters(filters: ExpenseFilters): number {
+  let count = 0
+  if (filters.category_id) count += 1
+  if (filters.start_date || filters.end_date) count += 1
+  return count
+}
+
 /** Reads validated filter parameters from URL search params (enabling drill-down links from Categories & Dashboard). */
 export function filtersFromSearchParams(params: URLSearchParams): ExpenseFilters {
   const filters: ExpenseFilters = {}

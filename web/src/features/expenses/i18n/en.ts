@@ -49,6 +49,10 @@ const en = {
     presetLastMonth: "Last month",
     presetLast30Days: "Last 30 days",
     clear: "Clear filters",
+    openSheet: "Filters",
+    openSheetActive: "Filters ({count})",
+    sheetTitle: "Filter expenses",
+    done: "Show results",
   },
   // The count line above the table; its parts are joined with " · ".
   toolbar: {
