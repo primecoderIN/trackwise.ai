@@ -1,7 +1,9 @@
 // Main Splits page (/splits): top non-netted per-currency summary strip, Groups / People / Activity tabs,
 // single-group detail drilldown, and all Splits dialogs (D226).
 
-import { Button, CheckboxBox, SkeletonItem } from "@primecoderin/fast-ui-react"
+import { Button, Card, CheckboxBox } from "@primecoderin/fast-ui-react"
+import { CardContent, CardHeader } from "@/shared/components/card-parts"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { HandCoins, Plus, QrCode, ReceiptText, UserRound, Users } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
@@ -281,9 +283,40 @@ export function SplitsPage() {
           retrying={overview.isFetching}
         />
       ) : (
-        <div className="grid gap-4">
-          <SkeletonItem className="h-28" />
-          <SkeletonItem className="h-64" />
+        <div className="grid gap-3.5 md:gap-6" aria-busy="true">
+          <Card>
+            <CardContent className="grid gap-4 p-5 sm:grid-cols-3">
+              {[0, 1, 2].map((index) => (
+                <div key={index} className="grid gap-1.5">
+                  <SkeletonBar className="h-3.5 w-24" />
+                  <SkeletonBar className="h-7 w-28 max-w-full" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <div className="flex gap-2">
+                <SkeletonBar className="h-8 w-24" />
+                <SkeletonBar className="h-8 w-24" />
+              </div>
+              <SkeletonBar className="h-8 w-28" />
+            </CardHeader>
+            <CardContent className="divide-y divide-border/70">
+              {[0, 1, 2, 3].map((index) => (
+                <div key={index} className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <SkeletonBar className="size-9 shrink-0" />
+                    <div className="grid min-w-0 flex-1 gap-1.5">
+                      <SkeletonBar className="h-4 w-36 max-w-full" />
+                      <SkeletonBar className="h-3 w-24 max-w-full" />
+                    </div>
+                  </div>
+                  <SkeletonBar className="h-4 w-20 shrink-0" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>

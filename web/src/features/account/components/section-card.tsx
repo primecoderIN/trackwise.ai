@@ -2,8 +2,9 @@
 // error card with Try again if it can't be loaded, and a "couldn't refresh" notice (the list stays) if a reload
 // fails. Part of the account feature (components/). Used by the sessions and tokens cards, so both behave alike.
 
-import { Card, SkeletonItem } from "@primecoderin/fast-ui-react"
+import { Card } from "@primecoderin/fast-ui-react"
 import { CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import type { UseQueryResult } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 
@@ -48,9 +49,21 @@ export function SectionCard<T>({ title, description, query, loadFailed, action, 
         {query.isError && (
           <RefreshNotice message={messageOf(query.error)} onRetry={retry} retrying={query.isFetching} />
         )}
-        {query.data === undefined
-          ? Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => <SkeletonItem key={index} className="h-12 w-full" />)
-          : children(query.data)}
+        {query.data === undefined ? (
+          <div className="divide-y divide-border/70" aria-busy="true">
+            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
+              <div key={index} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="grid min-w-0 flex-1 gap-1.5">
+                  <SkeletonBar className="h-4 w-40 max-w-full" />
+                  <SkeletonBar className="h-3 w-28 max-w-full" />
+                </div>
+                <SkeletonBar className="h-7 w-16 shrink-0" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          children(query.data)
+        )}
       </CardContent>
     </Card>
   )

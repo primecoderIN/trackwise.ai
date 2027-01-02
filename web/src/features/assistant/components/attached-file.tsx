@@ -71,7 +71,7 @@ export function AttachedFile({ name, file, onRemove }: AttachedFileProps) {
             </button>
           ) : (
             // Same footprint as the thumbnail, so the chip doesn't grow when the file has been read.
-            <span aria-hidden="true" className="size-7.5 shrink-0 animate-pulse rounded-md border bg-muted" />
+            <span aria-hidden="true" className="size-7.5 shrink-0 animate-pulse rounded-[2px] border bg-muted" />
           )
         ) : isPdf ? (
           <FileText className="size-3.5 shrink-0 text-primary" aria-hidden="true" />

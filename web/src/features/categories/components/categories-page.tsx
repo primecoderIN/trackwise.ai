@@ -1,9 +1,10 @@
 // The Categories page (/categories): colour-coded category cards with monthly spend, share progress bar, sort toggle,
 // shared MonthPicker, and working deep-links to Expenses filtered by that category and month. Part of categories.
 
-import { Button, Card, SkeletonItem } from "@primecoderin/fast-ui-react"
+import { Button, Card } from "@primecoderin/fast-ui-react"
 import { linkButtonClass } from "@/shared/components/link-button"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { ArrowUpRight, Info, Tags } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
@@ -109,9 +110,29 @@ export function CategoriesPage() {
             retrying={retrying}
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
             {[0, 1, 2, 3, 4, 5].map((index) => (
-              <SkeletonItem key={index} className="h-40 rounded-2xl" />
+              <Card key={index}>
+                <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-1">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <SkeletonBar className="size-10 shrink-0" />
+                    <div className="grid min-w-0 flex-1 gap-1.5">
+                      <SkeletonBar className="h-4 w-28 max-w-full" />
+                      <SkeletonBar className="h-3 w-36 max-w-full" />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3 pt-1">
+                  <div className="flex items-end justify-between gap-2">
+                    <div className="grid gap-1.5">
+                      <SkeletonBar className="h-7 w-24" />
+                      <SkeletonBar className="h-3 w-20" />
+                    </div>
+                    <SkeletonBar className="h-7 w-24 shrink-0" />
+                  </div>
+                  <SkeletonBar className="h-1.5 w-full" />
+                </CardContent>
+              </Card>
             ))}
           </div>
         )}

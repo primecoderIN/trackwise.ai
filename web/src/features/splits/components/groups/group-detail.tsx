@@ -1,6 +1,7 @@
 // Full detail view of one Personal or Shared group: members, net balances, simplified settlements, invites, and ledger.
 
-import { AvatarGroup, Button, Card, Popconfirm, SkeletonItem, Tag } from "@primecoderin/fast-ui-react"
+import { AvatarGroup, Button, Card, Popconfirm, Tag } from "@primecoderin/fast-ui-react"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { CardContent, CardHeader, CardTitle } from "@/shared/components/card-parts"
 import { toast } from "@/shared/lib/toast"
 import {
@@ -90,10 +91,47 @@ export function GroupDetailView({
 
   if (!query.data) {
     return (
-      <div className="flex flex-col gap-3">
-        <SkeletonItem className="h-10 w-40" />
-        <SkeletonItem className="h-44" />
-        <SkeletonItem className="h-64" />
+      <div className="flex flex-col gap-3.5 md:gap-5" aria-busy="true">
+        <SkeletonBar className="h-8 w-28" />
+        <Card>
+          <CardHeader className="gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="grid gap-2">
+                <SkeletonBar className="h-6 w-44 max-w-full" />
+                <SkeletonBar className="h-3.5 w-32" />
+              </div>
+              <div className="flex gap-2">
+                <SkeletonBar className="h-8 w-24" />
+                <SkeletonBar className="h-8 w-20" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-3 pt-1">
+            <div className="flex items-center gap-2">
+              <SkeletonBar className="size-8" />
+              <SkeletonBar className="size-8" />
+              <SkeletonBar className="size-8" />
+            </div>
+            <SkeletonBar className="h-4 w-56 max-w-full" />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="gap-2">
+            <SkeletonBar className="h-5 w-32" />
+            <SkeletonBar className="h-3.5 w-48 max-w-full" />
+          </CardHeader>
+          <CardContent className="divide-y divide-border/70">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="grid min-w-0 flex-1 gap-1.5">
+                  <SkeletonBar className="h-4 w-36 max-w-full" />
+                  <SkeletonBar className="h-3 w-24" />
+                </div>
+                <SkeletonBar className="h-4 w-16 shrink-0" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       </div>
     )
   }

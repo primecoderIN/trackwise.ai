@@ -1,7 +1,8 @@
 // Shared-group invite acceptance page (/splits/join/[token]): previews safe group metadata, offers clear
 // guest-seat claiming ("Existing guest · Has previous split history") or joining as a new member / rejoining (D225).
 
-import { Button, Card, SkeletonItem, Tag } from "@primecoderin/fast-ui-react"
+import { Button, Card, Tag } from "@primecoderin/fast-ui-react"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { linkButtonClass } from "@/shared/components/link-button"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
 import { toast } from "@/shared/lib/toast"
@@ -62,8 +63,21 @@ export function SplitJoinPage({ token }: SplitJoinPageProps) {
 
   if (!preview.data) {
     return (
-      <div className="mx-auto flex max-w-lg flex-col gap-4 py-6">
-        <SkeletonItem className="h-48" />
+      <div className="mx-auto flex max-w-lg flex-col gap-4 py-6" aria-busy="true">
+        <Card>
+          <CardHeader className="gap-2.5">
+            <div className="flex items-center gap-2">
+              <SkeletonBar className="h-5 w-20" />
+              <SkeletonBar className="h-3.5 w-24" />
+            </div>
+            <SkeletonBar className="h-6 w-52 max-w-full" />
+            <SkeletonBar className="h-4 w-full max-w-72" />
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <SkeletonBar className="h-12 w-full" />
+            <SkeletonBar className="h-10 w-full" />
+          </CardContent>
+        </Card>
       </div>
     )
   }

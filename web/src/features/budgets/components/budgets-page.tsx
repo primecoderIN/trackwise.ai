@@ -1,15 +1,17 @@
 // A component of the budgets feature: the Budgets page, the feature's main export (its route file,
 // app/(client)/(app)/budgets/page.tsx, draws it through the lazy BudgetsPage in index.ts). Uses the shared MonthPicker.
 
-import { SkeletonItem } from "@primecoderin/fast-ui-react"
+import { Card } from "@primecoderin/fast-ui-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
+import { CardContent, CardHeader } from "@/shared/components/card-parts"
 import { MonthPicker } from "@/shared/components/month-picker"
 import { PageHeader } from "@/shared/components/page-header"
 import { RefreshNotice } from "@/shared/components/refresh-notice"
 import { SectionError } from "@/shared/components/section-error"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { currentMonth } from "@/shared/lib/format"
 import { useMessageOf } from "@/shared/lib/use-message-of"
 
@@ -52,11 +54,54 @@ export function BudgetsPage() {
           retrying={status.isFetching}
         />
       ) : (
-        <div className="grid gap-4">
-          <SkeletonItem className="h-36 rounded-2xl" />
-          <SkeletonItem className="h-72 rounded-2xl" />
-        </div>
+        <BudgetsSkeleton />
       )}
+    </div>
+  )
+}
+
+function BudgetsSkeleton() {
+  return (
+    <div className="grid gap-3.5 md:gap-6" aria-busy="true">
+      <Card>
+        <CardHeader className="gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <SkeletonBar className="h-5 w-32" />
+            <SkeletonBar className="h-8 w-24" />
+          </div>
+          <SkeletonBar className="h-3.5 w-48 max-w-full" />
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <SkeletonBar className="size-16 shrink-0" />
+          <div className="grid min-w-0 flex-1 gap-2.5">
+            <SkeletonBar className="h-2.5 w-full" />
+            <div className="flex items-center justify-between gap-3">
+              <SkeletonBar className="h-3.5 w-40 max-w-full" />
+              <SkeletonBar className="h-3.5 w-24" />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="gap-2">
+          <SkeletonBar className="h-5 w-28" />
+          <SkeletonBar className="h-3.5 w-56 max-w-full" />
+        </CardHeader>
+        <CardContent className="divide-y divide-border/70">
+          {[0, 1, 2, 3, 4].map((index) => (
+            <div key={index} className="grid gap-2.5 py-3.5 first:pt-2 last:pb-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <SkeletonBar className="size-8 shrink-0" />
+                  <SkeletonBar className="h-4 w-28" />
+                </div>
+                <SkeletonBar className="h-7 w-20 shrink-0" />
+              </div>
+              <SkeletonBar className="h-2 w-full" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   )
 }

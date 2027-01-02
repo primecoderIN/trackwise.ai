@@ -1,9 +1,10 @@
 // A component of the dashboard feature: the Budget card: this month's spending against the overall limit, semantic
 // status badge, pace legend, and category health note, with a link to Budgets. Loads on its own via useBudgetStatus.
 
-import { Button, Card, SkeletonItem, StatusBadge } from "@primecoderin/fast-ui-react"
+import { Button, Card, StatusBadge } from "@primecoderin/fast-ui-react"
 import { linkButtonClass } from "@/shared/components/link-button"
 import { CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/card-parts"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
@@ -64,7 +65,13 @@ export function BudgetCard({ month = currentMonth() }: { month?: string }) {
             </Button>
           </div>
         ) : (
-          <SkeletonItem className="h-14 rounded-xl" />
+          <div className="grid min-h-14 content-center gap-2.5" aria-busy="true">
+            <SkeletonBar className="h-2.5 w-full" />
+            <div className="flex items-center justify-between gap-3">
+              <SkeletonBar className="h-3.5 w-40 max-w-full" />
+              <SkeletonBar className="h-5 w-24" />
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>

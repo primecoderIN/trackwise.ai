@@ -4,7 +4,6 @@
 
 import {
   LoadingOverlay,
-  SkeletonItem,
   Table,
   TableBody,
   TableCell,
@@ -17,6 +16,7 @@ import { useTranslations } from "next-intl"
 import { useCallback, useMemo, useState } from "react"
 
 import { useCategoryLookup, useCategoryName } from "@/features/categories"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { useLanguage } from "@/shared/i18n"
 import { useFormatters } from "@/shared/lib/use-formatters"
 
@@ -216,9 +216,27 @@ function ExpenseRows({
       <TableBody>
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <TableRow key={index}>
-            <TableCell colSpan={columnCount} className="py-3">
-              <SkeletonItem className="h-7 w-full rounded-md" />
-            </TableCell>
+            {Array.from({ length: columnCount }, (_, cellIndex) => (
+              <TableCell key={cellIndex} className="py-3.5">
+                {cellIndex === 0 ? (
+                  <SkeletonBar className="size-4" />
+                ) : cellIndex === columnCount - 1 ? (
+                  <div className="flex justify-end gap-1.5">
+                    <SkeletonBar className="size-7" />
+                    <SkeletonBar className="size-7" />
+                  </div>
+                ) : cellIndex === 2 ? (
+                  <div className="grid gap-1.5">
+                    <SkeletonBar className="h-4 w-36 max-w-full" />
+                    <SkeletonBar className="h-3 w-24 max-w-full" />
+                  </div>
+                ) : cellIndex === columnCount - 2 ? (
+                  <SkeletonBar className="ms-auto h-4 w-16" />
+                ) : (
+                  <SkeletonBar className="h-4 w-20 max-w-full" />
+                )}
+              </TableCell>
+            ))}
           </TableRow>
         ))}
       </TableBody>

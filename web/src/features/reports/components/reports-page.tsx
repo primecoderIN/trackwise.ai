@@ -1,18 +1,19 @@
 // The Reports page (/reports): pick any month with MonthPicker, inspect KPI cards with semantic MoM deltas,
 // review colour-coded category and payment breakdowns, and export CSV in one click (or Markdown via SplitButton).
 
-import { Card, MenuItem, SkeletonItem, SplitButton } from "@primecoderin/fast-ui-react"
+import { Card, MenuItem, SplitButton } from "@primecoderin/fast-ui-react"
 import { Download, FileBarChart, FileSpreadsheet, FileText } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 import { DEFAULT_CURRENCY, REPORT_FORMATS } from "@/shared/api/contracts.gen"
-import { CardContent } from "@/shared/components/card-parts"
+import { CardContent, CardHeader } from "@/shared/components/card-parts"
 import { EmptyState } from "@/shared/components/empty-state"
 import { MonthPicker } from "@/shared/components/month-picker"
 import { PageHeader } from "@/shared/components/page-header"
 import { RefreshNotice } from "@/shared/components/refresh-notice"
 import { SectionError } from "@/shared/components/section-error"
+import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { ROUTES } from "@/shared/config/routes"
 import { currentMonth } from "@/shared/lib/format"
 import { saveFile } from "@/shared/lib/save-file"
@@ -120,13 +121,47 @@ export function ReportsPage() {
           retrying={report.isFetching}
         />
       ) : (
-        <div className="grid gap-5">
+        <div className="grid gap-5" aria-busy="true">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <SkeletonItem className="h-32 rounded-2xl" />
-            <SkeletonItem className="h-32 rounded-2xl" />
-            <SkeletonItem className="h-32 rounded-2xl sm:col-span-2 xl:col-span-1" />
+            {[0, 1, 2].map((index) => (
+              <Card key={index} className={index === 2 ? "sm:col-span-2 xl:col-span-1" : ""}>
+                <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-1">
+                  <div className="grid min-w-0 flex-1 gap-2">
+                    <SkeletonBar className="h-3 w-24" />
+                    <SkeletonBar className="h-8 w-32 max-w-full" />
+                  </div>
+                  <SkeletonBar className="size-10 shrink-0" />
+                </CardHeader>
+                <CardContent>
+                  <SkeletonBar className="h-3.5 w-36 max-w-full" />
+                </CardContent>
+              </Card>
+            ))}
           </div>
-          <SkeletonItem className="h-72 rounded-2xl" />
+          <div className="grid gap-5 xl:grid-cols-2">
+            {[0, 1].map((cardIndex) => (
+              <Card key={cardIndex}>
+                <CardHeader className="gap-2">
+                  <SkeletonBar className="h-5 w-40" />
+                  <SkeletonBar className="h-3.5 w-52 max-w-full" />
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  {[0, 1, 2, 3].map((rowIndex) => (
+                    <div key={rowIndex} className="grid gap-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <SkeletonBar className="size-7 shrink-0" />
+                          <SkeletonBar className="h-4 w-28" />
+                        </div>
+                        <SkeletonBar className="h-4 w-16" />
+                      </div>
+                      <SkeletonBar className="h-2 w-full" />
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
     </div>
