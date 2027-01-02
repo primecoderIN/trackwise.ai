@@ -14,6 +14,9 @@ export const MAX_RECEIPT_MB = LIMITS.receiptBytes / BYTES_PER_MB
 /** What the file picker offers: the receipt types, as its `accept` attribute wants them. */
 export const RECEIPT_ACCEPT = RECEIPT_MEDIA_TYPES.join(",")
 
+/** Image-only subset of `RECEIPT_MEDIA_TYPES` for mobile direct camera capture (`capture="environment"`). */
+export const RECEIPT_CAMERA_ACCEPT = RECEIPT_MEDIA_TYPES.filter((type) => type.startsWith("image/")).join(",")
+
 const EXTENSION_TYPES: Readonly<Record<string, (typeof RECEIPT_MEDIA_TYPES)[number]>> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",

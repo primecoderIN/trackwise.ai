@@ -1,14 +1,15 @@
-// A component of the assistant feature: the composer's paperclip button, which opens the file picker for a receipt
-// and refuses at once a file the server would refuse (too large, not a photo or PDF). Used by ChatComposer
-// (chat-composer.tsx).
+// A component of the assistant feature: the composer's attachment controls — a mobile-only one-tap rear-camera
+// receipt capture button (< 768px) plus the photo/PDF file picker button. Refuses immediately any file the server
+// would refuse (too large, not a photo or PDF). Used by ChatComposer (chat-composer.tsx).
 
 import { Button } from "@primecoderin/fast-ui-react"
-import { toast } from "@/shared/lib/toast"
-import { Paperclip } from "lucide-react"
+import { Camera, Paperclip } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useRef, type ChangeEvent } from "react"
 
-import { attachmentProblem, MAX_RECEIPT_MB, RECEIPT_ACCEPT } from "../model/attachments"
+import { toast } from "@/shared/lib/toast"
+
+import { attachmentProblem, MAX_RECEIPT_MB, RECEIPT_ACCEPT, RECEIPT_CAMERA_ACCEPT } from "../model/attachments"
 
 interface AttachButtonProps {
   /** A run is in progress: no file can be chosen. */
@@ -18,16 +19,17 @@ interface AttachButtonProps {
 }
 
 /**
- * The attach button and the file input it opens (hidden: the button is what people see and focus). A file that
- * can't be a receipt is explained in a toast and not attached; the server still checks the file's own bytes.
+ * Mobile one-tap camera receipt scanner (`md:hidden`, `capture="environment"`) and universal file attach button.
+ * Invalid files show a localized toast immediately; the server still validates the uploaded bytes.
  */
 export function AttachButton({ disabled, onAttach }: AttachButtonProps) {
   const t = useTranslations("assistant")
   const picker = useRef<HTMLInputElement>(null)
+  const cameraPicker = useRef<HTMLInputElement>(null)
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    // Cleared, so choosing the same file again (after removing it) still counts as a change.
+    // Clear input value so re-selecting the same file after removing it still triggers `onChange`.
     event.target.value = ""
     if (!file) return
     const problem = attachmentProblem(file)
@@ -39,7 +41,27 @@ export function AttachButton({ disabled, onAttach }: AttachButtonProps) {
   }
 
   return (
-    <>
+    <div className="flex items-center gap-1">
+      <input
+        ref={cameraPicker}
+        type="file"
+        accept={RECEIPT_CAMERA_ACCEPT}
+        capture="environment"
+        hidden
+        aria-label={t("composer.scanCamera")}
+        onChange={handleChange}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        size="small"
+        icon={<Camera />}
+        aria-label={t("composer.scanCamera")}
+        title={t("composer.scanCamera")}
+        disabled={disabled}
+        onClick={() => cameraPicker.current?.click()}
+        className="md:hidden"
+      />
       <input
         ref={picker}
         type="file"
@@ -58,6 +80,6 @@ export function AttachButton({ disabled, onAttach }: AttachButtonProps) {
         disabled={disabled}
         onClick={() => picker.current?.click()}
       />
-    </>
+    </div>
   )
 }

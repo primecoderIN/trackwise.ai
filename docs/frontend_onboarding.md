@@ -33,7 +33,8 @@ src/
       (app)/            the signed-in routes: layout.tsx (`AuthGate`, `AppLayout`), page.tsx (`<MessageScope>`)
     _shell/             client-root.tsx (root error boundary + providers), message-scope.tsx (route namespace scoping),
                         providers.tsx, query-client.ts, app-crashed.tsx
-    _frame/             app-layout.tsx, app-sidebar.tsx, pages.tsx (the menu), welcome-dialog.tsx
+    _frame/             app-layout.tsx, app-sidebar.tsx, top-bar.tsx, mobile/ (mobile-bottom-nav.tsx,
+                        mobile-more-drawer.tsx), pages.tsx (the menu), install-app-button.tsx, welcome-dialog.tsx
     _views/             client-pages.ts (lazy client boundaries for signed-in pages & SignInPage)
     _public/            server-rendered marketing components (`components/`) and catalogs (`texts/`)
     _i18n/              the app frame's own typed texts (`app` namespace)
@@ -86,7 +87,7 @@ features/expenses/
     expenses-page.tsx  the page: composes the parts below
     table/             the table, mobile card list, columns and sort button, toolbar, and editor hook
     dialogs/           Add expense dialog, Edit expense slide-over sheet, Delete expenses confirmation
-    filters/           the filter card (search, category, calendar date pickers, quick date presets)
+    filters/           desktop filter card (filters-bar.tsx) and mobile search + filter drawer (mobile-filters-bar.tsx, mobile-filter-drawer.tsx)
     fields/            form controls shared by the dialogs/sheet and filters (LabeledField is shared/components')
   i18n/
     en.ts              every text the feature shows, in English ICU MessageFormat (source and keys' type)

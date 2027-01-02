@@ -97,7 +97,7 @@ export const ChatComposer = memo(function ChatComposer({
   }
 
   return (
-    <div className="shrink-0 border-t border-border/80 bg-background p-3">
+    <div className="shrink-0 border-t border-border/80 bg-background p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <PromptInput
         value={input}
         onValueChange={setInput}

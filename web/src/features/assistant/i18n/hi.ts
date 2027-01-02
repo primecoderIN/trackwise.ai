@@ -22,6 +22,7 @@ const hi: Translation<typeof en> = {
     stop: "रोकें",
     hint: "भेजने के लिए Enter · नई पंक्ति के लिए Shift+Enter · रसीद पेस्ट या ड्रॉप करें",
     attach: "रसीद जोड़ें (फ़ोटो या PDF)",
+    scanCamera: "कैमरे से रसीद स्कैन करें",
     removeAttachment: "{name} हटाएँ",
     attachmentTooLarge: "{name} {max} MB से बड़ी है। छोटी फ़ोटो या छोटी PDF आज़माएँ।",
     attachmentType: "{name} को रसीद के रूप में नहीं पढ़ा जा सकता: फ़ोटो (JPEG, PNG या WEBP) या PDF जोड़ें।",

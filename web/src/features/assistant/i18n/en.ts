@@ -20,6 +20,7 @@ const en = {
     stop: "Stop",
     hint: "Enter to send · Shift+Enter for new line · Paste or drop a receipt",
     attach: "Attach a receipt (photo or PDF)",
+    scanCamera: "Scan receipt with camera",
     removeAttachment: "Remove {name}",
     attachmentTooLarge: "{name} is larger than {max} MB. Try a smaller photo or a shorter PDF.",
     attachmentType: "{name} can't be read as a receipt: attach a photo (JPEG, PNG or WEBP) or a PDF.",

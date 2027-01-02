@@ -534,8 +534,9 @@ web/
                       _shell/        client-root.tsx (root error boundary + providers), message-scope.tsx (route
                                      namespace scoping), pwa-registrar.tsx + install-prompt.ts (D230), providers.tsx,
                                      query-client.ts, app-crashed.tsx
-                      _frame/        app-layout.tsx, app-sidebar.tsx, install-app-button.tsx (the frame), pages.tsx
-                                     (menu entries), welcome-dialog.tsx, command-palette.tsx
+                      _frame/        app-layout.tsx, app-sidebar.tsx, top-bar.tsx, install-app-button.tsx,
+                                     mobile/ (mobile-bottom-nav.tsx, mobile-more-drawer.tsx for < 768px, D232),
+                                     pages.tsx (menu entries), welcome-dialog.tsx, command-palette.tsx
                       _views/        client-pages.ts (lazy client boundaries drawn by `(client)/(app)/` routes)
                       _public/       components/ + texts/ (server-rendered marketing pages and catalogs)
                       _i18n/         the app frame's own typed texts (`app` namespace)
