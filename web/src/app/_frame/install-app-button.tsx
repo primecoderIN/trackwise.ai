@@ -16,6 +16,8 @@ import { cn } from "@/shared/lib/utils"
 interface InstallAppButtonProps {
   /** Whether to render as a compact icon button (collapsed sidebar rail or public top header). */
   collapsed?: boolean
+  /** Render as a prominent mobile card banner (inside the mobile More drawer) instead of a compact sidebar button. */
+  banner?: boolean
   /** Optional class override (e.g. removing sidebar bottom margin inside headers or drawers). */
   className?: string
   /** Optional callback run after a native install completes (e.g. closing the mobile drawer). */
@@ -23,7 +25,7 @@ interface InstallAppButtonProps {
 }
 
 /** PWA install trigger + iOS Home Screen instructions dialog; renders nothing when already installed. */
-export function InstallAppButton({ collapsed = false, className, onInstalled }: InstallAppButtonProps) {
+export function InstallAppButton({ collapsed = false, banner = false, className, onInstalled }: InstallAppButtonProps) {
   const t = useTranslations("app")
   const tCommon = useTranslations("common")
   const { mode, triggerInstall } = useInstallApp()
@@ -43,7 +45,29 @@ export function InstallAppButton({ collapsed = false, className, onInstalled }: 
 
   return (
     <>
-      {collapsed ? (
+      {banner ? (
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary-light/70 p-3.5",
+            className,
+          )}
+        >
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-fg">{t("install.bannerTitle", { app: APP_NAME })}</p>
+            <p className="mt-0.5 text-xs text-fg-secondary">{t("install.bannerDescription")}</p>
+          </div>
+          <Button
+            variant="primary"
+            size="small"
+            icon={<Download />}
+            aria-label={t("install.ariaLabel", { app: APP_NAME })}
+            onClick={handleClick}
+            className="shrink-0"
+          >
+            {t("install.button")}
+          </Button>
+        </div>
+      ) : collapsed ? (
         <Button
           variant="icon"
           size="small"

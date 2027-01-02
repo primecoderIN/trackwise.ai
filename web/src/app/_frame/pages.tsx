@@ -57,7 +57,23 @@ export const MENU_GROUPS: readonly MenuGroup[] = GROUP_ORDER.map((group) => ({
   pages: PAGES.filter((page) => page.group === group),
 }))
 
+/** Secondary workspace page keys surfaced inside the mobile "More" sheet (< 768px). */
+export type MorePageName = "budgets" | "categories" | "reports" | "settings"
+
+const MORE_PAGE_SET: ReadonlySet<PageName> = new Set<MorePageName>(["budgets", "categories", "reports", "settings"])
+
+/** Typed subset of `PAGES` rendered inside the mobile "More" drawer, preserving `PAGES` order. */
+export const MORE_PAGES: readonly (Page & { name: MorePageName })[] = PAGES.filter(
+  (page): page is Page & { name: MorePageName } => MORE_PAGE_SET.has(page.name),
+)
+
 /** Finds the menu page matching `pathname` (exact match or nested sub-path). */
 export function currentPageFor(pathname: string): Page | undefined {
   return PAGES.find((page) => pathname === page.path || pathname.startsWith(`${page.path}/`))
+}
+
+/** Whether `pathname` belongs to one of the secondary destinations inside the mobile "More" drawer. */
+export function isMorePagePath(pathname: string): boolean {
+  const active = currentPageFor(pathname)
+  return active !== undefined && MORE_PAGE_SET.has(active.name)
 }

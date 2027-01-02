@@ -4,7 +4,7 @@
 // global Add Expense CTA, and Assistant toggle. Part of app/_frame/.
 
 import { Button, Kbd, Separator } from "@primecoderin/fast-ui-react"
-import { ChevronRight, Eye, EyeOff, PanelLeft, Plus, Search, Sparkles } from "lucide-react"
+import { ChevronRight, Eye, EyeOff, PanelLeft, Plus, Search, Sparkles, Wallet } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -45,24 +45,34 @@ export function TopBar({ chatOpen, isMac, onToggleSidebar, onToggleChat, onOpenP
     : t("topBar.hideBalances", { shortcut: privacyShortcut })
 
   return (
-    <header className="relative flex h-14 shrink-0 items-center gap-1.5 border-b border-line-subtle bg-surface/90 px-4 backdrop-blur-md sm:gap-2 sm:px-6">
+    <header className="relative flex h-13 shrink-0 items-center gap-2 border-b border-line-subtle bg-surface/95 px-4 backdrop-blur-md md:h-14 md:bg-surface/90 md:px-6">
+      <Link
+        href={ROUTES.dashboard}
+        aria-label={t("topBar.brandHome", { app: APP_NAME })}
+        className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none md:hidden"
+      >
+        <Wallet className="size-4" aria-hidden="true" />
+      </Link>
+
       <Button
         variant="icon"
         size="small"
         icon={<PanelLeft />}
         aria-label={tCommon("ui.toggleSidebar")}
         onClick={onToggleSidebar}
-        className="-ms-1 shrink-0"
+        className="-ms-1 hidden shrink-0 md:inline-flex"
       />
-      <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
+      <Separator orientation="vertical" className="mx-1 hidden h-4 md:block" />
       <div className="flex min-w-0 items-center gap-1.5 text-sm">
         {groupLabel && (
           <>
-            <span className="hidden truncate text-fg-secondary sm:inline">{groupLabel}</span>
-            <ChevronRight className="hidden size-3.5 shrink-0 text-fg-tertiary sm:inline" aria-hidden="true" />
+            <span className="hidden truncate text-fg-secondary md:inline">{groupLabel}</span>
+            <ChevronRight className="hidden size-3.5 shrink-0 text-fg-tertiary md:inline" aria-hidden="true" />
           </>
         )}
-        <span className="truncate font-semibold text-fg">{pageTitle}</span>
+        <span className="truncate text-base font-semibold tracking-tight text-fg md:text-sm md:tracking-normal">
+          {pageTitle}
+        </span>
       </div>
 
       <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -72,7 +82,7 @@ export function TopBar({ chatOpen, isMac, onToggleSidebar, onToggleChat, onOpenP
           onClick={onOpenPalette}
           aria-label={t("palette.open")}
           icon={<Search />}
-          className="px-2 sm:px-2.5"
+          className="max-md:size-9 max-md:px-0 md:px-2.5"
         >
           <span className="hidden lg:inline">{t("palette.open")}</span>
           <Kbd className="hidden min-w-11 justify-center md:inline-flex">{paletteShortcut}</Kbd>
@@ -86,16 +96,20 @@ export function TopBar({ chatOpen, isMac, onToggleSidebar, onToggleChat, onOpenP
           title={privacyLabel}
           aria-pressed={hidden}
           onClick={togglePrivacy}
-          className="shrink-0"
+          className="shrink-0 max-md:size-9"
         />
 
         <Link
           href={`${ROUTES.expenses}?add=1`}
           aria-label={t("topBar.addExpense")}
-          className={linkButtonClass({ variant: "primary", size: "small", className: "px-2 sm:px-2.5" })}
+          className={linkButtonClass({
+            variant: "primary",
+            size: "small",
+            className: "hidden px-2.5 md:inline-flex",
+          })}
         >
           <Plus className="size-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("topBar.addExpense")}</span>
+          <span>{t("topBar.addExpense")}</span>
         </Link>
 
         <Button
@@ -106,9 +120,10 @@ export function TopBar({ chatOpen, isMac, onToggleSidebar, onToggleChat, onOpenP
           aria-label={t("assistant.open")}
           title={t("topBar.assistantShortcut", { shortcut: chatShortcut })}
           icon={<Sparkles />}
-          className="px-2 sm:px-2.5"
+          className="max-md:h-9 max-md:px-2.5 md:px-2.5"
         >
-          <span className="hidden sm:inline">{t("assistant.open")}</span>
+          <span className="text-xs font-semibold md:hidden">{t("mobileNav.aiShort")}</span>
+          <span className="hidden md:inline">{t("assistant.open")}</span>
         </Button>
       </div>
       <NavProgressBar />

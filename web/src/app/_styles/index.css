@@ -208,10 +208,38 @@
   }
 }
 
-/* Respect device notches, camera cutouts, and home indicators in standalone mobile PWA mode. */
+/* Respect device notches, camera cutouts, and home indicators in standalone mobile PWA mode.
+ * On phones (< 768px), bottom safe-area inset sits inside the pinned bottom navigation bar or drawer footers
+ * so surfaces extend flush to the screen edge; from `md` upward the outer shell pads all four edges. */
 .safe-area-shell {
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
+}
+
+@media (min-width: 768px) {
+  .safe-area-shell {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.safe-area-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Prevent iOS Safari automatic viewport zoom when focusing inputs smaller than 16px on mobile touch devices. */
+@media (max-width: 767px) and (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
 }

@@ -46,6 +46,7 @@ const hi: Translation<typeof en> = {
   },
   topBar: {
     addExpense: "खर्च जोड़ें",
+    brandHome: "{app} होम",
     chatShortcut: "Ctrl+J",
     macChatShortcut: "⌘J",
     privacyShortcut: "Ctrl+Shift+H",
@@ -53,6 +54,22 @@ const hi: Translation<typeof en> = {
     assistantShortcut: "सहायक खोलें या बंद करें ({shortcut})",
     hideBalances: "राशियाँ छिपाएँ ({shortcut})",
     showBalances: "राशियाँ दिखाएँ ({shortcut})",
+  },
+  mobileNav: {
+    label: "मोबाइल नेविगेशन",
+    home: "होम",
+    expenses: "खर्च",
+    add: "जोड़ें",
+    splits: "बँटवारा",
+    more: "अधिक",
+    moreTitle: "अधिक विकल्प",
+    aiShort: "AI",
+    moreDescriptions: {
+      budgets: "मासिक कुल और श्रेणी बजट सीमाएँ",
+      categories: "खर्च हिस्सा और श्रेणी विवरण",
+      reports: "मासिक विश्लेषण और CSV डाउनलोड",
+      settings: "प्रोफ़ाइल, मुद्रा, भाषा और सुरक्षा",
+    },
   },
   welcome: {
     title: "{app} में आपका स्वागत है",
@@ -93,6 +110,8 @@ const hi: Translation<typeof en> = {
   },
   install: {
     button: "ऐप इंस्टॉल करें",
+    bannerTitle: "{app} ऐप इंस्टॉल करें",
+    bannerDescription: "फ़ुल-स्क्रीन ऐप अनुभव के लिए होम स्क्रीन पर जोड़ें।",
     ariaLabel: "इस डिवाइस पर {app} इंस्टॉल करें",
     title: "{app} इंस्टॉल करें",
     description: "फ़ुल-स्क्रीन और एक-टैप एक्सेस के लिए {app} को अपनी होम स्क्रीन पर सेव करें।",

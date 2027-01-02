@@ -1,9 +1,9 @@
 "use client"
 
-// The frame around every signed-in page: collapsible desktop sidebar / mobile drawer, TopBar (contextual
-// breadcrumb, search palette, Privacy Mode toggle, global Add Expense CTA, and Assistant toggle), offline PWA
-// banner, keyboard shortcuts via fast-ui-react's useHotkeys, command palette, welcome dialog, and responsive
-// Assistant drawer or ResizablePanels split view.
+// The frame around every signed-in page: collapsible desktop sidebar (`md+`) or mobile bottom tab bar + More sheet
+// (`< md`), TopBar (contextual breadcrumb, search palette, Privacy Mode toggle, global Add Expense CTA, and Assistant
+// toggle), offline PWA banner, keyboard shortcuts via fast-ui-react's useHotkeys, command palette, welcome dialog,
+// and responsive Assistant drawer or ResizablePanels split view.
 
 import { Drawer, ResizablePanels } from "@primecoderin/fast-ui-react"
 import { useDisclosure, useHotkeys, useMediaQuery, useOnline } from "@primecoderin/fast-ui-react/hooks"
@@ -22,6 +22,8 @@ import { usePrivacyMode } from "@/shared/privacy"
 
 import { AppSidebar } from "./app-sidebar"
 import { CommandPalette } from "./command-palette"
+import { MobileBottomNav } from "./mobile/mobile-bottom-nav"
+import { MobileMoreDrawer } from "./mobile/mobile-more-drawer"
 import { SPLIT_CHAT_GUTTER, TopBar, WORKSPACE_GUTTER } from "./top-bar"
 import { useSyncUserLanguage } from "./use-sync-user-language"
 import { WelcomeDialog } from "./welcome-dialog"
@@ -109,7 +111,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const pageBody = (
     <div
       className={cn(
-        "h-full overflow-x-hidden overflow-y-auto py-4 sm:py-6",
+        "h-full overflow-x-hidden overflow-y-auto py-3.5 md:py-6",
         splitChatOpen ? SPLIT_CHAT_GUTTER : WORKSPACE_GUTTER,
       )}
     >
@@ -128,7 +130,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     : [{ id: "page", defaultSize: 100, minSize: 40, content: pageBody }]
 
   return (
-    <div className="safe-area-shell flex h-svh w-full overflow-hidden bg-canvas text-fg">
+    <div className="safe-area-shell flex h-dvh w-full overflow-hidden bg-canvas text-fg">
       <aside
         className={cn(
           "hidden shrink-0 border-e border-line-subtle bg-surface transition-[width] duration-200 md:block",
@@ -138,17 +140,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <AppSidebar collapsed={sidebarCollapsed} />
       </aside>
 
-      <Drawer
-        open={mobileNav.open}
-        onOpenChange={mobileNav.onOpenChange}
-        title={tCommon("ui.sidebarTitle")}
-        hideTitle
-        side="start"
-        padding="none"
-        className="w-[min(18rem,85vw)]"
-      >
-        <AppSidebar collapsed={false} onNavigate={mobileNav.onClose} />
-      </Drawer>
+      {compactNav && <MobileMoreDrawer open={mobileNav.open} onOpenChange={mobileNav.onOpenChange} />}
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
@@ -168,6 +160,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
           labels={{ resize: () => tCommon("ui.resizePanels") }}
           panels={panels}
         />
+
+        <MobileBottomNav moreOpen={mobileNav.open} onToggleMore={mobileNav.onToggle} onNavigate={mobileNav.onClose} />
 
         {compactChat && (
           <Drawer

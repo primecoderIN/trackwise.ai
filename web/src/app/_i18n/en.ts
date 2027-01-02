@@ -43,6 +43,7 @@ const en = {
   },
   topBar: {
     addExpense: "Add expense",
+    brandHome: "{app} home",
     chatShortcut: "Ctrl+J",
     macChatShortcut: "⌘J",
     privacyShortcut: "Ctrl+Shift+H",
@@ -50,6 +51,22 @@ const en = {
     assistantShortcut: "Toggle assistant ({shortcut})",
     hideBalances: "Hide balances ({shortcut})",
     showBalances: "Show balances ({shortcut})",
+  },
+  mobileNav: {
+    label: "Mobile navigation",
+    home: "Home",
+    expenses: "Expenses",
+    add: "Add",
+    splits: "Splits",
+    more: "More",
+    moreTitle: "More",
+    aiShort: "AI",
+    moreDescriptions: {
+      budgets: "Monthly overall & category limits",
+      categories: "Spend share & filtered drill-downs",
+      reports: "Monthly breakdowns & CSV exports",
+      settings: "Profile, currency, language & security",
+    },
   },
   welcome: {
     title: "Welcome to {app}",
@@ -90,6 +107,8 @@ const en = {
   },
   install: {
     button: "Install app",
+    bannerTitle: "Install {app} app",
+    bannerDescription: "Add to your Home Screen for a full-screen app experience.",
     ariaLabel: "Install {app} on this device",
     title: "Install {app}",
     description: "Save {app} to your home screen for full-screen, one-tap access.",
