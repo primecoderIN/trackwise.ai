@@ -32,19 +32,22 @@ class CurrentUser(BaseModel):
     avatar_url: str | None
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
+    display_currency: str = DEFAULT_USER_CURRENCY
+    display_currency_locked_at: UtcDateTime | None = None
     timezone: str = DEFAULT_TIMEZONE
     welcomed_at: UtcDateTime | None = None
     terms_version: str | None = None
     terms_accepted_at: UtcDateTime | None = None
 
 
-# The body of POST /account/welcome: records onboarding preferences, welcome completion, and accepted terms version.
+# The body of POST /account/welcome: records onboarding preferences, locked display currency, and terms acceptance.
 class WelcomeAcceptance(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
 
     terms_version: str = Field(default=CURRENT_TERMS_VERSION, min_length=1, max_length=MAX_TERMS_VERSION_LENGTH)
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: SupportedCurrencyCode = DEFAULT_USER_CURRENCY
+    display_currency: SupportedCurrencyCode | None = None
     timezone: TimeZoneName = DEFAULT_TIMEZONE
 
 
@@ -78,6 +81,7 @@ class IdentityUserView(BaseModel):
     avatar_url: str | None
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
+    display_currency: str = DEFAULT_USER_CURRENCY
     timezone: str = DEFAULT_TIMEZONE
     updated_at: datetime
 
@@ -117,4 +121,5 @@ class TokenOwner(BaseModel):
     last_used_at: datetime | None
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
+    display_currency: str = DEFAULT_USER_CURRENCY
     timezone: str = DEFAULT_TIMEZONE

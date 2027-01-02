@@ -81,5 +81,6 @@ class AccessTokens:
             user_id=owner.user_id,
             preferred_language=owner.preferred_language,
             default_currency=owner.default_currency,
+            display_currency=owner.display_currency,
             timezone=owner.timezone,
         )

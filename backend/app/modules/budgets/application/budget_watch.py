@@ -13,6 +13,7 @@ from typing import TypeVar
 from app.core.cqrs import MessageBus
 from app.core.i18n import Language
 from app.core.ids import UserId
+from app.core.money import DEFAULT_CURRENCY
 from app.core.months import YearMonth
 from app.modules.budgets.domain.alerts import crossed
 from app.modules.budgets.i18n import alert_text
@@ -28,16 +29,31 @@ class BudgetWatch:
     def __init__(self, bus: MessageBus) -> None:
         self._bus = bus
 
-    def around(self, owner_id: UserId, day: date, save: Callable[[], T]) -> tuple[T, list[BudgetAlert]]:
+    def around(
+        self,
+        owner_id: UserId,
+        day: date,
+        save: Callable[[], T],
+        *,
+        display_currency: str = DEFAULT_CURRENCY,
+    ) -> tuple[T, list[BudgetAlert]]:
         """Run `save` (it records or changes an expense dated `day`) and return its result with the alerts: the
-        owner's budgets for that month that the save moved near or over their limit."""
+        owner's budgets for that month in `display_currency` that the save moved near or over their limit."""
         month = YearMonth.of(day)
-        before = self._bus.ask(GetBudgetStatus(owner_id=owner_id, month=month))
+        before = self._bus.ask(GetBudgetStatus(owner_id=owner_id, month=month, display_currency=display_currency))
         result = save()
-        after = self._bus.ask(GetBudgetStatus(owner_id=owner_id, month=month))
+        after = self._bus.ask(GetBudgetStatus(owner_id=owner_id, month=month, display_currency=display_currency))
         return result, crossed(before, after)
 
-    def watch(self, owner_id: UserId, day: date, save: Callable[[], T], language: Language) -> tuple[T, list[str]]:
+    def watch(
+        self,
+        owner_id: UserId,
+        day: date,
+        save: Callable[[], T],
+        language: Language,
+        *,
+        display_currency: str = DEFAULT_CURRENCY,
+    ) -> tuple[T, list[str]]:
         """The expenses module's SaveWatcher: like around(), with each alert written as a sentence in `language`."""
-        result, alerts = self.around(owner_id, day, save)
+        result, alerts = self.around(owner_id, day, save, display_currency=display_currency)
         return result, [alert_text(alert, language) for alert in alerts]

@@ -44,5 +44,6 @@ def find_token_owner(ctx: Context, query: FindTokenOwner) -> TokenOwner | None:
         last_used_at=row.last_used_at,
         preferred_language=Language(user.preferred_language),
         default_currency=user.default_currency,
+        display_currency=user.display_currency,
         timezone=user.timezone,
     )

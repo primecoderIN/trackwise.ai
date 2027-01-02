@@ -20,7 +20,7 @@ from app.core.cqrs import MessageBus
 from app.core.errors import BusinessRuleError, ExternalServiceError
 from app.core.i18n import Language, translatable
 from app.core.ids import UserId
-from app.core.money import BASE_CURRENCY, minor_to_major
+from app.core.money import DEFAULT_CURRENCY, minor_to_major
 from app.core.months import YearMonth
 from app.core.skills import SkillLibrary, SkillNotFoundError, SkillScriptError
 from app.modules import categories, expenses
@@ -66,22 +66,39 @@ class MonthlyReports:
         self._skills = skills
         self._clock = clock
 
-    def figures(self, owner: UserId, month: YearMonth, *, today: date | None = None) -> MonthlyReport:
-        """The month's figures for `owner`. Raises BusinessRuleError for a month with too many expenses to report on,
-        ExternalServiceError (a text for people) when the script fails or answers something unusable."""
-        return self._run_script(month, self._read(owner, month), today=today)
+    def figures(
+        self,
+        owner: UserId,
+        month: YearMonth,
+        *,
+        today: date | None = None,
+        display_currency: str = DEFAULT_CURRENCY,
+    ) -> MonthlyReport:
+        """The month's figures for `owner` in `display_currency`. Raises BusinessRuleError for a month with too many
+        expenses to report on, ExternalServiceError (a text for people) when the script fails or answers something
+        unusable."""
+        return self._run_script(month, self._read(owner, month), today=today, display_currency=display_currency)
 
     def download(
-        self, owner: UserId, month: YearMonth, form: ReportFormat, language: Language, *, today: date | None = None
+        self,
+        owner: UserId,
+        month: YearMonth,
+        form: ReportFormat,
+        language: Language,
+        *,
+        today: date | None = None,
+        display_currency: str = DEFAULT_CURRENCY,
     ) -> ReportFile:
-        """The month's report as a file, in `language`: the markdown report, or every expense of the month as CSV.
+        """The month's report as a file, in `language` and `display_currency`: markdown report, or CSV.
         Raises as figures() does."""
         data = self._read(owner, month)
         if form is ReportFormat.CSV:
             in_month = [row for row in data.rows if YearMonth.of(row.spent_on) == month]
-            content = expenses_csv(in_month, data.names, language, BASE_CURRENCY)
+            content = expenses_csv(in_month, data.names, language, display_currency)
         else:
-            content = report_markdown(self._run_script(month, data, today=today), language)
+            content = report_markdown(
+                self._run_script(month, data, today=today, display_currency=display_currency), language
+            )
         return ReportFile(f"{FILE_NAME_PREFIX}-{month}.{form.value}", MEDIA_TYPES[form], content)
 
     def _read(self, owner: UserId, month: YearMonth) -> _Month:
@@ -105,24 +122,30 @@ class MonthlyReports:
         names = {category.id: category.name for category in self._bus.ask(categories.ListCategories())}
         return _Month(rows, names)
 
-    def _run_script(self, month: YearMonth, data: _Month, *, today: date | None = None) -> MonthlyReport:
-        """Run the skill's script on the expenses that have a base-currency amount, and check its answer."""
-        # Every currency counts through its base-currency amount (D204); one saved before conversion has none yet,
-        # so it's left out, as in the monthly summary. No notes: the figures don't need them.
+    def _run_script(
+        self,
+        month: YearMonth,
+        data: _Month,
+        *,
+        today: date | None = None,
+        display_currency: str = DEFAULT_CURRENCY,
+    ) -> MonthlyReport:
+        """Run the skill's script on the expenses that match `display_currency`, and check its answer."""
+        # Every currency counts through its converted base amount (D204, D235). No notes: figures don't need them.
         payload = {
             "month": str(month),
-            "currency": BASE_CURRENCY,
+            "currency": display_currency,
             "today": (today or self._clock.today()).isoformat(),
             "expenses": [
                 {
                     "spent_on": row.spent_on.isoformat(),
-                    "amount": str(minor_to_major(row.base_amount_minor)),
+                    "amount": str(minor_to_major(row.base_amount_minor, row.base_currency)),
                     "category": data.names.get(row.category_id, categories.UNKNOWN_CATEGORY),
                     "merchant": row.merchant,
                     "payment_method": row.payment_method.value,
                 }
                 for row in data.rows
-                if row.base_amount_minor is not None
+                if row.base_amount_minor is not None and row.base_currency == display_currency
             ],
         }
         try:

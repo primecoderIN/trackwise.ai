@@ -10,7 +10,10 @@ from datetime import datetime
 from sqlalchemy import DateTime, Index, text
 from sqlmodel import Field, SQLModel
 
+from app.core.money import DEFAULT_CURRENCY
 from app.core.sql import BigInt
+
+CURRENCY_LENGTH = 3
 
 # One budget per person and category, and one overall budget (no category) per person. A unique index on
 # (owner_id, category_id) covers the first; SQL treats NULLs as distinct, so the overall budget needs a partial
@@ -37,8 +40,9 @@ class Budget(SQLModel, table=True):
     # The category the budget is for, or None for the overall budget (the whole month's spending). Just the id, with
     # no foreign key: categories belong to another module, checked through its queries.
     category_id: int | None = Field(default=None, sa_type=BigInt)
-    # The monthly limit, in whole minor units (USD): the same every month until it's changed.
+    # The monthly limit in whole minor units of `currency` (the owner's locked display currency, D235).
     limit_minor: int = Field(sa_type=BigInt)
+    currency: str = Field(default=DEFAULT_CURRENCY, max_length=CURRENCY_LENGTH)
     # When the limit was last set, in UTC, from the app's clock.
     updated_at: datetime = Field(sa_type=DateTime(timezone=True))
 

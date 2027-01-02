@@ -37,6 +37,7 @@ def _to_principal(user: IdentityUserView, session_id: str) -> Principal:
         session_id=session_id,
         preferred_language=user.preferred_language,
         default_currency=user.default_currency,
+        display_currency=user.display_currency,
         timezone=user.timezone,
         display_name=user.name,
     )

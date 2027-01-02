@@ -40,7 +40,12 @@ def create_router(reports: MonthlyReports) -> APIRouter:
     @router.get("/reports/monthly/{month}", dependencies=[REPORTS_QUOTA])
     def get_monthly_report(month: MonthPath, principal: CurrentUserDep, clock: ClockDep) -> MonthlyReport:
         today = clock_today(clock, principal.timezone)
-        return reports.figures(principal.user_id, YearMonth.parse(month), today=today)
+        return reports.figures(
+            principal.user_id,
+            YearMonth.parse(month),
+            today=today,
+            display_currency=principal.display_currency,
+        )
 
     # GET /api/v1/reports/monthly/{month}/{format}: the month's report as a file to save, in the request's language:
     # "csv" (every expense of the month) or "md" (the report in markdown). Sent as an attachment, with its name.
@@ -58,7 +63,14 @@ def create_router(reports: MonthlyReports) -> APIRouter:
         language: LanguageDep,
     ) -> Response:
         today = clock_today(clock, principal.timezone)
-        file = reports.download(principal.user_id, YearMonth.parse(month), format, language, today=today)
+        file = reports.download(
+            principal.user_id,
+            YearMonth.parse(month),
+            format,
+            language,
+            today=today,
+            display_currency=principal.display_currency,
+        )
         disposition = f'attachment; filename="{file.name}"'
         return Response(file.content, media_type=file.media_type, headers={"Content-Disposition": disposition})
 

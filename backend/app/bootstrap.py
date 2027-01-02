@@ -142,8 +142,18 @@ def build(
         llm = GeminiModel(
             settings.gemini_api_key, settings.gemini_model, fallback_models=settings.gemini_fallback_models
         )
-    agents = agents_host.hosted_agents(llm, clock) if agents is None else agents
-    recorder = expenses_module.create_recorder(bus, agents)
+    agents = (
+        agents_host.hosted_agents(
+            llm,
+            clock,
+            fx_provider=settings.fx_provider,
+            fx_api_base_url=settings.fx_api_base_url,
+            fx_timeout_seconds=settings.fx_timeout_seconds,
+        )
+        if agents is None
+        else agents
+    )
+    recorder = expenses_module.create_recorder(bus, agents, clock)
     monthly_reports = reports_module.create_reports(bus, skills, clock)
     budget_watch = budgets_module.create_watch(bus)
     mcp_server = mcp_module.create_server(bus, recorder, monthly_reports, clock, budget_watch)

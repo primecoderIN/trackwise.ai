@@ -6,7 +6,7 @@ assistant's expense card both use it.
 """
 
 from app.core.i18n import Language, define_catalog, text
-from app.core.money import BASE_CURRENCY, format_money
+from app.core.money import format_money
 from app.modules.budgets.i18n.en import EN, BudgetText
 from app.modules.budgets.i18n.hi import HI
 from app.modules.budgets.models import BudgetAlert
@@ -16,12 +16,11 @@ define_catalog(BudgetText, {Language.EN: EN, Language.HI: HI})
 
 
 def alert_text(alert: BudgetAlert, language: Language) -> str:
-    """One alert as a sentence in `language`: "Food budget: 84.0% used ($420.00 of $500.00)". Budgets are in USD,
-    like every total (D204)."""
+    """One alert as a sentence in `language` formatted in `alert.currency` (D235)."""
     values = {
         "name": alert.category if alert.category is not None else text(language, BudgetText.OVERALL_NAME),
-        "spent": format_money(alert.spent, BASE_CURRENCY, language),
-        "limit": format_money(alert.limit, BASE_CURRENCY, language),
+        "spent": format_money(alert.spent, alert.currency, language),
+        "limit": format_money(alert.limit, alert.currency, language),
     }
     if alert.state is BudgetState.OVER_LIMIT:
         return text(language, BudgetText.ALERT_OVER, **values)

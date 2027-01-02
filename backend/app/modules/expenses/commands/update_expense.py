@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.cqrs import Command, Context
 from app.core.ids import UserId
-from app.core.money import CurrencyCode, major_to_minor
+from app.core.money import DEFAULT_CURRENCY, CurrencyCode, major_to_minor
 from app.modules.categories import CategoryId
 from app.modules.expenses.conversion.port import ExchangeRate
 from app.modules.expenses.domain.base_amount import base_amount_fields
@@ -66,6 +66,7 @@ class UpdateExpense(Command[None]):
     expense_id: ExpenseId
     changes: ExpenseChanges
     rate: ExchangeRate | None = None
+    base_currency: CurrencyCode = DEFAULT_CURRENCY
 
 
 def update_expense(ctx: Context, command: UpdateExpense) -> None:
@@ -78,21 +79,28 @@ def update_expense(ctx: Context, command: UpdateExpense) -> None:
     expense = repository.get(ctx.session, command.owner_id, command.expense_id)
     # Only the fields the caller actually sent; anything left out stays as it was.
     changes = command.changes.model_dump(exclude_unset=True)
+    target_currency = changes.get("currency", expense.currency)
     if "amount" in changes:
         # Same rule and conversion as create_expense: major units in, whole minor units stored.
         amount = changes.pop("amount")
         require_positive_amount(amount)
-        changes["amount_minor"] = major_to_minor(amount)
+        changes["amount_minor"] = major_to_minor(amount, target_currency)
     if "category_id" in changes:
         require_category_exists(ctx, changes["category_id"])
-    reconvert = expense.base_amount_minor is None
+    reconvert = expense.base_amount_minor is None or expense.base_currency != command.base_currency
     for field, value in changes.items():
         if field in CONVERTED_BY and getattr(expense, field) != value:
             reconvert = True
         setattr(expense, field, value)
-    # A new amount, currency or date (or a legacy row without a USD amount) gets a new base amount (D204, D223).
+    # A new amount, currency, date, or display currency gets a fresh base amount (D204, D235).
     if reconvert:
-        conversion = base_amount_fields(expense.amount_minor, expense.currency, expense.spent_on, command.rate)
+        conversion = base_amount_fields(
+            expense.amount_minor,
+            expense.currency,
+            expense.spent_on,
+            command.rate,
+            base_currency=command.base_currency,
+        )
         for field, value in conversion.items():
             setattr(expense, field, value)
     # Every update raises the version (even one with no changes, like an empty PATCH body), so a delete

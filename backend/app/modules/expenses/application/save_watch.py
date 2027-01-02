@@ -13,6 +13,7 @@ from typing import Protocol, TypeVar
 
 from app.core.i18n import Language
 from app.core.ids import UserId
+from app.core.money import DEFAULT_CURRENCY
 
 T = TypeVar("T")
 
@@ -20,7 +21,15 @@ T = TypeVar("T")
 class SaveWatcher(Protocol):
     """Runs a save of one of a person's expenses and says what it notices about it."""
 
-    def watch(self, owner_id: UserId, day: date, save: Callable[[], T], language: Language) -> tuple[T, list[str]]:
+    def watch(
+        self,
+        owner_id: UserId,
+        day: date,
+        save: Callable[[], T],
+        language: Language,
+        *,
+        display_currency: str = DEFAULT_CURRENCY,
+    ) -> tuple[T, list[str]]:
         """Run `save` (it records or changes `owner_id`'s expense dated `day`) and return its result with the
-        notices for the person, written in `language` (texts for people, D179), or none."""
+        notices for the person, written in `language` in `display_currency` (D179, D235), or none."""
         ...

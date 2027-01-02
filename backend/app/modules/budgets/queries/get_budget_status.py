@@ -15,7 +15,7 @@ from sqlmodel import col, select
 
 from app.core.cqrs import Context, Query
 from app.core.ids import UserId
-from app.core.money import BASE_CURRENCY, minor_to_major
+from app.core.money import DEFAULT_CURRENCY, CurrencyCode, minor_to_major
 from app.core.months import YearMonth
 from app.modules import categories, expenses
 from app.modules.budgets.domain.rules import month_elapsed_percent, standing
@@ -50,24 +50,25 @@ class BudgetStatus(BaseModel):
     categories: list[CategoryBudgetLine]
 
 
-# Asked by GET /budgets and the dashboard's card (and, in part 2, the assistant): always one person's budgets.
+# Asked by GET /budgets and the dashboard's card (and the assistant): always one person's budgets.
 class GetBudgetStatus(Query[BudgetStatus]):
-    """The owner's spending in a month against their budgets."""
+    """The owner's spending in a month against their budgets in `display_currency`."""
 
     owner_id: UserId
     month: YearMonth
     today: date | None = None
+    display_currency: CurrencyCode = DEFAULT_CURRENCY
 
 
-def _line(spent_minor: int, limit_minor: int | None) -> BudgetLine:
-    """Spending against a limit (or no limit), in major units."""
+def _line(spent_minor: int, limit_minor: int | None, currency: str) -> BudgetLine:
+    """Spending against a limit (or no limit), in major units of `currency`."""
     if limit_minor is None:
-        return BudgetLine(spent=minor_to_major(spent_minor))
+        return BudgetLine(spent=minor_to_major(spent_minor, currency))
     result = standing(spent_minor, limit_minor)
     return BudgetLine(
-        spent=minor_to_major(spent_minor),
-        limit=minor_to_major(limit_minor),
-        remaining=minor_to_major(result.remaining_minor),
+        spent=minor_to_major(spent_minor, currency),
+        limit=minor_to_major(limit_minor, currency),
+        remaining=minor_to_major(result.remaining_minor, currency),
         used_percent=result.used_percent,
         state=result.state,
     )
@@ -82,22 +83,27 @@ def _order(line: CategoryBudgetLine) -> tuple[bool, Decimal, Decimal, str]:
 def get_budget_status(ctx: Context, query: GetBudgetStatus) -> BudgetStatus:
     """The month's spending against each of the owner's budgets, overall and per category. A month with no spending
     gives zeros; a budget for a category that no longer exists is left out."""
-    summary = ctx.bus.ask(expenses.GetMonthlySummary(owner_id=query.owner_id, month=query.month))
+    currency = query.display_currency
+    summary = ctx.bus.ask(
+        expenses.GetMonthlySummary(owner_id=query.owner_id, month=query.month, display_currency=currency)
+    )
     spent = {line.category_id: line.total_minor for line in summary.by_category}
-    rows = ctx.session.exec(select(Budget).where(col(Budget.owner_id) == query.owner_id))
+    rows = ctx.session.exec(
+        select(Budget).where(col(Budget.owner_id) == query.owner_id, col(Budget.currency) == currency)
+    )
     limits = {row.category_id: row.limit_minor for row in rows}
     lines = [
         CategoryBudgetLine(
             category_id=category.id,
             category_name=category.name,
-            **_line(spent.get(category.id, 0), limits.get(category.id)).model_dump(),
+            **_line(spent.get(category.id, 0), limits.get(category.id), currency).model_dump(),
         )
         for category in ctx.bus.ask(categories.ListCategories())
     ]
     return BudgetStatus(
         month=str(query.month),
-        currency=BASE_CURRENCY,
+        currency=currency,
         month_elapsed_percent=month_elapsed_percent(query.month, query.today or ctx.clock.today()),
-        overall=_line(summary.total_minor, limits.get(None)),
+        overall=_line(summary.total_minor, limits.get(None), currency),
         categories=sorted(lines, key=_order),
     )

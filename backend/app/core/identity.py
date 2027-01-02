@@ -51,6 +51,7 @@ class Principal:
     session_id: str
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
+    display_currency: str = DEFAULT_USER_CURRENCY
     timezone: str = DEFAULT_TIMEZONE
     display_name: str | None = None
 
@@ -62,6 +63,7 @@ class TokenCaller:
     user_id: int
     preferred_language: Language = DEFAULT_LANGUAGE
     default_currency: str = DEFAULT_USER_CURRENCY
+    display_currency: str = DEFAULT_USER_CURRENCY
     timezone: str = DEFAULT_TIMEZONE
 
 

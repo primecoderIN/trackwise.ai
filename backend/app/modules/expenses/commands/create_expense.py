@@ -40,29 +40,31 @@ class NewExpense(BaseModel):
 
 # Sent by the recorder (POST /expenses, MCP's add_expense) and seed.py. Beyond the shape NewExpense checks, the
 # handler refuses an amount <= 0, a category that doesn't exist, or an amount in another currency without its `rate`
-# (to USD, for that currency), with a BusinessRuleError (create_expense, below).
+# (to `base_currency`, for that pair), with a BusinessRuleError (create_expense, below).
 class CreateExpense(Command[int]):
     """Record an expense for `owner_id`. Returns its id."""
 
     owner_id: UserId
     expense: NewExpense
     rate: ExchangeRate | None = None
+    base_currency: CurrencyCode = DEFAULT_CURRENCY
 
 
 def create_expense(ctx: Context, command: CreateExpense) -> int:
     """Record a new expense for the command's owner and return its id.
 
     Raises BusinessRuleError if the amount isn't above zero, the category doesn't exist (categories are shared by
-    everyone), or an amount in another currency came without its rate. The amount arrives in major units
-    and is stored as whole minor units, beside its USD amount (D204, D223); created_at comes from the app's clock
-    (UTC).
+    everyone), or an amount in another currency came without its rate. The amount arrives in major units and is
+    stored as whole minor units beside its `base_currency` amount (D204, D235); created_at comes from the clock.
     """
     new = command.expense
     require_positive_amount(new.amount)
     require_category_exists(ctx, new.category_id)
-    amount_minor = major_to_minor(new.amount)
+    amount_minor = major_to_minor(new.amount, new.currency)
     # Every other field has the same name in NewExpense and the table, so they're copied across as is.
     fields = new.model_dump(exclude={"amount"})
-    fields |= base_amount_fields(amount_minor, new.currency, new.spent_on, command.rate)
+    fields |= base_amount_fields(
+        amount_minor, new.currency, new.spent_on, command.rate, base_currency=command.base_currency
+    )
     expense = Expense(owner_id=command.owner_id, amount_minor=amount_minor, created_at=ctx.clock.now(), **fields)
     return repository.add(ctx.session, expense)

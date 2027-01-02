@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from app.core.cqrs import MessageBus
 from app.core.errors import BusinessRuleError
 from app.core.i18n import Language, translatable
-from app.core.money import minor_to_major
+from app.core.money import DEFAULT_CURRENCY, minor_to_major
 from app.modules import expenses
 from app.modules.expenses import MAX_MERCHANT_LENGTH, ExpenseRecorder, NewExpense, SaveWatcher
 from app.modules.splits.commands.begin_record_my_share import BeginRecordMyShare
@@ -36,13 +36,22 @@ class SplitRecorder:
     expense_recorder: ExpenseRecorder
     save_watcher: SaveWatcher
 
-    def create_split(self, owner_id: int, new_split: NewSplitExpense, language: Language) -> SavedSplitExpense:
+    def create_split(
+        self,
+        owner_id: int,
+        new_split: NewSplitExpense,
+        language: Language,
+        *,
+        display_currency: str = DEFAULT_CURRENCY,
+    ) -> SavedSplitExpense:
         """Create `new_split` and, if `record_my_share` is set, record only `owner_id`'s share into Expenses."""
         split_id = self.bus.execute(CreateSplitExpense(owner_id=owner_id, split=new_split))
         if new_split.record_my_share is None:
             saved = self.bus.ask(GetSplitExpense(user_id=owner_id, split_id=split_id))
             return SavedSplitExpense(split=saved, notices=[])
-        return self.record_my_share(owner_id, split_id, new_split.record_my_share, language)
+        return self.record_my_share(
+            owner_id, split_id, new_split.record_my_share, language, display_currency=display_currency
+        )
 
     def record_my_share(
         self,
@@ -50,6 +59,8 @@ class SplitRecorder:
         split_id: int,
         share_input: RecordMyShareInput,
         language: Language,
+        *,
+        display_currency: str = DEFAULT_CURRENCY,
     ) -> SavedSplitExpense:
         """Idempotently record strictly `owner_id`'s own `my_share_minor` of `split_id` into personal Expenses."""
         split = self.bus.ask(GetSplitExpense(user_id=owner_id, split_id=split_id))
@@ -78,8 +89,9 @@ class SplitRecorder:
             expense_id, notices = self.save_watcher.watch(
                 owner_id,
                 split.spent_on,
-                lambda: self.expense_recorder.create(owner_id, new_expense),
+                lambda: self.expense_recorder.create(owner_id, new_expense, base_currency=display_currency),
                 language,
+                display_currency=display_currency,
             )
         except Exception:
             self.bus.execute(ReleaseRecordingClaim(owner_id=owner_id, split_id=split_id))

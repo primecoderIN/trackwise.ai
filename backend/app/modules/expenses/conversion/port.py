@@ -13,7 +13,7 @@ from typing import Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.errors import BusinessRuleError, ExternalServiceError
-from app.core.money import CurrencyCode
+from app.core.money import DEFAULT_CURRENCY, CurrencyCode
 
 
 class RatesUnavailableError(ExternalServiceError):
@@ -25,21 +25,23 @@ class UnsupportedCurrencyError(BusinessRuleError):
     """The rates provider has no rate for this currency: the expense can't be saved in it."""
 
 
-# A rate to the base currency, as the handlers receive it inside a command: what 1 unit of `currency` was worth in
-# USD on `rate_date`. Part of CreateExpense and UpdateExpense, so frozen and checked like any message field.
+# A rate to a target display currency, as the handlers receive it inside a command: what 1 unit of `currency` was
+# worth in `target_currency` on `rate_date`. Part of CreateExpense and UpdateExpense, so frozen and checked.
 class ExchangeRate(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     currency: CurrencyCode
+    target_currency: CurrencyCode = DEFAULT_CURRENCY
     rate: Decimal = Field(gt=0)
     rate_date: date
+    source: str = ""
 
 
 class ExchangeRates(Protocol):
-    """Where rates to the base currency come from."""
+    """Where rates to a user's display currency come from."""
 
-    def to_base(self, currency: str, on: date) -> ExchangeRate:
-        """What 1 unit of `currency` is worth in the base currency on `on` (or the nearest earlier day it has).
+    def to_base(self, currency: str, on: date, *, target_currency: str = DEFAULT_CURRENCY) -> ExchangeRate:
+        """What 1 unit of `currency` is worth in `target_currency` on `on` (or the nearest earlier day it has).
 
         Raises UnsupportedCurrencyError for a currency it can't convert, RatesUnavailableError if it can't answer.
         """

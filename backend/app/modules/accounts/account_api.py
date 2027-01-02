@@ -67,6 +67,7 @@ def create_account_router(bus: MessageBus, tokens: AccessTokens) -> APIRouter:
                 terms_version=body.terms_version,
                 preferred_language=body.preferred_language,
                 default_currency=body.default_currency,
+                display_currency=body.display_currency,
                 timezone=body.timezone,
             )
         )

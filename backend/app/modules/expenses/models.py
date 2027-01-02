@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
-from app.core.money import minor_to_major
+from app.core.money import DEFAULT_CURRENCY, minor_to_major
 from app.modules.expenses.values import PaymentMethod
 
 
@@ -34,10 +34,10 @@ class ExpenseRead(BaseModel):
     payment_method: PaymentMethod
     created_at: datetime
     version: int
-    # The same amount in the base currency, in minor units (D204, D223): equal to amount_minor when currency matches;
-    # null only for an expense in another currency saved before it could be converted.
+    # The same amount in the owner's locked display currency, in minor units (D204, D235).
     base_amount_minor: int | None
-    # What 1 unit of `currency` was worth in USD ("1.08"; "1" for USD), and the day that rate is for.
+    base_currency: str = DEFAULT_CURRENCY
+    # What 1 unit of `currency` was worth in `base_currency` ("1.08"; "1" when matching), and the rate's date.
     exchange_rate: Decimal | None
     rate_date: date | None
 
@@ -46,14 +46,14 @@ class ExpenseRead(BaseModel):
     @computed_field
     @property
     def amount(self) -> Decimal:
-        # Worked out from amount_minor every time, so the two can never disagree.
-        return minor_to_major(self.amount_minor)
+        # Worked out from amount_minor every time using the expense's currency exponent.
+        return minor_to_major(self.amount_minor, self.currency)
 
-    # The USD amount in dollars, worked out the same way (null with base_amount_minor).
+    # The display-currency amount in major units, worked out the same way (null with base_amount_minor).
     @computed_field
     @property
     def base_amount(self) -> Decimal | None:
-        return None if self.base_amount_minor is None else minor_to_major(self.base_amount_minor)
+        return None if self.base_amount_minor is None else minor_to_major(self.base_amount_minor, self.base_currency)
 
 
 # What POST /expenses and PATCH /expenses/{id} answer: the expense as stored, and what the app noticed about the save

@@ -148,7 +148,9 @@ def create_router(recorder: SplitRecorder, invites: GroupInvites) -> APIRouter:
             if "currency" in body.model_fields_set
             else body.model_copy(update={"currency": principal.default_currency})
         )
-        return recorder.create_split(principal.user_id, split_input, language)
+        return recorder.create_split(
+            principal.user_id, split_input, language, display_currency=principal.display_currency
+        )
 
     @router.get("/splits/{split_id}")
     def get_split(split_id: IdPath, principal: CurrentUserDep, bus: BusDep) -> SplitExpenseRead:
@@ -169,7 +171,9 @@ def create_router(recorder: SplitRecorder, invites: GroupInvites) -> APIRouter:
     def record_my_share(
         split_id: IdPath, body: RecordMyShareInput, principal: CurrentUserDep, language: LanguageDep
     ) -> SavedSplitExpense:
-        return recorder.record_my_share(principal.user_id, split_id, body, language)
+        return recorder.record_my_share(
+            principal.user_id, split_id, body, language, display_currency=principal.display_currency
+        )
 
     @router.put("/splits/{split_id}/link-expense")
     def link_expense(

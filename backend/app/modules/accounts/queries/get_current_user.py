@@ -34,6 +34,10 @@ def get_current_user(ctx: Context, query: GetCurrentUser) -> CurrentUser:
         avatar_url=user.avatar_url,
         preferred_language=Language(user.preferred_language),
         default_currency=user.default_currency,
+        display_currency=user.display_currency,
+        display_currency_locked_at=(
+            as_utc(user.display_currency_locked_at) if user.display_currency_locked_at is not None else None
+        ),
         timezone=user.timezone,
         welcomed_at=as_utc(user.welcomed_at) if user.welcomed_at is not None else None,
         terms_version=user.terms_version,

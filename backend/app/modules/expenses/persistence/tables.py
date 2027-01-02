@@ -20,6 +20,7 @@ CURRENCY_LENGTH = 3
 PAYMENT_METHOD_LENGTH = 20
 # A rate written out exactly: up to 12 digits each side of the point, with room to spare.
 RATE_LENGTH = 32
+RATE_SOURCE_LENGTH = 32
 # Every read is one person's expenses, most often by date ("this month"), so one index serves both: the owner, then
 # the day. Migration 0007 adds it (it replaces the index on spent_on alone).
 OWNER_DAY_INDEX = "ix_expense_owner_id_spent_on"
@@ -54,14 +55,28 @@ class Expense(SQLModel, table=True):
     created_at: datetime = Field(sa_type=DateTime(timezone=True))
     # Raised by one on every change (optimistic concurrency): see DeleteExpense.expected_version.
     version: int = Field(default=1)
-    # The same amount in the base currency (D204, D223, migration 0008): whole minor units, the rate it was converted
-    # at (exact, as text: "1.08"; "1" when currency matches) and the rate's date. Totals add these up across
-    # currencies. Null only for an expense in another currency saved before 0008 (it's converted the next time its
-    # changes); domain/base_amount.py fills them in.
+    # The same amount in the owner's locked display currency (D204, D235): whole minor units, the currency code,
+    # the rate it was converted at (exact text; "1" when currency matches) and the rate's date.
     base_amount_minor: int | None = Field(default=None, sa_type=BigInt)
+    base_currency: str = Field(default=DEFAULT_CURRENCY, max_length=CURRENCY_LENGTH)
     exchange_rate: str | None = Field(default=None, max_length=RATE_LENGTH)
     rate_date: date | None = None
 
 
+# Shared reference cache for FX rates (no owner_id, like categories): past dates are immutable; today has a TTL.
+class ExchangeRateCache(SQLModel, table=True):
+    """Cached exchange rate returned by the currency agent for (from_currency, to_currency, requested_date)."""
+
+    __tablename__ = "exchange_rate_cache"  # pyright: ignore[reportAssignmentType]  (SQLModel declares it as declared_attr)
+
+    from_currency: str = Field(primary_key=True, max_length=CURRENCY_LENGTH)
+    to_currency: str = Field(primary_key=True, max_length=CURRENCY_LENGTH)
+    requested_date: date = Field(primary_key=True)
+    rate: str = Field(max_length=RATE_LENGTH)
+    rate_date: date
+    source: str = Field(default="", max_length=RATE_SOURCE_LENGTH)
+    fetched_at: datetime = Field(sa_type=DateTime(timezone=True))
+
+
 # Every table this module owns, for the composition root (bootstrap.metadata(), used by the migrations).
-TABLES = (Expense,)
+TABLES = (Expense, ExchangeRateCache)

@@ -13,7 +13,7 @@ from app.modules.budgets.values import BudgetState
 _RANK = {BudgetState.ON_TRACK: 0, BudgetState.NEAR_LIMIT: 1, BudgetState.OVER_LIMIT: 2}
 
 
-def _alert(name: str | None, before: BudgetLine | None, after: BudgetLine) -> BudgetAlert | None:
+def _alert(name: str | None, before: BudgetLine | None, after: BudgetLine, currency: str) -> BudgetAlert | None:
     """An alert if `after` is in a worse state than `before` (no line, or no limit, before counts as on track)."""
     if after.state is None or after.limit is None or after.used_percent is None:
         return None
@@ -21,7 +21,12 @@ def _alert(name: str | None, before: BudgetLine | None, after: BudgetLine) -> Bu
     if _RANK[after.state] <= _RANK[was]:
         return None
     return BudgetAlert(
-        category=name, state=after.state, spent=after.spent, limit=after.limit, used_percent=after.used_percent
+        category=name,
+        state=after.state,
+        spent=after.spent,
+        limit=after.limit,
+        used_percent=after.used_percent,
+        currency=currency,
     )
 
 
@@ -29,6 +34,8 @@ def crossed(before: BudgetStatus, after: BudgetStatus) -> list[BudgetAlert]:
     """The budgets that went from `before` to a worse state in `after` (the same month): the categories first, in
     `after`'s order, then the overall budget."""
     earlier = {line.category_id: line for line in before.categories}
-    alerts = [_alert(line.category_name, earlier.get(line.category_id), line) for line in after.categories]
-    alerts.append(_alert(None, before.overall, after.overall))
+    alerts = [
+        _alert(line.category_name, earlier.get(line.category_id), line, after.currency) for line in after.categories
+    ]
+    alerts.append(_alert(None, before.overall, after.overall, after.currency))
     return [alert for alert in alerts if alert is not None]

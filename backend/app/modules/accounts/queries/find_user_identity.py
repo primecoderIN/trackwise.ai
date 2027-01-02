@@ -43,6 +43,7 @@ def find_user_identity(ctx: Context, query: FindUserIdentity) -> IdentityUserVie
         avatar_url=user.avatar_url,
         preferred_language=Language(user.preferred_language),
         default_currency=user.default_currency,
+        display_currency=user.display_currency,
         timezone=user.timezone,
         updated_at=user.updated_at,
     )

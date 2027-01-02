@@ -12,11 +12,11 @@ import logging
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.agents import AgentUnavailableError, DataPart, RemoteAgents, TaskOutcome
 from app.core.i18n import translatable
-from app.core.money import BASE_CURRENCY
+from app.core.money import DEFAULT_CURRENCY
 from app.modules.expenses.conversion.port import ExchangeRate, RatesUnavailableError, UnsupportedCurrencyError
 from app.modules.expenses.i18n import ExpenseText
 
@@ -40,6 +40,7 @@ class _Conversion(BaseModel):
     to_currency: str
     rate: str = Field(pattern=DECIMAL_TEXT)
     rate_date: date
+    source: str = ""
 
 
 class CurrencyAgentRates:
@@ -49,33 +50,40 @@ class CurrencyAgentRates:
         """Keep the remote agents; nothing is sent until a rate is needed."""
         self._agents = agents
 
-    def to_base(self, currency: str, on: date) -> ExchangeRate:
-        """The currency agent's rate from `currency` to USD on `on`. Raises UnsupportedCurrencyError if it refuses the
-        currency, RatesUnavailableError if it can't be asked or its answer can't be used."""
-        request = {"amount": ONE_UNIT, "from_currency": currency, "to_currency": BASE_CURRENCY, "on": on.isoformat()}
+    def to_base(self, currency: str, on: date, *, target_currency: str = DEFAULT_CURRENCY) -> ExchangeRate:
+        """The currency agent's rate from `currency` to `target_currency` on `on`. Raises UnsupportedCurrencyError
+        if it refuses the currency, RatesUnavailableError if it can't be asked or its answer can't be used."""
+        request = {"amount": ONE_UNIT, "from_currency": currency, "to_currency": target_currency, "on": on.isoformat()}
         try:
             task = self._agents.send(CURRENCY_AGENT, SKILL_ID, [DataPart(data=request)], ARTIFACT_NAME)
         except AgentUnavailableError as exc:
             raise RatesUnavailableError(
-                translatable(ExpenseText.RATES_UNAVAILABLE, currency=currency, base_currency=BASE_CURRENCY)
+                translatable(ExpenseText.RATES_UNAVAILABLE, currency=currency, base_currency=target_currency)
             ) from exc
         if task.outcome == TaskOutcome.REJECTED:
             # The agent won't convert it (it has no rate for this currency); its reason goes to the log.
-            logger.info("currency task %s rejected %s: %s", task.task_id, currency, task.message)
+            logger.info("currency task %s rejected %s->%s: %s", task.task_id, currency, target_currency, task.message)
             raise UnsupportedCurrencyError(
-                translatable(ExpenseText.UNSUPPORTED_CURRENCY, currency=currency, base_currency=BASE_CURRENCY)
+                translatable(ExpenseText.UNSUPPORTED_CURRENCY, currency=currency, base_currency=target_currency)
             )
         try:
             if task.outcome != TaskOutcome.COMPLETED or len(task.data) != 1:
                 raise ValueError(f"task {task.task_id} ended {task.outcome} with {len(task.data)} answers")
             answer = _Conversion.model_validate(task.data[0])
-            if (answer.from_currency, answer.to_currency) != (currency, BASE_CURRENCY) or answer.rate_date > on:
+            if (answer.from_currency, answer.to_currency) != (currency, target_currency) or answer.rate_date > on:
                 raise ValueError(f"task {task.task_id} answered for another conversion or a later day")
-            rate = ExchangeRate(currency=currency, rate=Decimal(answer.rate), rate_date=answer.rate_date)
-        except (ValueError, ValidationError) as exc:
+            rate = ExchangeRate(
+                currency=currency,
+                target_currency=target_currency,
+                rate=Decimal(answer.rate),
+                rate_date=answer.rate_date,
+                source=answer.source,
+            )
+        except ValueError as exc:
+            # ValidationError subclasses ValueError, so both malformed answers and contract errors land here.
             logger.warning("currency agent's answer unusable: %s", exc)
             raise RatesUnavailableError(
-                translatable(ExpenseText.RATES_UNAVAILABLE, currency=currency, base_currency=BASE_CURRENCY)
+                translatable(ExpenseText.RATES_UNAVAILABLE, currency=currency, base_currency=target_currency)
             ) from exc
-        logger.info("rate %s->%s on %s: %s (task %s)", currency, BASE_CURRENCY, on, rate.rate, task.task_id)
+        logger.info("rate %s->%s on %s: %s (task %s)", currency, target_currency, on, rate.rate, task.task_id)
         return rate

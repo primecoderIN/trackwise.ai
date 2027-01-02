@@ -53,6 +53,9 @@ class AppUser(SQLModel, table=True):
     # Preferences persisted with the account across web, assistant, and MCP surfaces.
     preferred_language: str = Field(default=DEFAULT_LANGUAGE.value, max_length=MAX_LANGUAGE_LENGTH)
     default_currency: str = Field(default=DEFAULT_USER_CURRENCY, max_length=MAX_CURRENCY_LENGTH)
+    # Permanent display/reporting currency for totals, budgets, and reports; locked once confirmed in onboarding (D235).
+    display_currency: str = Field(default=DEFAULT_USER_CURRENCY, max_length=MAX_CURRENCY_LENGTH)
+    display_currency_locked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     timezone: str = Field(default=DEFAULT_TIMEZONE, max_length=MAX_TIMEZONE_LENGTH)
     # When the person finished (or skipped) the first-run welcome flow, and which terms version they accepted.
     welcomed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

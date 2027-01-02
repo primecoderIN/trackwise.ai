@@ -65,7 +65,11 @@ def create_router(recorder: ExpenseRecorder, watcher: SaveWatcher) -> APIRouter:
             else body.model_copy(update={"currency": principal.default_currency})
         )
         expense_id, notices = watcher.watch(
-            owner, expense_input.spent_on, lambda: recorder.create(owner, expense_input), language
+            owner,
+            expense_input.spent_on,
+            lambda: recorder.create(owner, expense_input, base_currency=principal.display_currency),
+            language,
+            display_currency=principal.display_currency,
         )
         # 201 Created says where the new resource lives (url_for.path includes the /api/v1 prefix).
         response.headers["Location"] = request.url_for(get_expense.__name__, expense_id=expense_id).path
@@ -82,7 +86,13 @@ def create_router(recorder: ExpenseRecorder, watcher: SaveWatcher) -> APIRouter:
         owner = principal.user_id
         # The month whose budgets can only go up: the new date's, or the expense's own (404 if it isn't theirs).
         day = body.spent_on or bus.ask(GetExpense(owner_id=owner, expense_id=expense_id)).spent_on
-        _, notices = watcher.watch(owner, day, lambda: recorder.update(owner, expense_id, body), language)
+        _, notices = watcher.watch(
+            owner,
+            day,
+            lambda: recorder.update(owner, expense_id, body, base_currency=principal.display_currency),
+            language,
+            display_currency=principal.display_currency,
+        )
         saved = bus.ask(GetExpense(owner_id=owner, expense_id=expense_id))
         return SavedExpense(**dict(saved), notices=notices)
 
@@ -135,7 +145,13 @@ def monthly_summary(
     bus: BusDep,
     month: Annotated[str, Query(pattern=YearMonth.PATTERN, examples=["2026-11"])],
 ) -> MonthlySummary:
-    return bus.ask(GetMonthlySummary(owner_id=principal.user_id, month=YearMonth.parse(month)))
+    return bus.ask(
+        GetMonthlySummary(
+            owner_id=principal.user_id,
+            month=YearMonth.parse(month),
+            display_currency=principal.display_currency,
+        )
+    )
 
 
 # GET /api/v1/summary/trend?months=6: the Dashboard chart's monthly totals, oldest first, with 0 for a
@@ -148,5 +164,10 @@ def monthly_trend(
     months: Annotated[int, Query(ge=1, le=MAX_TREND_MONTHS)] = DEFAULT_TREND_MONTHS,
 ) -> MonthlyTrend:
     # "The last N months" counts back from today in the user's time zone.
-    query = GetMonthlyTrend(owner_id=principal.user_id, months=months, until=clock_today(clock, principal.timezone))
+    query = GetMonthlyTrend(
+        owner_id=principal.user_id,
+        months=months,
+        until=clock_today(clock, principal.timezone),
+        display_currency=principal.display_currency,
+    )
     return bus.ask(query)

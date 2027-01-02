@@ -6,6 +6,7 @@ REST responses (MCP's get_summary uses MonthTotal too), so notes about them are 
 """
 
 from datetime import date
+from decimal import Decimal
 
 from pydantic import BaseModel, Field
 from sqlalchemy import extract, func
@@ -13,7 +14,7 @@ from sqlmodel import col, select
 
 from app.core.cqrs import Context, Query
 from app.core.ids import UserId
-from app.core.money import BASE_CURRENCY
+from app.core.money import DEFAULT_CURRENCY, CurrencyCode
 from app.core.months import YearMonth
 from app.modules.expenses.models import Totalled
 from app.modules.expenses.persistence.tables import Expense
@@ -43,6 +44,12 @@ class GetMonthlyTrend(Query[MonthlyTrend]):
     owner_id: UserId
     months: int = Field(ge=1, le=MAX_TREND_MONTHS)
     until: date
+    display_currency: CurrencyCode = DEFAULT_CURRENCY
+
+
+def _as_int(value: int | float | Decimal) -> int:
+    """Convert SQL EXTRACT results to int (PostgreSQL returns Decimal at runtime)."""
+    return int(value)
 
 
 def get_monthly_trend(ctx: Context, query: GetMonthlyTrend) -> MonthlyTrend:
@@ -64,14 +71,17 @@ def get_monthly_trend(ctx: Context, query: GetMonthlyTrend) -> MonthlyTrend:
     month_of = extract("month", col(Expense.spent_on))
     statement = (
         select(year_of, month_of, func.count(col(Expense.id)), func.sum(Expense.base_amount_minor))
-        .where(*in_month_range(query.owner_id, first.first_day(), last.next_month_first_day()))
+        .where(
+            *in_month_range(query.owner_id, first.first_day(), last.next_month_first_day()),
+            col(Expense.base_currency) == query.display_currency,
+        )
         .group_by(year_of, month_of)
     )
-    # int(): a database may hand back the year and month as decimals (Postgres's EXTRACT does).
-    found = {YearMonth(int(y), int(m)): (count, total) for y, m, count, total in ctx.session.exec(statement)}
+    # Postgres's EXTRACT returns Decimal at runtime, so convert via _as_int.
+    found = {YearMonth(_as_int(y), _as_int(m)): (count, total) for y, m, count, total in ctx.session.exec(statement)}
     # One entry per month, oldest first. A month with no spending is a real 0, not a missing point.
     trend = []
     for month in window:
         count, total = found.get(month, (0, 0))
         trend.append(MonthTotal(month=str(month), expense_count=count, total_minor=total or 0))
-    return MonthlyTrend(currency=BASE_CURRENCY, months=trend)
+    return MonthlyTrend(currency=query.display_currency, months=trend)

@@ -51,14 +51,21 @@ def get_budget_status(
 ) -> BudgetStatus:
     today = clock_today(clock, principal.timezone)
     which = YearMonth.of(today) if month is None else YearMonth.parse(month)
-    return bus.ask(GetBudgetStatus(owner_id=principal.user_id, month=which, today=today))
+    return bus.ask(
+        GetBudgetStatus(
+            owner_id=principal.user_id,
+            month=which,
+            today=today,
+            display_currency=principal.display_currency,
+        )
+    )
 
 
 # PUT /api/v1/budgets/overall: set the monthly limit for all spending together; the body is {"limit": "2000"}. 204.
 # A limit of 0 or less, or with more than 2 decimals, is a 422.
 @router.put("/budgets/overall", status_code=204)
 def set_overall_budget(body: BudgetChange, principal: CurrentUserDep, bus: BusDep) -> None:
-    bus.execute(SetBudget(owner_id=principal.user_id, limit=body.limit))
+    bus.execute(SetBudget(owner_id=principal.user_id, limit=body.limit, display_currency=principal.display_currency))
 
 
 # DELETE /api/v1/budgets/overall: remove the overall limit. 204; 404 if there was none.
@@ -71,7 +78,14 @@ def remove_overall_budget(principal: CurrentUserDep, bus: BusDep) -> None:
 # problem if the category doesn't exist.
 @router.put("/budgets/categories/{category_id}", status_code=204)
 def set_category_budget(category_id: IdPath, body: BudgetChange, principal: CurrentUserDep, bus: BusDep) -> None:
-    bus.execute(SetBudget(owner_id=principal.user_id, category_id=category_id, limit=body.limit))
+    bus.execute(
+        SetBudget(
+            owner_id=principal.user_id,
+            category_id=category_id,
+            limit=body.limit,
+            display_currency=principal.display_currency,
+        )
+    )
 
 
 # DELETE /api/v1/budgets/categories/{category_id}: remove a category's limit. 204; 404 if there was none.

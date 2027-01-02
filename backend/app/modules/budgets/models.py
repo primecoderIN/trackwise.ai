@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.core.money import DEFAULT_CURRENCY
 from app.modules.budgets.values import BudgetState
 
 
@@ -22,3 +23,4 @@ class BudgetAlert(BaseModel):
     spent: Decimal
     limit: Decimal
     used_percent: Decimal
+    currency: str = DEFAULT_CURRENCY

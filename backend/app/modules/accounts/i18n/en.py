@@ -11,6 +11,7 @@ class AccountText(StrEnum):
 
     TOKEN_NOT_FOUND = "errors.tokenNotFound"
     TOO_MANY_TOKENS = "errors.tooManyTokens"
+    DISPLAY_CURRENCY_LOCKED = "errors.displayCurrencyLocked"
 
 
 EN: dict[AccountText, TextValue] = {
@@ -18,4 +19,8 @@ EN: dict[AccountText, TextValue] = {
     AccountText.TOKEN_NOT_FOUND: "Access token {token_id} not found",
     # {max} is MAX_ACCESS_TOKENS.
     AccountText.TOO_MANY_TOKENS: "You can have at most {max} access tokens. Revoke one you no longer use first.",
+    # Display currency is permanently locked after onboarding confirmation (D235).
+    AccountText.DISPLAY_CURRENCY_LOCKED: (
+        "Your display currency is permanently locked to {currency} and can't be changed."
+    ),
 }

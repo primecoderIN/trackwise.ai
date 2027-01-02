@@ -9,15 +9,19 @@ Each message and its handler come from the same slice file, in commands/ or quer
 from fastapi import APIRouter
 
 from app.core.agents import RemoteAgents
+from app.core.clock import Clock
 from app.core.cqrs import MessageBus
 from app.modules.expenses import api
 from app.modules.expenses.application.record_expense import ExpenseRecorder
 from app.modules.expenses.application.save_watch import SaveWatcher
 from app.modules.expenses.commands.create_expense import CreateExpense, create_expense
 from app.modules.expenses.commands.delete_expense import DeleteExpense, delete_expense
+from app.modules.expenses.commands.save_cached_rate import SaveCachedRate, save_cached_rate
 from app.modules.expenses.commands.update_expense import UpdateExpense, update_expense
+from app.modules.expenses.conversion.cached_rates import CachedExchangeRates
 from app.modules.expenses.conversion.currency_agent import CurrencyAgentRates
 from app.modules.expenses.persistence.tables import TABLES
+from app.modules.expenses.queries.get_cached_rate import GetCachedRate, get_cached_rate
 from app.modules.expenses.queries.get_expense import GetExpense, get_expense
 from app.modules.expenses.queries.get_monthly_summary import GetMonthlySummary, get_monthly_summary
 from app.modules.expenses.queries.get_monthly_trend import GetMonthlyTrend, get_monthly_trend
@@ -32,16 +36,17 @@ def register_handlers(bus: MessageBus) -> None:
     bus.register(CreateExpense, create_expense)
     bus.register(UpdateExpense, update_expense)
     bus.register(DeleteExpense, delete_expense)
+    bus.register(SaveCachedRate, save_cached_rate)
+    bus.register(GetCachedRate, get_cached_rate)
     bus.register(GetExpense, get_expense)
     bus.register(ListExpenses, list_expenses)
     bus.register(GetMonthlySummary, get_monthly_summary)
     bus.register(GetMonthlyTrend, get_monthly_trend)
 
 
-def create_recorder(bus: MessageBus, agents: RemoteAgents) -> ExpenseRecorder:
-    """The one ExpenseRecorder, with rates from the currency agent (one of `agents`): the composition root shares it
-    between these routes and the MCP server."""
-    return ExpenseRecorder(bus=bus, rates=CurrencyAgentRates(agents))
+def create_recorder(bus: MessageBus, agents: RemoteAgents, clock: Clock) -> ExpenseRecorder:
+    """The one ExpenseRecorder, backed by CachedExchangeRates over the currency agent."""
+    return ExpenseRecorder(bus=bus, rates=CachedExchangeRates(bus, CurrencyAgentRates(agents), clock))
 
 
 def create_router(recorder: ExpenseRecorder, watcher: SaveWatcher) -> APIRouter:
