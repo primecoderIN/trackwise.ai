@@ -52,7 +52,7 @@ export function DashboardSkeleton() {
                   <SkeletonBar className="w-full" />
                   <span
                     aria-hidden="true"
-                    className="block w-full animate-pulse rounded-[2px] bg-muted"
+                    className="block w-full animate-pulse rounded-xs bg-muted"
                     style={{ height: `${pct}%` }}
                   />
                   <SkeletonBar className="h-3 w-8 max-w-full" />

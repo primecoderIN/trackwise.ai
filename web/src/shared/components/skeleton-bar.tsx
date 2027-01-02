@@ -8,7 +8,7 @@ export interface SkeletonBarProps {
   className?: string
 }
 
-/** Flat rectangular pulse bar (`rounded-[2px]`) for inline text, figures, icons, and controls. */
+/** Flat rectangular pulse bar (`rounded-xs`) for inline text, figures, icons, and controls. */
 export function SkeletonBar({ className }: SkeletonBarProps) {
-  return <span aria-hidden="true" className={cn("block animate-pulse rounded-[2px] bg-muted", className)} />
+  return <span aria-hidden="true" className={cn("block animate-pulse rounded-xs bg-muted", className)} />
 }
