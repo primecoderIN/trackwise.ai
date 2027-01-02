@@ -11,6 +11,7 @@ import { ClientRoot } from "@/app/_shell/client-root"
 import { MessageScope } from "@/app/_shell/message-scope"
 import { SignInPage } from "@/app/_views/client-pages"
 import { BOOT_MESSAGE_NAMESPACES } from "@/i18n/messages"
+import { BrandBootLoader } from "@/shared/components/brand-boot-loader"
 import { ROUTES } from "@/shared/config/routes"
 import { isLanguage } from "@/shared/i18n/languages"
 
@@ -28,11 +29,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function SignIn({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!isLanguage(lang)) notFound()
+  const tCommon = await getTranslations({ locale: lang, namespace: "common" })
   setRequestLocale(lang)
   return (
     <MessageScope namespaces={["auth"]} baseline={BOOT_MESSAGE_NAMESPACES}>
       <ClientRoot>
-        <Suspense fallback={null}>
+        <Suspense fallback={<BrandBootLoader label={tCommon("ui.loading")} />}>
           <SignInPage />
         </Suspense>
       </ClientRoot>

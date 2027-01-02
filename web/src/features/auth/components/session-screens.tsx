@@ -2,21 +2,17 @@
 // (rendered with fast-ui Result when the external auth provider is signed in but the backend refused with 401).
 
 import { Button, Result } from "@primecoderin/fast-ui-react"
-import { LoaderCircle, LogOut, RefreshCw } from "lucide-react"
+import { LogOut, RefreshCw } from "lucide-react"
 import { useTranslations } from "next-intl"
 
+import { BrandBootLoader } from "@/shared/components/brand-boot-loader"
 import { SectionError } from "@/shared/components/section-error"
 import { APP_NAME } from "@/shared/config/app"
 
-/** Spinner while auth state is loading or a redirect/reload is in progress. */
+/** Full-viewport theme-aware animated bootstrap loader while auth state is loading or redirecting. */
 export function SessionChecking() {
   const t = useTranslations("auth")
-  return (
-    <output className="flex min-h-svh items-center justify-center text-muted-foreground">
-      <LoaderCircle aria-hidden className="size-6 animate-spin" />
-      <span className="sr-only">{t("session.checking")}</span>
-    </output>
-  )
+  return <BrandBootLoader label={t("session.checking")} />
 }
 
 interface SessionCheckFailedProps {
