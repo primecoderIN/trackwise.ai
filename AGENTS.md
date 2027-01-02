@@ -79,7 +79,8 @@ modules need it. Recipes: [backend_onboarding.md](docs/backend_onboarding.md).
   `assistant/api/routes.py`, `mcp/http.py`) import `web/`.
 - Only `bootstrap.py` and `main.py` import a `module.py`.
 - Module dependencies stay one-way: expenses → categories; budgets → expenses, categories; reports → expenses,
-  categories; splits → expenses, categories; mcp → expenses, categories, reports, budgets; assistant → the rest;
+  categories; splits → expenses, categories; mcp → expenses, categories, reports, budgets, splits, accounts,
+  conversations; assistant → the rest;
   accounts and receipts depend on none.
   A new dependency must not create a cycle; if two modules need each other, redesign (an event, or a third module).
 - Inside the assistant, imports run `api/` → `application/` → `agent/`, `approvals/`, `tools/`, `receipt_agent/`,

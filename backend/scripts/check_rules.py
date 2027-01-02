@@ -36,7 +36,7 @@ ALLOWED_MODULE_DEPENDENCIES: dict[str, set[str]] = {
     "budgets": {"expenses", "categories"},
     "reports": {"expenses", "categories"},
     "splits": {"expenses", "categories"},
-    "mcp": {"expenses", "categories", "reports", "budgets"},
+    "mcp": {"expenses", "categories", "reports", "budgets", "splits", "accounts", "conversations"},
     "assistant": {"*"},
 }
 # The only module files that may import web/: the HTTP adapters (exact paths relative to backend/app/modules/).
