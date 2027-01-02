@@ -28,7 +28,11 @@ const en = {
     languageDescription: "Menus, pages, error messages and assistant replies appear in this language.",
     currencyTitle: "Default currency",
     currencyDescription:
-      "Pre-selected when adding expenses or asking the assistant. Totals and budgets are tracked in {baseCurrency}.",
+      "Pre-selected when adding expenses or asking the assistant. Totals and budgets use your locked display currency ({displayCurrency}).",
+    displayCurrencyTitle: "Display currency",
+    displayCurrencyDescription:
+      "Used for all totals, dashboards, budgets, and reports. Permanently locked during onboarding.",
+    displayCurrencyLocked: "Locked",
     timezoneTitle: "Timezone",
     timezoneDescription: "Used for today's date, monthly summaries, budgets, and reports.",
     useBrowserTimezone: "Use browser timezone ({zone})",

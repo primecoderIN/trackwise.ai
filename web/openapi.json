@@ -3147,7 +3147,7 @@
           "limit"
         ],
         "title": "BudgetChange",
-        "description": "A monthly limit, in major units (USD)."
+        "description": "A monthly limit, in major units of the owner's display currency."
       },
       "BudgetLine": {
         "properties": {
@@ -3934,6 +3934,23 @@
             "title": "Default Currency",
             "default": "USD"
           },
+          "display_currency": {
+            "type": "string",
+            "title": "Display Currency",
+            "default": "USD"
+          },
+          "display_currency_locked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Currency Locked At"
+          },
           "timezone": {
             "type": "string",
             "title": "Timezone",
@@ -4388,6 +4405,11 @@
               }
             ],
             "title": "Base Amount Minor"
+          },
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency",
+            "default": "USD"
           },
           "exchange_rate": {
             "anyOf": [
@@ -6448,6 +6470,11 @@
             ],
             "title": "Base Amount Minor"
           },
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency",
+            "default": "USD"
+          },
           "exchange_rate": {
             "anyOf": [
               {
@@ -8071,6 +8098,21 @@
             "examples": [
               "USD"
             ]
+          },
+          "display_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "examples": [
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Currency"
           },
           "timezone": {
             "type": "string",

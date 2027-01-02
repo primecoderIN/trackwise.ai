@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
+import { useSignedInUser } from "@/features/auth"
 import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
 import { CardContent, CardHeader } from "@/shared/components/card-parts"
 import { MonthPicker } from "@/shared/components/month-picker"
@@ -39,6 +40,7 @@ export function BudgetsPage() {
   }
   const [month, setMonth] = useState(currentMonth)
   const status = useBudgetStatus(month)
+  const displayCurrency = useSignedInUser().data?.display_currency ?? DEFAULT_CURRENCY
   const retry = () => void status.refetch()
 
   function handleOverallOpenChange(next: boolean) {
@@ -53,7 +55,7 @@ export function BudgetsPage() {
     <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader
         title={t("page.title")}
-        description={t("page.description", { currency: status.data?.currency ?? DEFAULT_CURRENCY })}
+        description={t("page.description", { currency: status.data?.currency ?? displayCurrency })}
         mobileMode="inline-description"
         actions={<MonthPicker month={month} onChange={setMonth} />}
       />

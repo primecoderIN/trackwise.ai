@@ -6,6 +6,7 @@ import { Download, FileBarChart, FileSpreadsheet, FileText } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
+import { useSignedInUser } from "@/features/auth"
 import { DEFAULT_CURRENCY, REPORT_FORMATS } from "@/shared/api/contracts.gen"
 import { CardContent, CardHeader } from "@/shared/components/card-parts"
 import { EmptyState } from "@/shared/components/empty-state"
@@ -35,6 +36,7 @@ export function ReportsPage() {
   const [month, setMonth] = useState(currentMonth)
   const [downloading, setDownloading] = useState<ReportFormat | null>(null)
   const report = useMonthlyReport(month)
+  const displayCurrency = useSignedInUser().data?.display_currency ?? DEFAULT_CURRENCY
   const retry = () => void report.refetch()
 
   async function handleDownload(format: ReportFormat) {
@@ -89,7 +91,7 @@ export function ReportsPage() {
     <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader
         title={t("page.title")}
-        description={t("page.description", { currency: report.data?.currency ?? DEFAULT_CURRENCY })}
+        description={t("page.description", { currency: report.data?.currency ?? displayCurrency })}
         actions={actions}
       />
       {report.data ? (

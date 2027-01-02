@@ -873,7 +873,7 @@ export interface components {
         };
         /**
          * BudgetChange
-         * @description A monthly limit, in major units (USD).
+         * @description A monthly limit, in major units of the owner's display currency.
          */
         BudgetChange: {
             /**
@@ -1147,6 +1147,13 @@ export interface components {
              */
             default_currency?: string;
             /**
+             * Display Currency
+             * @default USD
+             */
+            display_currency?: string;
+            /** Display Currency Locked At */
+            display_currency_locked_at?: string | null;
+            /**
              * Timezone
              * @default UTC
              */
@@ -1301,6 +1308,11 @@ export interface components {
             version: number;
             /** Base Amount Minor */
             base_amount_minor: number | null;
+            /**
+             * Base Currency
+             * @default USD
+             */
+            base_currency?: string;
             /** Exchange Rate */
             exchange_rate: string | null;
             /** Rate Date */
@@ -2007,6 +2019,11 @@ export interface components {
             version: number;
             /** Base Amount Minor */
             base_amount_minor: number | null;
+            /**
+             * Base Currency
+             * @default USD
+             */
+            base_currency?: string;
             /** Exchange Rate */
             exchange_rate: string | null;
             /** Rate Date */
@@ -2535,6 +2552,8 @@ export interface components {
              * @example USD
              */
             default_currency?: string;
+            /** Display Currency */
+            display_currency?: string | null;
             /**
              * Timezone
              * @default UTC

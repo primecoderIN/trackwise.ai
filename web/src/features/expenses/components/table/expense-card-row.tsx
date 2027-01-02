@@ -74,6 +74,7 @@ export function ExpenseCardRow({
               amount={expense.amount}
               currency={expense.currency}
               baseAmount={expense.base_amount}
+              baseCurrency={expense.base_currency}
               rate={expense.exchange_rate}
               rateDate={expense.rate_date}
             />
@@ -103,6 +104,7 @@ export function ExpenseCardRow({
                 amount={expense.amount}
                 currency={expense.currency}
                 baseAmount={expense.base_amount}
+                baseCurrency={expense.base_currency}
                 rate={expense.exchange_rate}
                 rateDate={expense.rate_date}
               />

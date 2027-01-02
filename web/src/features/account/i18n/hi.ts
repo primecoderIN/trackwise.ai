@@ -32,7 +32,10 @@ const hi: Translation<typeof en> = {
     languageDescription: "मेन्यू, पेज, त्रुटि संदेश और सहायक के जवाब इसी भाषा में दिखेंगे।",
     currencyTitle: "डिफ़ॉल्ट मुद्रा",
     currencyDescription:
-      "नया खर्च जोड़ते समय या सहायक से बात करते समय पहले से चुनी होती है। कुल योग और बजट {baseCurrency} में ट्रैक होते हैं।",
+      "नया खर्च जोड़ते समय या सहायक से बात करते समय पहले से चुनी होती है। कुल योग और बजट आपकी लॉक की गई डिस्प्ले मुद्रा ({displayCurrency}) में ट्रैक होते हैं।",
+    displayCurrencyTitle: "डिस्प्ले मुद्रा",
+    displayCurrencyDescription: "सभी कुल योग, डैशबोर्ड, बजट और रिपोर्ट के लिए उपयोग होती है। सेटअप के दौरान स्थायी रूप से लॉक।",
+    displayCurrencyLocked: "लॉक",
     timezoneTitle: "टाइमज़ोन",
     timezoneDescription: "आज की तारीख़, मासिक सारांश, बजट और रिपोर्ट के लिए उपयोग किया जाता है।",
     useBrowserTimezone: "ब्राउज़र टाइमज़ोन उपयोग करें ({zone})",

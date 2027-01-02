@@ -15,7 +15,9 @@ import { flexRender, useTable, type Row, type RowSelectionState } from "@tanstac
 import { useTranslations } from "next-intl"
 import { useCallback, useMemo, useState } from "react"
 
+import { useSignedInUser } from "@/features/auth"
 import { useCategoryLookup, useCategoryName } from "@/features/categories"
+import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
 import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { useLanguage } from "@/shared/i18n"
 import { useFormatters } from "@/shared/lib/use-formatters"
@@ -81,6 +83,7 @@ export function ExpensesTable({
   const deleting = useIsDeletingExpenses()
   const categoryName = useCategoryName()
   const categoryOf = useCategoryLookup()
+  const displayCurrency = useSignedInUser().data?.display_currency ?? DEFAULT_CURRENCY
   const categoryIconName = useCallback((id: number) => categoryOf(id)?.icon, [categoryOf])
   const [rowSelection, setRowSelection] = useSelectionOf(expenses)
 
@@ -115,13 +118,12 @@ export function ExpensesTable({
     () => (editor.editingId !== null ? (expenses.find((item) => item.id === editor.editingId) ?? null) : null),
     [expenses, editor.editingId],
   )
-  const pageTotalMinor = useMemo(
-    () =>
-      expenses.length > 0
-        ? expenses.reduce((sum, item) => sum + (item.base_amount_minor ?? item.amount_minor), 0)
-        : null,
-    [expenses],
-  )
+  const pageTotalMinor = useMemo(() => {
+    const matching = expenses.filter(
+      (item) => item.base_currency === displayCurrency && item.base_amount_minor !== null,
+    )
+    return matching.length > 0 ? matching.reduce((sum, item) => sum + (item.base_amount_minor ?? 0), 0) : null
+  }, [expenses, displayCurrency])
 
   const hasPaging = onOffsetChange !== undefined && pageSize > 0 && (total > pageSize || offset > 0)
   const currentPage = pageSize > 0 ? Math.floor(offset / pageSize) + 1 : 1
@@ -133,6 +135,7 @@ export function ExpensesTable({
         total={total}
         shown={expenses.length}
         pageTotalMinor={pageTotalMinor}
+        pageCurrency={displayCurrency}
         offset={offset}
         pageSize={pageSize}
         onOffsetChange={onOffsetChange}

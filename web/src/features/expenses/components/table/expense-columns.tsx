@@ -156,6 +156,7 @@ function dataColumns({
             amount={row.original.amount}
             currency={row.original.currency}
             baseAmount={row.original.base_amount}
+            baseCurrency={row.original.base_currency}
             rate={row.original.exchange_rate}
             rateDate={row.original.rate_date}
           />

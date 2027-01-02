@@ -1,23 +1,32 @@
 // A part of the expenses feature's table: the toolbar above (and pagination strip below) the table showing result
-// counts, visible page subtotal in BASE_CURRENCY, bulk delete controls, and numbered pagination. Used by ExpensesTable.
+// counts, visible page subtotal in the owner's display currency, bulk delete controls, and numbered pagination.
 
 import { Button } from "@primecoderin/fast-ui-react"
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
-import { BASE_CURRENCY } from "@/shared/api/contracts.gen"
+import { CURRENCY_EXPONENTS, DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
 import { useFormatters } from "@/shared/lib/use-formatters"
 import { SensitiveAmount } from "@/shared/privacy"
 
 const PART_SEPARATOR = " · "
+const DEFAULT_EXPONENT = 2
+
+function minorToMajorNumber(minor: number, currency: string): number {
+  const exponent =
+    currency in CURRENCY_EXPONENTS ? CURRENCY_EXPONENTS[currency as keyof typeof CURRENCY_EXPONENTS] : DEFAULT_EXPONENT
+  return minor / 10 ** exponent
+}
 
 interface ExpensesToolbarProps {
   /** How many expenses match the filters. */
   total: number
   /** How many of them are loaded on this page. */
   shown: number
-  /** Sum of shown rows in BASE_CURRENCY minor units (null hides subtotal). */
+  /** Sum of shown rows in `pageCurrency` minor units (null hides subtotal). */
   pageTotalMinor?: number | null
+  /** The currency code used for `pageTotalMinor`. */
+  pageCurrency?: string
   /** The index of the first shown row (0-based, for paging). */
   offset?: number
   /** How many rows fit on one page. */
@@ -40,6 +49,7 @@ export function ExpensesToolbar({
   total,
   shown,
   pageTotalMinor = null,
+  pageCurrency = DEFAULT_CURRENCY,
   offset = 0,
   pageSize = shown,
   onOffsetChange,
@@ -57,7 +67,7 @@ export function ExpensesToolbar({
         : null
   const pageTotalText =
     pageTotalMinor !== null && shown > 0
-      ? t("toolbar.pageTotal", { amount: formatMoney(pageTotalMinor / 100, BASE_CURRENCY) })
+      ? t("toolbar.pageTotal", { amount: formatMoney(minorToMajorNumber(pageTotalMinor, pageCurrency), pageCurrency) })
       : null
   const summaryParts = [
     t("toolbar.count", { count: total }),

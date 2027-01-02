@@ -1,10 +1,10 @@
 "use client"
 
-// The first-run welcome stepper dialog: splits onboarding into two focused steps
-// (1: Language & Region, 2: Budget, Assistant & explicit Terms consent) persisted on the server. Part of app/_frame/.
+// The first-run welcome stepper dialog: 3 focused steps
+// (1: Language, Currency & Timezone, 2: Budget, Assistant & Terms, 3: Review & Confirm permanent display currency).
 
 import { Button, Dialog, useAppToast } from "@primecoderin/fast-ui-react"
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { ArrowLeft, ArrowRight, Lock } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 
@@ -21,16 +21,17 @@ import { detectBrowserTimezone } from "@/shared/lib/timezones"
 import { useFormatters } from "@/shared/lib/use-formatters"
 import { useMessageOf } from "@/shared/lib/use-message-of"
 
+import { WelcomeReviewStep } from "./welcome-review-step"
 import { WelcomeExtrasSteps, WelcomeLanguageStep, WelcomeRegionStep, WelcomeTermsConsent } from "./welcome-steps"
 
-const TOTAL_STEPS = 2
+const TOTAL_STEPS = 3
 
 function initialWelcomeLanguage(user: SignedInUser, activeLanguage: Language): Language {
   return user.welcomed_at != null && isLanguage(user.preferred_language) ? user.preferred_language : activeLanguage
 }
 
-function initialWelcomeCurrency(user: SignedInUser): SupportedCurrency {
-  return isSupportedCurrency(user.default_currency) ? user.default_currency : DEFAULT_USER_CURRENCY
+function initialWelcomeCurrency(value: string | undefined): SupportedCurrency {
+  return isSupportedCurrency(value) ? value : DEFAULT_USER_CURRENCY
 }
 
 function initialWelcomeTimezone(user: SignedInUser): string {
@@ -56,9 +57,18 @@ function WelcomeDialogBody({
   const setBudget = useSetBudget()
   const assistant = useAssistant()
 
-  const [step, setStep] = useState<1 | 2>(1)
+  const alreadyLocked = user.display_currency_locked_at != null
+  const [step, setStep] = useState<1 | 2 | 3>(1)
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(() => initialWelcomeLanguage(user, language))
-  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(() => initialWelcomeCurrency(user))
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(() =>
+    initialWelcomeCurrency(user.default_currency),
+  )
+  const [displayCurrency, setDisplayCurrency] = useState<SupportedCurrency>(() =>
+    initialWelcomeCurrency(alreadyLocked ? user.display_currency : user.default_currency),
+  )
+  const [separateDisplay, setSeparateDisplay] = useState(
+    () => !alreadyLocked && user.display_currency !== user.default_currency,
+  )
   const [selectedTimezone, setSelectedTimezone] = useState<string>(() => initialWelcomeTimezone(user))
   const [budgetLimit, setBudgetLimit] = useState("")
   const [selectedPromptIndex, setSelectedPromptIndex] = useState<number | null>(null)
@@ -71,6 +81,11 @@ function WelcomeDialogBody({
     if (language !== selectedLanguage) void setLanguage(selectedLanguage).catch(() => undefined)
   }, [language, selectedLanguage, setLanguage])
 
+  const effectiveDisplayCurrency = alreadyLocked
+    ? initialWelcomeCurrency(user.display_currency)
+    : separateDisplay
+      ? displayCurrency
+      : selectedCurrency
   const busy = completeWelcome.isPending || setBudget.isPending
   const prompts = [t("welcome.prompt1", { amount: formatMoney("25", selectedCurrency) }), t("welcome.prompt2")]
 
@@ -80,19 +95,30 @@ function WelcomeDialogBody({
     setLanguage(code).catch(() => toast.error(tCommon("language.loadFailed", { language: LANGUAGES[code].name })))
   }
 
+  function chooseDefaultCurrency(next: SupportedCurrency) {
+    setSelectedCurrency(next)
+    if (!alreadyLocked && !separateDisplay) setDisplayCurrency(next)
+  }
+
+  function toggleSeparateDisplay(next: boolean) {
+    setSeparateDisplay(next)
+    if (!next) setDisplayCurrency(selectedCurrency)
+  }
+
   async function handleFinish(skipExtras: boolean) {
     if (!termsAccepted || busy) return
     try {
-      const trimmedBudget = budgetLimit.trim()
-      if (!skipExtras && trimmedBudget !== "" && Number(trimmedBudget) > 0) {
-        await setBudget.mutateAsync({ scope: null, limit: trimmedBudget })
-      }
       await completeWelcome.mutateAsync({
         terms_version: ACCOUNT.currentTermsVersion,
         preferred_language: selectedLanguage,
         default_currency: selectedCurrency,
+        display_currency: effectiveDisplayCurrency,
         timezone: selectedTimezone,
       })
+      const trimmedBudget = budgetLimit.trim()
+      if (!skipExtras && trimmedBudget !== "" && Number(trimmedBudget) > 0) {
+        await setBudget.mutateAsync({ scope: null, limit: trimmedBudget })
+      }
       onDismiss()
       const chosenPrompt = selectedPromptIndex !== null ? prompts[selectedPromptIndex] : null
       if (!skipExtras && chosenPrompt) {
@@ -109,9 +135,24 @@ function WelcomeDialogBody({
       <Button variant="primary" icon={<ArrowRight />} iconPosition="after" onClick={() => setStep(2)}>
         {t("welcome.next")}
       </Button>
-    ) : (
+    ) : step === 2 ? (
       <>
         <Button variant="subtle" icon={<ArrowLeft />} disabled={busy} onClick={() => setStep(1)} className="me-auto">
+          {t("welcome.back")}
+        </Button>
+        <Button
+          variant="primary"
+          disabled={!termsAccepted}
+          icon={<ArrowRight />}
+          iconPosition="after"
+          onClick={() => setStep(3)}
+        >
+          {t("welcome.reviewNext")}
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button variant="subtle" icon={<ArrowLeft />} disabled={busy} onClick={() => setStep(2)} className="me-auto">
           {t("welcome.back")}
         </Button>
         <Button variant="secondary" disabled={!termsAccepted || busy} onClick={() => void handleFinish(true)}>
@@ -119,12 +160,13 @@ function WelcomeDialogBody({
         </Button>
         <Button
           variant="primary"
+          icon={alreadyLocked ? undefined : <Lock />}
           disabled={!termsAccepted || busy}
           isLoading={busy}
           onClick={() => void handleFinish(false)}
-          className="min-w-28 justify-center"
+          className="min-w-36 justify-center"
         >
-          {busy ? t("welcome.saving") : t("welcome.finish")}
+          {busy ? t("welcome.saving") : alreadyLocked ? t("welcome.finish") : t("welcome.confirmAndLock")}
         </Button>
       </>
     )
@@ -145,21 +187,28 @@ function WelcomeDialogBody({
         <div className="flex gap-1.5" aria-hidden="true">
           <span className={`h-1.5 w-8 rounded-full ${step >= 1 ? "bg-primary" : "bg-muted"}`} />
           <span className={`h-1.5 w-8 rounded-full ${step >= 2 ? "bg-primary" : "bg-muted"}`} />
+          <span className={`h-1.5 w-8 rounded-full ${step >= 3 ? "bg-primary" : "bg-muted"}`} />
         </div>
         {step === 1 ? (
           <>
             <WelcomeLanguageStep selected={selectedLanguage} disabled={busy} onSelect={chooseLanguage} />
             <WelcomeRegionStep
               currency={selectedCurrency}
+              displayCurrency={effectiveDisplayCurrency}
+              separateDisplayCurrency={separateDisplay}
+              displayCurrencyLocked={alreadyLocked}
               timezone={selectedTimezone}
               disabled={busy}
-              onCurrencyChange={setSelectedCurrency}
+              onCurrencyChange={chooseDefaultCurrency}
+              onDisplayCurrencyChange={setDisplayCurrency}
+              onSeparateToggle={toggleSeparateDisplay}
               onTimezoneChange={setSelectedTimezone}
             />
           </>
-        ) : (
+        ) : step === 2 ? (
           <>
             <WelcomeExtrasSteps
+              displayCurrency={effectiveDisplayCurrency}
               budgetLimit={budgetLimit}
               prompts={prompts}
               selectedPromptIndex={selectedPromptIndex}
@@ -168,6 +217,15 @@ function WelcomeDialogBody({
             />
             <WelcomeTermsConsent language={selectedLanguage} accepted={termsAccepted} onChange={setTermsAccepted} />
           </>
+        ) : (
+          <WelcomeReviewStep
+            language={selectedLanguage}
+            defaultCurrency={selectedCurrency}
+            displayCurrency={effectiveDisplayCurrency}
+            timezone={selectedTimezone}
+            budgetLimit={budgetLimit}
+            alreadyLocked={alreadyLocked}
+          />
         )}
       </div>
     </Dialog>
@@ -175,15 +233,18 @@ function WelcomeDialogBody({
 }
 
 /**
- * First-run welcome flow dialog: opens automatically when the signed-in user hasn't completed onboarding or accepted
- * the current terms version yet.
+ * First-run welcome flow dialog: opens automatically when the signed-in user hasn't completed onboarding, locked
+ * their display currency, or accepted the current terms version yet.
  */
 export function WelcomeDialog({ onOpenChat }: { onOpenChat: () => void }) {
   const user = useSignedInUser().data
   const [dismissedForUser, setDismissedForUser] = useState<number | null>(null)
 
   if (!user) return null
-  const needsWelcome = user.welcomed_at == null || user.terms_version !== ACCOUNT.currentTermsVersion
+  const needsWelcome =
+    user.welcomed_at == null ||
+    user.display_currency_locked_at == null ||
+    user.terms_version !== ACCOUNT.currentTermsVersion
   if (!needsWelcome || dismissedForUser === user.id) return null
 
   return (

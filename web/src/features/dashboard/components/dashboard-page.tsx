@@ -5,6 +5,7 @@
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
+import { useSignedInUser } from "@/features/auth"
 import { useCategories } from "@/features/categories"
 import { useExpenses } from "@/features/expenses"
 import { DEFAULT_CURRENCY, LIMITS } from "@/shared/api/contracts.gen"
@@ -38,12 +39,13 @@ export function DashboardPage() {
   const trend = useMonthlyTrend(LIMITS.trendMonthsDefault)
   const recent = useExpenses({ limit: RECENT_COUNT })
   const categories = useCategories()
+  const displayCurrency = useSignedInUser().data?.display_currency ?? DEFAULT_CURRENCY
   const { failed, retrying, retry } = queryGroupStatus([summary, trend, recent, categories])
 
   const header = (
     <PageHeader
       title={t("page.title")}
-      description={t("page.description", { currency: summary.data?.currency ?? DEFAULT_CURRENCY })}
+      description={t("page.description", { currency: summary.data?.currency ?? displayCurrency })}
       mobileMode="inline-description"
       actions={<MonthPicker month={month} onChange={setMonth} maxMonth={currentMonth()} />}
     />

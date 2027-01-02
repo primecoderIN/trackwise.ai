@@ -1,7 +1,7 @@
 "use client"
 
-// Step sections for the first-run welcome stepper: language, default currency & timezone, optional budget with
-// currency prefix, assistant starter prompts, and explicit Terms & Privacy consent. Part of app/_frame/.
+// Step sections for the first-run welcome stepper: language, default & locked display currency, timezone, optional
+// budget prefixed with the chosen display currency, starter prompts, and explicit Terms & Privacy consent.
 
 import {
   Button,
@@ -11,17 +11,18 @@ import {
   TextField,
   type CardChoiceOption,
 } from "@primecoderin/fast-ui-react"
-import { Sparkles } from "lucide-react"
+import { Lock, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 
-import { ACCOUNT, BASE_CURRENCY } from "@/shared/api/contracts.gen"
+import { ACCOUNT } from "@/shared/api/contracts.gen"
 import { CurrencySelect } from "@/shared/components/currency-select"
 import { LabeledField } from "@/shared/components/labeled-field"
 import { TimezonePicker } from "@/shared/components/timezone-picker"
 import { localizedPath, ROUTES } from "@/shared/config/routes"
 import { LANGUAGE_CODES, LANGUAGES, type Language } from "@/shared/i18n"
-import type { SupportedCurrency } from "@/shared/lib/currencies"
+import { formatCurrencyLabel, type SupportedCurrency } from "@/shared/lib/currencies"
+import { useFormatters } from "@/shared/lib/use-formatters"
 
 /** Step 1A: pick the app's initial UI and account language. */
 export function WelcomeLanguageStep({
@@ -56,23 +57,34 @@ export function WelcomeLanguageStep({
   )
 }
 
-/** Step 1B: pick default currency (from SUPPORTED_CURRENCIES) and searchable IANA timezone. */
+/** Step 1B: pick default currency, optional separate locked display currency, and searchable IANA timezone. */
 export function WelcomeRegionStep({
   currency,
+  displayCurrency,
+  separateDisplayCurrency,
+  displayCurrencyLocked,
   timezone,
   disabled,
   onCurrencyChange,
+  onDisplayCurrencyChange,
+  onSeparateToggle,
   onTimezoneChange,
 }: {
   currency: SupportedCurrency
+  displayCurrency: SupportedCurrency
+  separateDisplayCurrency: boolean
+  displayCurrencyLocked: boolean
   timezone: string
   disabled: boolean
   onCurrencyChange: (next: SupportedCurrency) => void
+  onDisplayCurrencyChange: (next: SupportedCurrency) => void
+  onSeparateToggle: (next: boolean) => void
   onTimezoneChange: (next: string) => void
 }) {
   const t = useTranslations("app")
+  const { locale } = useFormatters()
   return (
-    <fieldset className="flex flex-col gap-2.5">
+    <fieldset className="flex flex-col gap-3">
       <legend className="text-sm font-semibold text-fg">{t("welcome.stepRegion")}</legend>
       <div className="grid gap-3.5 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
@@ -85,9 +97,7 @@ export function WelcomeRegionStep({
               ariaLabel={t("welcome.currencyLabel")}
             />
           </LabeledField>
-          <p className="text-xs leading-relaxed text-fg-secondary">
-            {t("welcome.currencyHint", { baseCurrency: BASE_CURRENCY })}
-          </p>
+          <p className="text-xs leading-relaxed text-fg-secondary">{t("welcome.currencyHint", { displayCurrency })}</p>
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -103,18 +113,63 @@ export function WelcomeRegionStep({
           <p className="text-xs leading-relaxed text-fg-secondary">{t("welcome.timezoneHint")}</p>
         </div>
       </div>
+
+      {displayCurrencyLocked ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-3 py-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-fg-secondary">
+            <Lock className="size-3.5" aria-hidden="true" />
+            {t("welcome.displayCurrencyLabel")}
+          </span>
+          <span className="font-semibold text-fg">{formatCurrencyLabel(displayCurrency, locale)}</span>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 rounded-lg border border-line bg-subtle p-3">
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5">
+              <CheckboxBox
+                checked={separateDisplayCurrency}
+                onCheckedChange={onSeparateToggle}
+                disabled={disabled}
+                aria-labelledby="welcome-separate-display-label"
+              />
+            </div>
+            <div className="grid gap-0.5">
+              <span id="welcome-separate-display-label" className="text-xs font-medium text-fg">
+                {t("welcome.separateDisplayCurrency")}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] text-fg-secondary">
+                <Lock className="size-3 shrink-0" aria-hidden="true" />
+                {t("welcome.displayCurrencyPermanentNote", { currency: displayCurrency })}
+              </span>
+            </div>
+          </div>
+          {separateDisplayCurrency && (
+            <LabeledField id="welcome-display-currency" label={t("welcome.displayCurrencyLabel")}>
+              <CurrencySelect
+                id="welcome-display-currency"
+                value={displayCurrency}
+                onChange={onDisplayCurrencyChange}
+                disabled={disabled}
+                ariaLabel={t("welcome.displayCurrencyLabel")}
+              />
+            </LabeledField>
+          )}
+        </div>
+      )}
     </fieldset>
   )
 }
 
-/** Step 2A: optional monthly budget (in BASE_CURRENCY) and starter assistant prompts. */
+/** Step 2A: optional monthly budget (in chosen `displayCurrency`) and starter assistant prompts. */
 export function WelcomeExtrasSteps({
+  displayCurrency,
   budgetLimit,
   prompts,
   selectedPromptIndex,
   onBudgetChange,
   onSelectPrompt,
 }: {
+  displayCurrency: SupportedCurrency
   budgetLimit: string
   prompts: readonly string[]
   selectedPromptIndex: number | null
@@ -126,13 +181,13 @@ export function WelcomeExtrasSteps({
     <>
       <TextField
         id="welcome-budget"
-        label={t("welcome.stepBudget", { currency: BASE_CURRENCY })}
+        label={t("welcome.stepBudget", { currency: displayCurrency })}
         hint={t("welcome.budgetHint")}
         inputMode="decimal"
         placeholder={t("welcome.budgetPlaceholder")}
         value={budgetLimit}
         onValueChange={onBudgetChange}
-        contentBefore={<span className="text-xs font-semibold text-fg-secondary">{BASE_CURRENCY}</span>}
+        contentBefore={<span className="text-xs font-semibold text-fg-secondary">{displayCurrency}</span>}
         size="small"
       />
 

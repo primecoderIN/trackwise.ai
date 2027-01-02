@@ -10,6 +10,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
 
+import { useSignedInUser } from "@/features/auth"
 import { DEFAULT_CURRENCY } from "@/shared/api/contracts.gen"
 import { EmptyState } from "@/shared/components/empty-state"
 import { MonthPicker } from "@/shared/components/month-picker"
@@ -46,6 +47,7 @@ export function CategoriesPage() {
   const [sortBy, setSortBy] = useState<SortMode>("spend")
   const categories = useCategories()
   const summary = useCategoryMonthlySummary(month)
+  const displayCurrency = useSignedInUser().data?.display_currency ?? DEFAULT_CURRENCY
   const { failed, retrying, retry } = queryGroupStatus([categories, summary])
 
   const rows = useMemo(() => {
@@ -97,7 +99,7 @@ export function CategoriesPage() {
     </div>
   )
 
-  const headerDescription = t("page.description", { currency: summary.data?.currency ?? DEFAULT_CURRENCY })
+  const headerDescription = t("page.description", { currency: summary.data?.currency ?? displayCurrency })
   if (!rows || !summary.data) {
     return (
       <div className="flex flex-col gap-3.5 md:gap-6">

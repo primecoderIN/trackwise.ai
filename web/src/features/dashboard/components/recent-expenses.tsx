@@ -85,6 +85,7 @@ export function RecentExpenses({ expenses }: { expenses: Expense[] }) {
                       amount={expense.amount}
                       currency={expense.currency}
                       baseAmount={expense.base_amount}
+                      baseCurrency={expense.base_currency}
                       rate={expense.exchange_rate}
                       rateDate={expense.rate_date}
                     />
