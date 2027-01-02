@@ -5,6 +5,7 @@ import { Button, Card, CheckboxBox } from "@primecoderin/fast-ui-react"
 import { CardContent, CardHeader } from "@/shared/components/card-parts"
 import { SkeletonBar } from "@/shared/components/skeleton-bar"
 import { HandCoins, Plus, QrCode, ReceiptText, UserRound, Users } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
@@ -16,6 +17,7 @@ import { useMessageOf } from "@/shared/lib/use-message-of"
 
 import type { GroupMember, SplitContact, SplitExpense } from "../api"
 import { useSplitExpenses, useSplitSettlements, useSplitsOverview } from "../queries"
+import { groupIdFromSearchParams, parseSplitAddAction, queryWithoutAddParam } from "../split-url-params"
 import { ActivityList } from "./activity/activity-list"
 import { PeopleList } from "./contacts/people-list"
 import { ContactDialog } from "./dialogs/contact-dialog"
@@ -40,30 +42,56 @@ interface SplitDialogState {
   editing: SplitExpense | null
 }
 
-function initialGroupFromUrl(): number | null {
-  if (typeof window === "undefined") return null
-  const param = new URLSearchParams(window.location.search).get("group")
-  const parsed = param ? Number(param) : Number.NaN
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
-}
-
 /** Signed-in Splits workspace page supporting Personal & Shared groups, People obligations, and Activity. */
 export function SplitsPage() {
   const t = useTranslations("splits")
   const messageOf = useMessageOf()
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const signedIn = useSignedInUser()
   const [tab, setTab] = useState<SplitsTab>("groups")
   const [includeArchived, setIncludeArchived] = useState(false)
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(initialGroupFromUrl)
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(() => groupIdFromSearchParams(searchParams))
 
+  const addAction = parseSplitAddAction(searchParams)
   const [myUpiOpen, setMyUpiOpen] = useState(false)
-  const [newGroupOpen, setNewGroupOpen] = useState(false)
+  const [newGroupOpen, setNewGroupOpen] = useState(() => addAction === "group")
   const [contactDialog, setContactDialog] = useState<{ open: boolean; editing: SplitContact | null }>({
     open: false,
     editing: null,
   })
-  const [splitDialog, setSplitDialog] = useState<SplitDialogState | null>(null)
-  const [settleDialog, setSettleDialog] = useState<{ key: number; preset: SettlePreset | null } | null>(null)
+  const [dialogSeq, setDialogSeq] = useState(1)
+  const [splitDialog, setSplitDialog] = useState<SplitDialogState | null>(() =>
+    addAction === "split"
+      ? { key: 0, groupId: groupIdFromSearchParams(searchParams), defaultCurrency: undefined, editing: null }
+      : null,
+  )
+  const [settleDialog, setSettleDialog] = useState<{ key: number; preset: SettlePreset | null } | null>(() =>
+    addAction === "settle" ? { key: 0, preset: null } : null,
+  )
+  const [lastAddAction, setLastAddAction] = useState(addAction)
+  if (addAction !== lastAddAction) {
+    setLastAddAction(addAction)
+    if (addAction === "group") {
+      setNewGroupOpen(true)
+    } else if (addAction === "split") {
+      const nextKey = dialogSeq + 1
+      setDialogSeq(nextKey)
+      setSplitDialog({ key: nextKey, groupId: selectedGroupId, defaultCurrency: undefined, editing: null })
+    } else if (addAction === "settle") {
+      const nextKey = dialogSeq + 1
+      setDialogSeq(nextKey)
+      setSettleDialog({ key: nextKey, preset: null })
+    }
+  }
+
+  function clearAddParam() {
+    if (!searchParams.has("add")) return
+    const nextQuery = queryWithoutAddParam(searchParams)
+    setLastAddAction(null)
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false })
+  }
   const [reminderDialog, setReminderDialog] = useState<{
     target: PaymentReminderTarget
     settlePreset?: SettlePreset
@@ -231,8 +259,12 @@ export function SplitsPage() {
             open={newGroupOpen}
             contacts={overview.data.contacts}
             editing={null}
-            onOpenChange={setNewGroupOpen}
+            onOpenChange={(open) => {
+              setNewGroupOpen(open)
+              if (!open) clearAddParam()
+            }}
             onCreated={(gid) => {
+              clearAddParam()
               setTab("groups")
               setSelectedGroupId(gid)
             }}
@@ -251,9 +283,14 @@ export function SplitsPage() {
               groupId={splitDialog.groupId}
               groupName={splitDialog.groupName}
               groupMembers={splitDialog.groupMembers}
-              defaultCurrency={splitDialog.defaultCurrency}
+              defaultCurrency={splitDialog.defaultCurrency ?? defaultCurrency}
               editing={splitDialog.editing}
-              onOpenChange={(open) => !open && setSplitDialog(null)}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setSplitDialog(null)
+                  clearAddParam()
+                }
+              }}
             />
           )}
           {settleDialog && (
@@ -263,7 +300,12 @@ export function SplitsPage() {
               contacts={overview.data.contacts}
               defaultCurrency={defaultCurrency}
               preset={settleDialog.preset}
-              onOpenChange={(open) => !open && setSettleDialog(null)}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setSettleDialog(null)
+                  clearAddParam()
+                }
+              }}
             />
           )}
           <PaymentQrDialog

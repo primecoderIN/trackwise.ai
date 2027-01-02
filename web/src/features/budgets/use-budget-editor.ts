@@ -15,11 +15,22 @@ import { useRemoveBudget, useSetBudget } from "./queries"
  * dialog on success with a toast, and on failure show the server's reason in a toast and keep it open. The page
  * reloads by itself: the mutations declare that budgets changed.
  */
-export function useBudgetEditor(scope: BudgetScope, currentLimit: string | null) {
+export function useBudgetEditor(
+  scope: BudgetScope,
+  currentLimit: string | null,
+  controlled?: { open?: boolean; onOpenChange?: (next: boolean) => void },
+) {
   const t = useTranslations("budgets")
   const messageOf = useMessageOf()
-  const [open, setOpen] = useState(false)
-  const [limit, setLimit] = useState("")
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = controlled?.open ?? uncontrolledOpen
+  const setOpen = controlled?.onOpenChange ?? setUncontrolledOpen
+  const [limit, setLimit] = useState(() => (open ? (currentLimit ?? "") : ""))
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) setLimit(currentLimit ?? "")
+  }
   const save = useSetBudget()
   const remove = useRemoveBudget()
 

@@ -15,7 +15,15 @@ import { BudgetFigures } from "./budget-figures"
 import { BudgetStateBadge } from "./budget-state-badge"
 
 /** The overall budget card: state badge, utilization ring, pace meter with legend, and limit dialog. */
-export function OverallCard({ status }: { status: BudgetStatus }) {
+export function OverallCard({
+  status,
+  dialogOpen,
+  onDialogOpenChange,
+}: {
+  status: BudgetStatus
+  dialogOpen?: boolean
+  onDialogOpenChange?: (next: boolean) => void
+}) {
   const t = useTranslations("budgets")
   const { formatMonth } = useFormatters()
   const { overall } = status
@@ -36,7 +44,14 @@ export function OverallCard({ status }: { status: BudgetStatus }) {
         </CardTitle>
         <CardDescription>{t("overall.description", { month: formatMonth(status.month) })}</CardDescription>
         <CardAction>
-          <BudgetDialog scope={null} name={name} currency={status.currency} currentLimit={overall.limit ?? null} />
+          <BudgetDialog
+            scope={null}
+            name={name}
+            currency={status.currency}
+            currentLimit={overall.limit ?? null}
+            open={dialogOpen}
+            onOpenChange={onDialogOpenChange}
+          />
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">

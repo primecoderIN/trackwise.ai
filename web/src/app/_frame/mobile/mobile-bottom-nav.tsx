@@ -1,7 +1,7 @@
 "use client"
 
-// Mobile-only (< 768px) bottom tab bar providing native-app thumb navigation: Home, Expenses, raised center "+ Add"
-// CTA, Splits, and More. Hidden on `md` and wider viewports so desktop sidebar navigation stays unchanged.
+// Mobile-only (< 768px) bottom tab bar providing native-app thumb navigation: Home, Expenses, raised center "+"
+// Quick-Add trigger, Splits, and More. Hidden on `md` and wider viewports so desktop sidebar navigation stays unchanged.
 // Part of app/_frame/mobile/.
 
 import { LayoutDashboard, MoreHorizontal, Plus, ReceiptText, Users, type LucideIcon } from "lucide-react"
@@ -15,11 +15,15 @@ import { cn } from "@/shared/lib/utils"
 import { isMorePagePath } from "../pages"
 
 interface MobileBottomNavProps {
+  /** Whether the center Quick-Add drawer is currently open. */
+  addOpen: boolean
+  /** Toggles the Quick-Add drawer. */
+  onToggleAdd: () => void
   /** Whether the secondary "More" navigation drawer is currently open. */
   moreOpen: boolean
   /** Toggles the secondary "More" navigation drawer. */
   onToggleMore: () => void
-  /** Closes the "More" drawer when tapping a primary route tab. */
+  /** Closes open mobile navigation/quick-add drawers when tapping a primary route tab. */
   onNavigate?: () => void
 }
 
@@ -75,11 +79,11 @@ function TabLink({
   )
 }
 
-/** Pinned mobile bottom tab bar (`md:hidden`) with raised center Add Expense action and safe-area home-indicator padding. */
-export function MobileBottomNav({ moreOpen, onToggleMore, onNavigate }: MobileBottomNavProps) {
+/** Pinned mobile bottom tab bar (`md:hidden`) with raised center Quick-Add menu trigger and safe-area padding. */
+export function MobileBottomNav({ addOpen, onToggleAdd, moreOpen, onToggleMore, onNavigate }: MobileBottomNavProps) {
   const pathname = usePathname()
   const t = useTranslations("app")
-  const moreActive = moreOpen || isMorePagePath(pathname)
+  const moreActive = !addOpen && (moreOpen || isMorePagePath(pathname))
 
   return (
     <nav
@@ -91,27 +95,31 @@ export function MobileBottomNav({ moreOpen, onToggleMore, onNavigate }: MobileBo
           <TabLink
             key={tab.path}
             tab={tab}
-            active={!moreOpen && matchesRoute(pathname, tab.path)}
+            active={!moreOpen && !addOpen && matchesRoute(pathname, tab.path)}
             label={t(`mobileNav.${tab.labelKey}`)}
             onNavigate={onNavigate}
           />
         ))}
 
         <div className="-mt-4 flex flex-col items-center">
-          <Link
-            href={`${ROUTES.expenses}?add=1`}
-            onClick={onNavigate}
-            aria-label={t("topBar.addExpense")}
+          <button
+            type="button"
+            onClick={onToggleAdd}
+            aria-expanded={addOpen}
+            aria-label={t("quickAdd.openLabel")}
             className="flex size-11 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-primary transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
-            <Plus className="size-5 stroke-[2.5]" aria-hidden="true" />
-          </Link>
+            <Plus
+              className={cn("size-5 stroke-[2.5] transition-transform duration-200", addOpen && "rotate-45")}
+              aria-hidden="true"
+            />
+          </button>
           <span className="mt-0.5 text-[11px] leading-tight font-medium text-fg-secondary">{t("mobileNav.add")}</span>
         </div>
 
         <TabLink
           tab={SPLIT_TAB}
-          active={!moreOpen && matchesRoute(pathname, SPLIT_TAB.path)}
+          active={!moreOpen && !addOpen && matchesRoute(pathname, SPLIT_TAB.path)}
           label={t(`mobileNav.${SPLIT_TAB.labelKey}`)}
           onNavigate={onNavigate}
         />

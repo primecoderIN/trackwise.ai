@@ -2,6 +2,7 @@
 // app/(client)/(app)/budgets/page.tsx, draws it through the lazy BudgetsPage in index.ts). Uses the shared MonthPicker.
 
 import { Card } from "@primecoderin/fast-ui-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 
@@ -26,9 +27,27 @@ import { OverallCard } from "./overall-card"
 export function BudgetsPage() {
   const t = useTranslations("budgets")
   const messageOf = useMessageOf()
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const addParam = searchParams.get("add")
+  const [overallOpen, setOverallOpen] = useState(() => addParam === "overall")
+  const [lastAddParam, setLastAddParam] = useState(addParam)
+  if (addParam !== lastAddParam) {
+    setLastAddParam(addParam)
+    if (addParam === "overall") setOverallOpen(true)
+  }
   const [month, setMonth] = useState(currentMonth)
   const status = useBudgetStatus(month)
   const retry = () => void status.refetch()
+
+  function handleOverallOpenChange(next: boolean) {
+    setOverallOpen(next)
+    if (!next && searchParams.get("add") === "overall") {
+      setLastAddParam(null)
+      router.replace(pathname, { scroll: false })
+    }
+  }
 
   return (
     <div className="flex flex-col gap-3.5 md:gap-6">
@@ -43,7 +62,7 @@ export function BudgetsPage() {
           {status.isError && (
             <RefreshNotice message={messageOf(status.error)} onRetry={retry} retrying={status.isFetching} />
           )}
-          <OverallCard status={status.data} />
+          <OverallCard status={status.data} dialogOpen={overallOpen} onDialogOpenChange={handleOverallOpenChange} />
           <CategoryBudgets status={status.data} />
         </>
       ) : status.isError ? (

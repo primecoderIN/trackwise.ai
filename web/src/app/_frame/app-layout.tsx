@@ -25,6 +25,7 @@ import { AssistantModals } from "./assistant-modals"
 import { CommandPalette } from "./command-palette"
 import { MobileBottomNav } from "./mobile/mobile-bottom-nav"
 import { MobileMoreDrawer } from "./mobile/mobile-more-drawer"
+import { MobileQuickAddDrawer } from "./mobile/mobile-quick-add-drawer"
 import { SPLIT_CHAT_GUTTER, TopBar, WORKSPACE_GUTTER } from "./top-bar"
 import { useAssistantUiBridge } from "./use-assistant-ui-bridge"
 import { useSyncUserLanguage } from "./use-sync-user-language"
@@ -77,6 +78,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   useSyncUserLanguage()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const mobileNav = useDisclosure()
+  const quickAdd = useDisclosure()
   const chat = useDisclosure()
   const palette = useDisclosure()
   const compactChat = useMediaQuery(COMPACT_CHAT_QUERY)
@@ -159,7 +161,25 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <AppSidebar collapsed={sidebarCollapsed} />
       </aside>
 
-      {compactNav && <MobileMoreDrawer open={mobileNav.open} onOpenChange={mobileNav.onOpenChange} />}
+      {compactNav && (
+        <>
+          <MobileMoreDrawer
+            open={mobileNav.open}
+            onOpenChange={(next) => {
+              if (next) quickAdd.onClose()
+              mobileNav.onOpenChange(next)
+            }}
+          />
+          <MobileQuickAddDrawer
+            open={quickAdd.open}
+            onOpenChange={(next) => {
+              if (next) mobileNav.onClose()
+              quickAdd.onOpenChange(next)
+            }}
+            onOpenAssistant={chat.onOpen}
+          />
+        </>
+      )}
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
@@ -190,7 +210,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
           panels={panels}
         />
 
-        <MobileBottomNav moreOpen={mobileNav.open} onToggleMore={mobileNav.onToggle} onNavigate={mobileNav.onClose} />
+        <MobileBottomNav
+          addOpen={quickAdd.open}
+          onToggleAdd={() => {
+            if (!quickAdd.open) mobileNav.onClose()
+            quickAdd.onToggle()
+          }}
+          moreOpen={mobileNav.open}
+          onToggleMore={() => {
+            if (!mobileNav.open) quickAdd.onClose()
+            mobileNav.onToggle()
+          }}
+          onNavigate={() => {
+            mobileNav.onClose()
+            quickAdd.onClose()
+          }}
+        />
 
         {compactChat && (
           <Drawer

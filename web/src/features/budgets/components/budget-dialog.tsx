@@ -19,14 +19,18 @@ interface BudgetDialogProps {
   currency: string
   /** The limit now (major units, "2000.00"), or null when there's none. */
   currentLimit: string | null
+  /** Optional controlled open state (used for `/budgets?add=overall` deep-links). */
+  open?: boolean
+  /** Optional controlled open-state callback. */
+  onOpenChange?: (next: boolean) => void
 }
 
 /** The button (its name says which budget, for screen readers) and the dialog: the limit, Save, and Remove. */
-export function BudgetDialog({ scope, name, currency, currentLimit }: BudgetDialogProps) {
+export function BudgetDialog({ scope, name, currency, currentLimit, open, onOpenChange }: BudgetDialogProps) {
   const t = useTranslations("budgets")
   const tCommon = useTranslations("common")
   const formId = useId()
-  const editor = useBudgetEditor(scope, currentLimit)
+  const editor = useBudgetEditor(scope, currentLimit, { open, onOpenChange })
   const hasLimit = currentLimit !== null
   const busy = editor.saving || editor.removing
 
