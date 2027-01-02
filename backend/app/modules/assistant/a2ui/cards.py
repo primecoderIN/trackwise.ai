@@ -1,12 +1,7 @@
 """Ready-made A2UI cards, built by code from the tools' typed results (not by the model), in the request's language.
 
-Presentation layer. The AG-UI adapter (api/agui_stream.py) asks card_for() for a card after each
-successful tool call, and approval_card() for a delete waiting for Approve. The month's summary card is in
-summary_card.py, the monthly report's in report_card.py, the budgets' (and a save's budget alerts) in budget_card.py;
-parts.py has what every card is built with (surface ids, "#14").
-
-Every value shown comes from the tool's actual result and is placed in a Text: data to show,
-never instructions or markup.
+Presentation layer. The AG-UI adapter (api/agui_stream.py) asks card_for() for a card after each successful tool call,
+and approval_card() (re-exported from approval_cards.py) for an action awaiting Approve / Cancel.
 """
 
 import logging
@@ -19,18 +14,15 @@ from pydantic import BaseModel, ValidationError
 from app.core.i18n import Language, format_day, text
 from app.core.money import format_money
 from app.modules import budgets, reports
+from app.modules.assistant.a2ui.approval_cards import approval_card
 from app.modules.assistant.a2ui.budget_card import alert_texts, budget_card
 from app.modules.assistant.a2ui.models import (
     ROOT_ID,
-    Action,
-    ActionName,
-    Button,
     Card,
     Column,
     Component,
     CreateSurfaceMessage,
     Divider,
-    EventAction,
     List,
     Row,
     Text,
@@ -52,10 +44,7 @@ from app.modules.mcp import (
 
 logger = logging.getLogger(__name__)
 
-# A list card shows at most this many rows; the rest are summed up in one line.
 MAX_LIST_ROWS = 10
-
-# Draws one tool's typed result as a card, in the given language.
 CardBuilder = Callable[[Any, Language], CreateSurfaceMessage]
 
 
@@ -65,14 +54,9 @@ def _expense_card(
     expense: ExpenseView,
     language: Language,
     footer: str | None = None,
-    extra: list[Component] | None = None,
 ) -> CreateSurfaceMessage:
-    """One expense: a small title with its id, the amount, the merchant, then category and date.
-
-    `extra` adds components at the bottom of the card; the first one is the one placed there.
-    """
+    """One expense: a small title with its id, the amount, the merchant, then category and date."""
     body = ["header", "amount", "merchant", "divider", "details"] + (["footer"] if footer else [])
-    body += [extra[0].id] if extra else []
     components: list[Component] = [
         Card(id=ROOT_ID, child="body"),
         Column(id="body", children=body),
@@ -88,42 +72,12 @@ def _expense_card(
     ]
     if footer:
         components.append(Text(id="footer", text=footer, variant="caption"))
-    components += extra or []
     return surface(surface_id, components)
-
-
-def _button(id: str, label: str, name: ActionName, user_message: str, primary: bool = False) -> list[Component]:
-    """A Button and its label. The click reads as `user_message` in the chat."""
-    event = EventAction(name=name, user_message=user_message)
-    return [
-        Button(id=id, child=f"{id}_label", action=Action(event=event), variant="primary" if primary else None),
-        Text(id=f"{id}_label", text=label),
-    ]
-
-
-def approval_card(approval_id: str, expense: ExpenseView, language: Language) -> CreateSurfaceMessage:
-    """What a delete would remove, with Approve and Cancel, in `language`.
-
-    The surface id IS the approval's id: the server looks the click up by it in its own records, so the
-    browser can't change what gets deleted. Nothing is deleted unless Approve is pressed. The buttons'
-    labels and messages are only shown: the click is recognised by its action's name, never by its words.
-    """
-    t = partial(text, language)  # t(key, **values): a text in the request's language
-    ref = expense_ref(expense.id)
-    approve = t(ChatText.DELETE_APPROVE_MESSAGE, ref=ref)
-    cancel = t(ChatText.DELETE_CANCEL_MESSAGE, ref=ref)
-    buttons = [
-        Row(id="decision", children=["approve", "cancel"]),
-        *_button("approve", t(ChatText.DELETE_APPROVE), ActionName.APPROVE_DELETE, approve, primary=True),
-        *_button("cancel", t(ChatText.DELETE_CANCEL), ActionName.CANCEL_DELETE, cancel),
-    ]
-    footer = t(ChatText.DELETE_FOOTER)
-    return _expense_card(approval_id, t(ChatText.DELETE_TITLE), expense, language, footer, buttons)
 
 
 def expense_list_card(search: ExpenseSearch, language: Language) -> CreateSurfaceMessage:
     """The expenses a search found, newest first: merchant, id, category and date, and the amount."""
-    t = partial(text, language)  # t(key, **values): a text in the request's language
+    t = partial(text, language)
     count = search.count
     shown = search.expenses[:MAX_LIST_ROWS]
     title = t(ChatText.LIST_NONE) if count == 0 else t(ChatText.LIST_FOUND, count=count)
@@ -152,13 +106,12 @@ def expense_list_card(search: ExpenseSearch, language: Language) -> CreateSurfac
 
 
 def _single(prefix: str, title: ChatText, pick: Callable[[Any], ExpenseView]) -> CardBuilder:
-    """A card builder for a result holding one expense: `pick` finds it, the card shows it under `title`."""
+    """A card builder for a result holding one expense."""
     return lambda result, language: _expense_card(new_surface_id(prefix), text(language, title), pick(result), language)
 
 
 def _saved(prefix: str, title: ChatText, pick: Callable[[Any], ExpenseView]) -> CardBuilder:
-    """Like _single, for a save (add_expense, update_expense): the budgets it pushed near or over their limit are the
-    card's footer (D211)."""
+    """Like _single, for a save (`add_expense`, `update_expense`) with budget alerts in the footer (D211)."""
 
     def build(result: ExpenseSaved | ExpenseUpdated, language: Language) -> CreateSurfaceMessage:
         footer = " ".join(alert_texts(result.budget_alerts, language)) or None
@@ -167,8 +120,8 @@ def _saved(prefix: str, title: ChatText, pick: Callable[[Any], ExpenseView]) -> 
     return build
 
 
-# Which successful tool results get a card: the result's model, and how to draw it.
-_CARDS: dict[ToolName, tuple[type[BaseModel], CardBuilder]] = {
+# Registry of tool result cards; later slices register additional cards via register_card().
+_CARDS: dict[str, tuple[type[BaseModel], CardBuilder]] = {
     ToolName.ADD_EXPENSE: (ExpenseSaved, _saved("expense_saved", ChatText.EXPENSE_SAVED, lambda r: r.saved)),
     ToolName.UPDATE_EXPENSE: (
         ExpenseUpdated,
@@ -187,15 +140,21 @@ _CARDS: dict[ToolName, tuple[type[BaseModel], CardBuilder]] = {
 }
 
 
+def register_card(tool_name: str, model: type[BaseModel], builder: CardBuilder) -> None:
+    """Register an A2UI card builder for a tool's typed result model."""
+    _CARDS[tool_name] = (model, builder)
+
+
 def card_for(tool_name: str, data: dict[str, Any] | None, language: Language) -> CreateSurfaceMessage | None:
     """The card for a successful tool call's structured result, in `language`; None if that tool has no card."""
     if tool_name not in _CARDS or data is None:
         return None
-    model, build = _CARDS[ToolName(tool_name)]
+    model, build = _CARDS[tool_name]
     try:
         return build(model.model_validate(data), language)
     except (ValidationError, ArithmeticError, KeyError, ValueError) as exc:
-        # The card is a bonus on top of the text reply: if the result isn't what we expect, or a text can't be
-        # written (a catalog or formatting mistake), skip it rather than fail a run whose tool already ran.
         logger.warning("no A2UI card for %s: %s", tool_name, exc)
         return None
+
+
+__all__ = ["CardBuilder", "approval_card", "card_for", "expense_list_card", "register_card"]

@@ -36,14 +36,14 @@ from app.modules.assistant.agent.events import AgentEvent, FormRequested, TextDe
 from app.modules.assistant.agent.prompts import system_instruction
 from app.modules.assistant.agent.surfaces import CallHandler, CallOutcome, Surface
 from app.modules.assistant.agent.tool_runs import run_and_report
+from app.modules.assistant.agent.ui_models import UiContextSnapshot
 from app.modules.assistant.i18n import ChatText
 from app.modules.assistant.tools.port import ExpenseTools, ToolsUnavailableError
 
 logger = logging.getLogger(__name__)
 
-# Each step is one round trip to the model. A cap stops a confused model from looping forever,
-# burning quota and keeping the request open.
-MAX_STEPS = 5
+# Each step is one round trip to the model. 8 steps allows multi-tool split/settings workflows while staying bounded.
+MAX_STEPS = 8
 # Recording and looking up expenses is simple bookkeeping. With deeper thinking, a single step
 # took 40-60+ seconds in testing; "low" keeps the conversation responsive.
 REASONING_EFFORT = ReasoningEffort.LOW
@@ -139,6 +139,7 @@ class Agent:
         language: Language,
         *,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        ui_context: UiContextSnapshot | None = None,
     ) -> Iterator[AgentEvent]:
         """Answer one user message, as events: TextDelta pieces, tool events, cards and forms, and finally a
         TurnFinished with the whole reply, the tools used and the messages to store.
@@ -150,7 +151,7 @@ class Agent:
         logger.info("user message (%d characters, %d earlier messages)", len(message), len(history))
         logger.debug("  message: %s", message)
         try:
-            setup = self._prepare(today, surface, language, default_currency=default_currency)
+            setup = self._prepare(today, surface, language, default_currency=default_currency, ui_context=ui_context)
         except ToolsUnavailableError as exc:
             # Without tools the model could only guess, so answer honestly without asking it.
             logger.warning("tools unavailable, not calling the model: %s", exc)
@@ -165,15 +166,17 @@ class Agent:
         language: Language,
         *,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        ui_context: UiContextSnapshot | None = None,
     ) -> _Setup:
-        """What this turn offers the model: the tools (the surface's choice of them, then the extensions'), the system
-        instruction, and the calls handled in place. Raises ToolsUnavailableError if the tools can't be listed."""
-        # What the assistant can do comes from the tools, not from this code.
+        """What this turn offers the model: the tools, the system instruction, and calls handled in place."""
         tool_specs = self.tools.specs()
         category_names = self.tools.category_names()
         specs = surface.tool_specs(tool_specs) + [spec for extension in self.extensions for spec in extension.specs()]
-        # The extensions' rules only when they offer something: without them the instruction is as before.
         extra = [rule for extension in self.extensions for rule in extension.rules()]
+        if ui_context is not None:
+            ui_line = ui_context.prompt_line()
+            if ui_line:
+                extra.append(ui_line)
         instruction = system_instruction(
             today,
             category_names,
@@ -182,9 +185,13 @@ class Agent:
             extra,
             default_currency=default_currency,
         )
-        # The form is shown on either surface: a model may ask for one even where the tool wasn't offered.
         form = partial(_show_form, category_names, today, language, default_currency)
-        handlers: dict[str, CallHandler] = {a2ui.SHOW_FORM_TOOL_NAME: form, **surface.call_handlers(self.tools)}
+        split_form = partial(_show_split_form, category_names, today, language, default_currency)
+        handlers: dict[str, CallHandler] = {
+            a2ui.SHOW_FORM_TOOL_NAME: form,
+            a2ui.SHOW_SPLIT_FORM_TOOL_NAME: split_form,
+            **surface.call_handlers(self.tools),
+        }
         for extension in self.extensions:
             handlers.update(extension.handlers())
         return _Setup(specs=specs, instruction=instruction, handlers=handlers)
@@ -256,6 +263,23 @@ def _show_form(
         call.arguments, category_names, today, language, default_currency=default_currency
     )
     logger.info("  form shown (%s)", source)
+    yield FormRequested(form=form, source=source)
+    result = ToolResult(call_id=call.call_id, name=call.name, output=FORM_ON_SCREEN)
+    return CallOutcome(result=result, summary=None, ends_turn=True)
+
+
+def _show_split_form(
+    category_names: list[str],
+    today: date,
+    language: Language,
+    default_currency: str,
+    call: ToolCall,
+) -> Generator[AgentEvent, None, CallOutcome]:
+    """show_split_form: put an interactive split-expense form on screen and end the turn."""
+    form, source = a2ui.split_form_from_call(
+        call.arguments, category_names, today, language, default_currency=default_currency
+    )
+    logger.info("  split form shown (%s)", source)
     yield FormRequested(form=form, source=source)
     result = ToolResult(call_id=call.call_id, name=call.name, output=FORM_ON_SCREEN)
     return CallOutcome(result=result, summary=None, ends_turn=True)

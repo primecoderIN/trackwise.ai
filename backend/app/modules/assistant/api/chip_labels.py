@@ -9,6 +9,11 @@ from dataclasses import dataclass
 
 from app.core.i18n import Language, text
 from app.modules.assistant.agent.events import ToolIntent
+from app.modules.assistant.agent.ui_tools import (
+    CONTROL_WORKSPACE_UI,
+    CREATE_GROUP_INVITE_WEB,
+    UPDATE_UI_APPEARANCE,
+)
 from app.modules.assistant.api.protocol import ToolLabels
 from app.modules.assistant.delegation import ASK_CURRENCY, ASK_INSIGHTS
 from app.modules.assistant.i18n import ChatText
@@ -77,6 +82,25 @@ TOOL_CHIPS: dict[str, _ChipTexts] = {
         done=ChatText.CHIP_SET_BUDGET_DONE,
         failed=ChatText.CHIP_SET_BUDGET_FAILED,
     ),
+    ToolName.REMOVE_BUDGET: _ChipTexts(
+        running=ChatText.CHIP_SET_BUDGET_RUNNING,
+        done=ChatText.CHIP_SET_BUDGET_DONE,
+        failed=ChatText.CHIP_SET_BUDGET_FAILED,
+    ),
+    ToolName.GET_SPENDING_TREND: _ChipTexts(
+        running=ChatText.CHIP_TREND_RUNNING,
+        done=ChatText.CHIP_TREND_DONE,
+        failed=ChatText.CHIP_TREND_FAILED,
+    ),
+    UPDATE_UI_APPEARANCE: _ChipTexts(
+        running=ChatText.CHIP_UI_RUNNING, done=ChatText.CHIP_UI_DONE, failed=ChatText.CHIP_UI_FAILED
+    ),
+    CONTROL_WORKSPACE_UI: _ChipTexts(
+        running=ChatText.CHIP_UI_RUNNING, done=ChatText.CHIP_UI_DONE, failed=ChatText.CHIP_UI_FAILED
+    ),
+    CREATE_GROUP_INVITE_WEB: _ChipTexts(
+        running=ChatText.CHIP_SPLITS_RUNNING, done=ChatText.CHIP_SPLITS_DONE, failed=ChatText.CHIP_SPLITS_FAILED
+    ),
     # Not MCP tools: the agents the model delegates to (delegation/, D206), each with its own texts.
     ASK_INSIGHTS: _ChipTexts(
         running=ChatText.CHIP_INSIGHTS_RUNNING,
@@ -118,6 +142,14 @@ def labels_for(name: str, intent: ToolIntent, language: Language) -> ToolLabels:
     chip = TOOL_CHIPS.get(name)
     if chip is not None:
         return chip.write(language)
+    if "account" in name or "token" in name:
+        return _ChipTexts(
+            ChatText.CHIP_ACCOUNT_RUNNING, ChatText.CHIP_ACCOUNT_DONE, ChatText.CHIP_ACCOUNT_FAILED
+        ).write(language)
+    if "split" in name or "settlement" in name or "invite" in name:
+        return _ChipTexts(ChatText.CHIP_SPLITS_RUNNING, ChatText.CHIP_SPLITS_DONE, ChatText.CHIP_SPLITS_FAILED).write(
+            language
+        )
     return ANY_TOOL_CHIP.write(language, tool=name.replace("_", " "))
 
 

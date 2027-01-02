@@ -28,14 +28,20 @@ from app.modules import conversations, receipts
 from app.modules.assistant.agent.agent import Agent
 from app.modules.assistant.agent.events import AgentEvent, TurnFinished
 from app.modules.assistant.agent.surfaces import Surface, TextChat, WebPanel
+from app.modules.assistant.agent.ui_models import UiContextSnapshot
 from app.modules.assistant.application.decisions import approval_turn
 from app.modules.assistant.application.receipt_turn import receipt_turn
-from app.modules.assistant.approvals import ExpenseSnapshot, RequestApproval, RestoreApproval, TakeApproval
+from app.modules.assistant.approvals import (
+    ApprovalPayload,
+    DeleteConversationSnapshot,
+    RequestApproval,
+    RestoreApproval,
+    TakeApproval,
+)
 from app.modules.assistant.delegation import AgentDirectory, Delegator
 from app.modules.assistant.receipt_agent.port import ReceiptReader
 from app.modules.assistant.skills import SkillTool
 from app.modules.assistant.tools.port import ExpenseTools
-from app.modules.mcp import ExpenseView
 
 logger = logging.getLogger(__name__)
 
@@ -83,16 +89,11 @@ class Assistant:
         save = conversations.AppendTurn(owner_id=owner_id, thread_id=thread_id, turn=turn, messages=finished.messages)
         self.bus.execute(save)
 
-    def _request_approval(self, owner_id: int, thread_id: str, expense: ExpenseView) -> str:
-        """Record a new delete card for the owner's thread, showing `expense`, and return its id.
-
-        The web panel calls this (as its `request_approval`) just before it sends the card. The id is random,
-        so it can't be guessed from another card's; the record is committed at once, on its own.
-        """
+    def _request_approval(self, owner_id: int, thread_id: str, payload: ApprovalPayload) -> str:
+        """Record a new confirmation card for `owner_id`'s thread and return its `approval_id`."""
         approval_id = f"{APPROVAL_PREFIX}_{uuid4().hex}"
-        snapshot = ExpenseSnapshot.of(expense)
         self.bus.execute(
-            RequestApproval(owner_id=owner_id, thread_id=thread_id, approval_id=approval_id, expense=snapshot)
+            RequestApproval(owner_id=owner_id, thread_id=thread_id, approval_id=approval_id, payload=payload)
         )
         return approval_id
 
@@ -108,6 +109,7 @@ class Assistant:
         is_user_text: bool = True,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        ui_context: UiContextSnapshot | None = None,
     ) -> Iterator[AgentEvent]:
         """Answer one message in the owner's thread on `surface`, saving the turn when it finishes. Yields its
         events.
@@ -130,7 +132,9 @@ class Assistant:
         extensions = (delegator, SkillTool(self.skills))
         tools = self.tools.acting_for(owner_id, timezone=timezone, default_currency=default_currency)
         agent = Agent(llm=self.llm, tools=tools, extensions=extensions)
-        for event in agent.run(text, today, history, surface, language, default_currency=default_currency):
+        for event in agent.run(
+            text, today, history, surface, language, default_currency=default_currency, ui_context=ui_context
+        ):
             if isinstance(event, TurnFinished):
                 self._save(owner_id, thread_id, turn, event)
             yield event
@@ -146,14 +150,16 @@ class Assistant:
         is_user_text: bool = True,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        ui_context: UiContextSnapshot | None = None,
     ) -> Iterator[AgentEvent]:
-        """Answer one of the owner's messages in the web panel, in `language`. A thread they don't have yet starts
-        a new conversation, even if another person uses the same id: threads are per person (D190).
-
-        There, forms and cards are shown, and every delete waits for the user's Approve on a card
-        recorded in this thread.
-        """
-        panel = WebPanel(request_approval=lambda expense: self._request_approval(owner_id, thread_id, expense))
+        """Answer one of the owner's messages in the web panel, in `language`."""
+        panel = WebPanel(
+            request_approval=lambda payload: self._request_approval(owner_id, thread_id, payload),
+            bus=self.bus,
+            owner_id=owner_id,
+            thread_id=thread_id,
+            ui_context=ui_context,
+        )
         return self._answer(
             owner_id,
             thread_id,
@@ -164,6 +170,7 @@ class Assistant:
             is_user_text=is_user_text,
             timezone=timezone,
             default_currency=default_currency,
+            ui_context=ui_context,
         )
 
     def read_receipt(
@@ -216,7 +223,15 @@ class Assistant:
         try:
             turn = self._next_turn(owner_id, thread_id)
             tools = self.tools.acting_for(owner_id, timezone=timezone, default_currency=default_currency)
-            events = list(approval_turn(card.expense if card else None, approved, tools, language))
+            events = list(
+                approval_turn(
+                    card.payload if card else None,
+                    approved,
+                    tools,
+                    language,
+                    direct_executor=lambda p: self._execute_direct_approval(owner_id, p),
+                )
+            )
             finished = events[-1]
             assert isinstance(finished, TurnFinished)
             self._save(owner_id, thread_id, turn, finished)
@@ -229,6 +244,21 @@ class Assistant:
                 self.bus.execute(restore)
             raise
         yield from events
+
+    def _execute_direct_approval(self, owner_id: int, payload: ApprovalPayload) -> bool:
+        """Execute an assistant-owned approval action (such as deleting stored conversation threads)."""
+        if isinstance(payload, DeleteConversationSnapshot):
+            delete_cls = getattr(conversations, "DeleteConversation", None)
+            if delete_cls is not None:
+                self.bus.execute(
+                    delete_cls(
+                        owner_id=owner_id,
+                        thread_id=None if payload.delete_all else payload.target_thread_id,
+                        delete_all=payload.delete_all,
+                    )
+                )
+                return True
+        return False
 
     def chat(
         self,

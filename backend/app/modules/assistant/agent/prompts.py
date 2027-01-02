@@ -16,7 +16,7 @@ from decimal import Decimal
 from app.core.i18n import LANGUAGES, Language
 from app.core.money import BASE_CURRENCY, DEFAULT_USER_CURRENCY, format_money
 from app.modules.assistant import a2ui
-from app.modules.mcp import CONFIRM_ARGUMENT, ToolName
+from app.modules.mcp import CONFIRM_ARGUMENT
 
 # ---------- rules for text chat (POST /chat): no forms, no cards, no buttons ----------
 
@@ -25,9 +25,8 @@ ASK_FOR_MISSING = (
 )
 # Text chat has no Approve button, so the confirmation has to come in words, after the model showed the expense.
 CONFIRM_DELETE_IN_WORDS = (
-    f"Before deleting, call {ToolName.GET_EXPENSE}, tell the user what would be deleted, and ask them to "
-    f"confirm. Call {ToolName.DELETE_EXPENSE} with {CONFIRM_ARGUMENT}=true only when the user's message "
-    "clearly confirms it."
+    f"Before deleting or revoking anything, look it up first, tell the user what would change, and ask them to "
+    f"confirm. Pass {CONFIRM_ARGUMENT}=true only when the user's message clearly confirms it."
 )
 # Text chat shows no cards, so there's nothing to say about them (the empty line is stripped off the end).
 NO_CARDS = ""
@@ -36,9 +35,12 @@ NO_CARDS = ""
 
 # Human in the loop: in the web panel only the user's Approve deletes, so the model is told it can't.
 DELETE_NEEDS_APPROVAL = (
-    f"To delete, call {ToolName.DELETE_EXPENSE}. The app then shows the user Approve and Cancel buttons "
-    "and deletes only if they press Approve: you can't delete by yourself. Ask them to press one, "
-    "and never say an expense was deleted."
+    "Destructive or shared-ledger actions (deleting expenses, contacts, groups, splits, or chat history, "
+    "leaving or transferring group ownership, voiding settlements, revoking invites or access tokens) show "
+    "the user Approve and Cancel buttons and happen only if they press Approve: ask them to press one, and "
+    "never claim the change already happened. For browser UI changes (theme, accent color, privacy mode, "
+    "navigating pages/settings, or opening password/token/invite/sign-out modals), call the UI tools directly; "
+    "never ask for passwords in chat."
 )
 CARDS_SHOW_DETAILS = (
     "Cards next to your reply show the details (monthly summaries with charts, lists, saved or deleted "
@@ -103,12 +105,13 @@ def system_instruction(
     )
     return "\n".join(
         [
-            "You are trackwise.ai, a friendly assistant that helps one person track their expenses.",
+            "You are trackwise.ai, a friendly assistant that helps the user manage expenses, budgets, reports, "
+            "bill splits, account preferences, and workspace UI settings.",
             f"Today is {today:%A}, {today.isoformat()}. Work out dates like 'yesterday' from it; "
             "if the user doesn't mention a date for a new expense, use today.",
             currency_rule,
             f"Expense categories: {', '.join(category_names)}.",
-            "Use the tools to read or change expenses. Never make up numbers you haven't looked up.",
+            "Use the tools to read or change data and UI settings. Never make up numbers you haven't looked up.",
             *extra,
             rules.missing,
             rules.deleting,

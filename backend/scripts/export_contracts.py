@@ -57,9 +57,19 @@ from app.modules.assistant.a2ui.models import (  # noqa: E402
 from app.modules.assistant.api.protocol import (  # noqa: E402
     FORWARDED_A2UI_ACTION,
     RECEIPT_PROVIDER,
+    STATE_CHANGED_SCOPES,
     STATE_DATA_VERSION,
+    STATE_UI_CONTEXT,
     CustomEventName,
+    DataScopeName,
     MetadataKey,
+    UiAccent,
+    UiDestination,
+    UiDialog,
+    UiEffectKind,
+    UiPrivacyAction,
+    UiSidebarAction,
+    UiThemeMode,
 )
 from app.modules.assistant.api.schemas import MAX_MESSAGE_LENGTH  # noqa: E402
 from app.modules.budgets import FULL_PERCENT, NEAR_LIMIT_PERCENT, BudgetState  # noqa: E402
@@ -211,14 +221,25 @@ def _a2ui_contract() -> dict[str, object]:
 
 
 def _agui_contract() -> dict[str, object]:
-    """AG-UI: the custom event's name, the forwarded action's key, the shared state's key, the receipt provider and
-    the metadata keys on tool events."""
+    """AG-UI: custom event names, forwarded action key, shared state keys, UI effect enums, and metadata keys."""
     return {
         "customEvents": {_camel(event.name): event.value for event in CustomEventName},
         "forwardedA2uiAction": FORWARDED_A2UI_ACTION,
         "stateDataVersion": STATE_DATA_VERSION,
+        "stateChangedScopes": STATE_CHANGED_SCOPES,
+        "stateUiContext": STATE_UI_CONTEXT,
         "receiptProvider": RECEIPT_PROVIDER,
         "metadata": {key.name.lower(): key.value for key in MetadataKey},
+        "scopes": {_camel(scope.name): scope.value for scope in DataScopeName},
+        "uiEffects": {
+            "kinds": {_camel(kind.name): kind.value for kind in UiEffectKind},
+            "themeModes": {_camel(mode.name): mode.value for mode in UiThemeMode},
+            "accents": {_camel(accent.name): accent.value for accent in UiAccent},
+            "privacyActions": {_camel(action.name): action.value for action in UiPrivacyAction},
+            "sidebarActions": {_camel(action.name): action.value for action in UiSidebarAction},
+            "destinations": {_camel(dest.name): dest.value for dest in UiDestination},
+            "dialogs": {_camel(dialog.name): dialog.value for dialog in UiDialog},
+        },
     }
 
 

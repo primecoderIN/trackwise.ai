@@ -1,18 +1,7 @@
 """The AG-UI adapter's output side: POST /agent's events, translated from the use cases' AgentEvents.
 
-Adapter layer. routes.py's /agent route calls stream() with a run already checked by agui_request.read_request,
-and sends each event it yields as one Server-Sent Event:
-
-RUN_STARTED; then, as they happen, the reply's text as TEXT_MESSAGE_START / _CONTENT / _END, each tool call as
-TOOL_CALL_START (with its chip labels) / _ARGS / _END / _RESULT (its outcome and a remote agent's task id, never its
-text), a STATE_SNAPSHOT after a tool changed data, and a CUSTOM "a2ui" event for each card or form; then
-RUN_FINISHED.
-Once the stream has started, the HTTP status (200) has been sent and can't change, so a failure becomes a
-RUN_ERROR event.
-
-Everything a person reads here (chip labels, cards, a RUN_ERROR's message) is written in the request's language,
-which routes.py passes in. Nothing else's words reach the browser: a tool's text and an outside service's error stay
-on the server (D180).
+Adapter layer. Translates domain `AgentEvent` items into AG-UI SSE events (`TEXT_MESSAGE_*`, `TOOL_CALL_*`,
+`STATE_SNAPSHOT` with `dataVersion` and `changedScopes`, `CUSTOM` `"a2ui"`, `CUSTOM` `"ui_effect"`, and `RUN_ERROR`).
 """
 
 import json
@@ -52,20 +41,51 @@ from app.modules.assistant.agent.events import (
     ToolIntent,
     ToolStarted,
     TurnFinished,
+    UiEffectRequested,
 )
-from app.modules.assistant.api.agui_request import AgentRequest
+from app.modules.assistant.api.agui_request import APPROVE_ACTIONS, AgentRequest
 from app.modules.assistant.api.chip_labels import labels_for, task_detail
-from app.modules.assistant.api.protocol import STATE_DATA_VERSION, CustomEventName, MetadataKey
+from app.modules.assistant.api.protocol import (
+    STATE_CHANGED_SCOPES,
+    STATE_DATA_VERSION,
+    CustomEventName,
+    DataScopeName,
+    MetadataKey,
+    UiEffectKind,
+)
 from app.modules.assistant.application.assistant import Assistant
 from app.modules.assistant.i18n import ChatText
 
 logger = logging.getLogger(__name__)
 
 ASSISTANT_ROLE = "assistant"
-# What TOOL_CALL_RESULT carries as the tool's content: nothing. The tool's text is written for the model (and, when
-# the tool failed, it's the tool's error), so it stays on the server (D180); the chip shows the outcome
-# (metadata.ok), and the reply explains it in the user's language.
 NO_TOOL_CONTENT = ""
+
+# Maps mutating MCP tool names to the frontend TanStack Query scopes they invalidate.
+_TOOL_SCOPES: dict[str, tuple[str, ...]] = {
+    "set_budget": (DataScopeName.BUDGETS.value,),
+    "remove_budget": (DataScopeName.BUDGETS.value,),
+    "update_account_preferences": (DataScopeName.ACCOUNT.value,),
+    "revoke_access_token": (DataScopeName.ACCESS_TOKENS.value,),
+}
+
+
+def register_tool_scopes(tool_name: str, *scopes: DataScopeName) -> None:
+    """Register which frontend `DataScopeName` caches a mutating tool invalidates."""
+    _TOOL_SCOPES[tool_name] = tuple(scope.value for scope in scopes)
+
+
+def _scopes_for(event: ToolFinished) -> list[str]:
+    """Resolve the `changedScopes` list for a mutating `ToolFinished` event."""
+    if event.changed_scopes:
+        return list(event.changed_scopes)
+    if event.name in _TOOL_SCOPES:
+        return list(_TOOL_SCOPES[event.name])
+    if "split" in event.name or "settlement" in event.name or "invite" in event.name:
+        if isinstance(event.data, dict) and event.data.get("recorded_personal_expense"):
+            return [DataScopeName.SPLITS.value, DataScopeName.EXPENSES.value]
+        return [DataScopeName.SPLITS.value]
+    return [DataScopeName.EXPENSES.value]
 
 
 def _events_for(
@@ -78,11 +98,10 @@ def _events_for(
     timezone: str = DEFAULT_TIMEZONE,
     default_currency: str = DEFAULT_USER_CURRENCY,
 ) -> Iterator[AgentEvent]:
-    """Which use case this run is, for `owner_id` (the signed-in person): a decision on a delete card, a receipt to
-    read, or a message (typed, or a form's Save)."""
+    """Dispatch the checked run to `decide`, `read_receipt`, or `run_turn`."""
     thread = request.thread_id
     if request.decision is not None:
-        approved = request.decision.name == a2ui.ActionName.APPROVE_DELETE
+        approved = request.decision.name in APPROVE_ACTIONS
         return assistant.decide(
             owner_id,
             thread,
@@ -92,7 +111,7 @@ def _events_for(
             timezone=timezone,
             default_currency=default_currency,
         )
-    assert request.text is not None  # read_request sets exactly one of the two
+    assert request.text is not None
     if request.receipt_id is not None:
         return assistant.read_receipt(
             owner_id,
@@ -104,7 +123,6 @@ def _events_for(
             timezone=timezone,
             default_currency=default_currency,
         )
-    # AG-UI clients name their threads themselves, so an id the person doesn't have yet starts a new conversation.
     return assistant.run_turn(
         owner_id,
         thread,
@@ -114,24 +132,20 @@ def _events_for(
         is_user_text=not request.is_form_submission,
         timezone=timezone,
         default_currency=default_currency,
+        ui_context=request.ui_context,
     )
 
 
 class _Writer:
-    """Turns AgentEvents into AG-UI events, keeping track of the text message that's open.
-
-    Also counts the data version: each tool that changed data raises it, and the client reloads its pages. Chip
-    labels and cards are written in `language`.
-    """
+    """Turns `AgentEvent` items into AG-UI events, tracking open text messages and `dataVersion`."""
 
     def __init__(self, data_version: int, language: Language) -> None:
-        """Start with no text message open, at the data version the client sent."""
-        self.text_id: str | None = None  # the text message currently open, if any
+        self.text_id: str | None = None
         self.data_version = data_version
         self.language = language
 
     def close_text(self) -> Iterator[BaseEvent]:
-        """End the open text message, if there is one, so the next text starts a new message."""
+        """End the open text message, if there is one."""
         if self.text_id is not None:
             yield TextMessageEndEvent(message_id=self.text_id)
             self.text_id = None
@@ -139,16 +153,13 @@ class _Writer:
     def write(self, event: AgentEvent) -> Iterator[BaseEvent]:
         """The AG-UI events for one agent event (none for TurnFinished)."""
         match event:
-            case TextDelta(text=text):
+            case TextDelta(text=piece):
                 if self.text_id is None:
-                    self.text_id = uuid4().hex  # every piece names the message it belongs to
+                    self.text_id = uuid4().hex
                     yield TextMessageStartEvent(message_id=self.text_id, role=ASSISTANT_ROLE)
-                yield TextMessageContentEvent(message_id=self.text_id, delta=text)
+                yield TextMessageContentEvent(message_id=self.text_id, delta=piece)
             case ToolStarted():
-                # Close the text so far ("Let me check."); any text after the tool is a new message.
                 yield from self.close_text()
-                # START, ARGS and END describe the call: END means "the arguments are complete", not "the
-                # tool has run". The tool runs after these, while the panel shows "Saving expense…".
                 labels = labels_for(event.name, event.intent, self.language)
                 yield ToolCallStartEvent(
                     tool_call_id=event.call_id,
@@ -159,23 +170,22 @@ class _Writer:
                 yield ToolCallEndEvent(tool_call_id=event.call_id)
             case ToolFinished():
                 yield from self._tool_finished(event)
-            case ApprovalRequested(approval_id=approval_id, expense=expense):
-                card = a2ui.approval_card(approval_id, expense, self.language)
+            case ApprovalRequested(approval_id=approval_id, payload=payload):
+                card = a2ui.approval_card(approval_id, payload, self.language)
                 yield CustomEvent(name=CustomEventName.A2UI, value=card.to_json())
             case FormRequested(form=form, source=source):
-                # metadata.source says whose form this is: "model" (it passed the checks) or "fallback".
                 yield CustomEvent(
                     name=CustomEventName.A2UI, value=form.to_json(), metadata={MetadataKey.SOURCE: source}
                 )
+            case UiEffectRequested(effect=effect):
+                yield CustomEvent(name=CustomEventName.UI_EFFECT, value=effect)
             case TurnFinished():
-                pass  # saved by the use case; the stream just ends
+                pass
             case _:
                 assert_never(event)
 
     def _tool_finished(self, event: ToolFinished) -> Iterator[BaseEvent]:
-        """A tool's result; then a raised data version if it changed data, and its card if it has one."""
-        # That the tool has run. The event has no error field, so success goes in `metadata`, with the remote agent's
-        # task (if one did the work) for the chip to show after its text (D200).
+        """Emit `TOOL_CALL_RESULT`, optional `STATE_SNAPSHOT`, live language sync effect, and optional A2UI card."""
         metadata: dict[str, object] = {MetadataKey.OK: event.ok}
         if event.task_id is not None:
             metadata[MetadataKey.DETAIL] = task_detail(event.task_id, self.language, event.waiting)
@@ -184,20 +194,24 @@ class _Writer:
         )
         if event.changed_data:
             self.data_version += 1
-            yield StateSnapshotEvent(snapshot={STATE_DATA_VERSION: self.data_version})
-        # Only a tool that ran gets a card: an approval check's result must never look like a delete.
+            yield StateSnapshotEvent(
+                snapshot={STATE_DATA_VERSION: self.data_version, STATE_CHANGED_SCOPES: _scopes_for(event)}
+            )
         if event.ok and event.intent == ToolIntent.RUN:
+            if event.name == "update_account_preferences" and isinstance(event.data, dict):
+                switched = event.data.get("switched_language")
+                if isinstance(switched, str) and switched:
+                    yield CustomEvent(
+                        name=CustomEventName.UI_EFFECT,
+                        value={"kind": UiEffectKind.SET_LANGUAGE.value, "language": switched},
+                    )
             card = a2ui.card_for(event.name, event.data, self.language)
             if card is not None:
                 yield CustomEvent(name=CustomEventName.A2UI, value=card.to_json())
 
 
 def _message_for_people(error: AppError, language: Language) -> str:
-    """A RUN_ERROR's message: the error's text for people, or a generic one if it has none (D180).
-
-    An error whose message is a plain string (an outside service's own words, e.g. Gemini's) isn't shown: the
-    person is told the assistant's service failed, or that something went wrong. The words are in the log.
-    """
+    """Return a localized user-facing error message, falling back to generic text per D180."""
     message = error.message_in(language)
     if message is not None:
         return message
@@ -214,12 +228,7 @@ def stream(
     timezone: str = DEFAULT_TIMEZONE,
     default_currency: str = DEFAULT_USER_CURRENCY,
 ) -> Iterator[BaseEvent]:
-    """The whole AG-UI run for a checked request from `owner_id`: RUN_STARTED, the translated events, then
-    RUN_FINISHED.
-
-    A failed run doesn't raise: once streaming has begun, the status can't change, so it ends with a
-    RUN_ERROR event instead (and the turn isn't saved). Its message is written in `language`.
-    """
+    """Stream the complete AG-UI SSE run for `owner_id`."""
     yield RunStartedEvent(thread_id=request.thread_id, run_id=request.run_id)
     writer = _Writer(request.data_version, language)
     try:
@@ -227,15 +236,11 @@ def stream(
             request, owner_id, assistant, today, language, timezone=timezone, default_currency=default_currency
         ):
             yield from writer.write(event)
-    # RUN_ERROR ends the run. The client keeps whatever text already arrived and shows the error. Its code is the
-    # problem kind (AppError.slug, as in a problem's "type"), never a class name.
     except AppError as exc:
-        # An expected problem; its words are logged, and the browser gets only a text written for people.
         logger.warning("agent run %s failed: %s", request.run_id, exc)
         yield RunErrorEvent(message=_message_for_people(exc, language), code=exc.slug)
         return
     except Exception:
-        # A bug or a setup problem: the details go to the server log, not to the browser.
         logger.exception("agent run %s failed", request.run_id)
         yield RunErrorEvent(message=text(language, ChatText.RUN_FAILED), code=AppError.slug)
         return

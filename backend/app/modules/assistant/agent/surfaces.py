@@ -1,15 +1,7 @@
 """Where the user talks to the assistant, and what that changes: text chat (POST /chat) or the web panel.
 
-Application layer. A Surface decides the three things that differ between the two (everything else in the
-agent loop is the same):
-- the rules in the system instruction (prompts.PromptRules);
-- the tools the model is shown (their specs);
-- which tool calls it handles itself instead of running them as asked (call handlers).
-
-TextChat shows only text: details and delete confirmations go by words. WebPanel can show forms, cards and
-Approve buttons, so there a delete is never run: the expense is looked up and the user is asked
-(human in the loop). application/assistant.py picks the surface per use case; agent.py only talks to the
-protocol.
+Application layer. A Surface decides the prompt rules, the tool specs offered to the model, and which tool calls
+are handled in-place (approval interceptors, interactive forms, and browser-only UI effects on `WebPanel`).
 """
 
 from collections.abc import Callable, Generator, Mapping
@@ -17,8 +9,15 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Protocol
 
+from app.core.cqrs import MessageBus
 from app.core.llm import ToolCall, ToolResult, ToolSpec
 from app.modules.assistant import a2ui
+from app.modules.assistant.agent.approval_interceptors import (
+    INTERCEPTED_BUILDERS,
+    SnapshotBuilder,
+    run_intercepted_approval,
+    strip_confirm_for_web,
+)
 from app.modules.assistant.agent.events import (
     AgentEvent,
     ApprovalRequested,
@@ -37,28 +36,32 @@ from app.modules.assistant.agent.prompts import (
     PromptRules,
 )
 from app.modules.assistant.agent.tool_runs import expense_in, look_up
+from app.modules.assistant.agent.ui_models import UiContextSnapshot
+from app.modules.assistant.agent.ui_tools import (
+    CONTROL_WORKSPACE_UI,
+    CREATE_GROUP_INVITE_WEB,
+    UI_TOOL_SPECS,
+    UPDATE_UI_APPEARANCE,
+    handle_control_workspace,
+    handle_create_group_invite,
+    handle_update_appearance,
+)
+from app.modules.assistant.approvals import ApprovalPayload, ExpenseSnapshot
 from app.modules.assistant.tools.port import ExpenseTools, ToolOutput
-from app.modules.mcp import EXPENSE_ID_ARGUMENT, ExpenseView, ToolName
+from app.modules.mcp import EXPENSE_ID_ARGUMENT, ToolName
 
-# Added to a delete check's result for the model, so it doesn't think the delete simply failed and retry it.
 AWAITING_APPROVAL = (
     "\n(Nothing was deleted. The user now sees this expense with Approve and Cancel buttons; only their "
     "Approve deletes it.)"
 )
-# The model's result when the looked-up expense isn't in the expected shape: no card can be shown for it.
 UNREADABLE_EXPENSE = "The expense couldn't be read, so it can't be deleted here."
 
-# Records a delete card for the expense shown and returns the card's id (the Assistant provides it).
-RequestApprovalFn = Callable[[ExpenseView], str]
+RequestApprovalFn = Callable[[ApprovalPayload], str]
 
 
 @dataclass(frozen=True)
 class CallOutcome:
-    """How one tool call ended, for the agent loop.
-
-    `result` goes back to the model; `summary` is listed in the reply's tool calls (None: not a tool the
-    agent ran, e.g. a form put on screen); `ends_turn` stops the turn after this step's calls.
-    """
+    """How one tool call ended, for the agent loop."""
 
     result: ToolResult
     summary: ToolCallSummary | None
@@ -74,73 +77,100 @@ class CallOutcome:
         )
 
 
-# Handles one tool call in place of running it as asked: yields events, returns how it ended.
 CallHandler = Callable[[ToolCall], Generator[AgentEvent, None, CallOutcome]]
 
 
 class Surface(Protocol):
-    """What differs between text chat and the web panel. agent.Agent.run takes one per turn."""
+    """What differs between text chat and the web panel. `agent.Agent.run` takes one per turn."""
 
     def prompt_rules(self, category_names: list[str]) -> PromptRules:
         """The surface's rules for the system instruction (forms, deleting, cards)."""
         ...
 
     def tool_specs(self, specs: list[ToolSpec]) -> list[ToolSpec]:
-        """The tools as the model sees them here, given every tool the server offers. In order."""
+        """The tools as the model sees them here, given every tool the server offers."""
         ...
 
     def call_handlers(self, tools: ExpenseTools) -> Mapping[str, CallHandler]:
-        """Tool name -> its handler, for calls this surface handles itself. Others run as asked."""
+        """Tool name -> handler for calls this surface handles in-place."""
         ...
 
 
 class TextChat:
-    """POST /chat: replies are text only, so no forms, no cards and no buttons."""
+    """POST /chat: replies are text only, so no forms, no cards, no UI effects, and no approval buttons."""
 
     def prompt_rules(self, category_names: list[str]) -> PromptRules:
-        """Ask for missing details in words, and delete only after the user confirms in words."""
+        """Ask for missing details in words, and execute destructive actions only after explicit confirmation."""
         return PromptRules(missing=ASK_FOR_MISSING, deleting=CONFIRM_DELETE_IN_WORDS, cards=NO_CARDS)
 
     def tool_specs(self, specs: list[ToolSpec]) -> list[ToolSpec]:
-        """Every tool, exactly as the server describes it (the show-form tool isn't offered here)."""
+        """Every domain MCP tool, exactly as the server describes it."""
         return specs
 
     def call_handlers(self, tools: ExpenseTools) -> Mapping[str, CallHandler]:
-        """None: every call runs as the model asked (a delete needs confirmed=true, see the rules)."""
+        """None: every call runs directly over MCP (`confirmed=true` enforced by destructive tools)."""
         return {}
 
 
 @dataclass(frozen=True)
 class WebPanel:
-    """The web app's chat panel (POST /agent): forms, cards, and Approve/Cancel for every delete.
-
-    `request_approval` records a delete card for the expense shown and returns its id; the card's Approve
-    is carried out later by decisions.approval_turn, never by the model.
-    """
+    """The web app's chat panel (POST /agent): forms, cards, UI controls, and Approve/Cancel for destructive calls."""
 
     request_approval: RequestApprovalFn
+    bus: MessageBus | None = None
+    owner_id: int | None = None
+    thread_id: str | None = None
+    ui_context: UiContextSnapshot | None = None
 
     def prompt_rules(self, category_names: list[str]) -> PromptRules:
-        """The form rules (with the category options), the approval rule for deletes, and the card rule."""
+        """The form rules, approval rules, and card rules for the web panel."""
         return PromptRules(
             missing=a2ui.form_instructions(category_names), deleting=DELETE_NEEDS_APPROVAL, cards=CARDS_SHOW_DETAILS
         )
 
     def tool_specs(self, specs: list[ToolSpec]) -> list[ToolSpec]:
-        """The server's tools, with delete reduced to asking, then the show-form tool (always last)."""
-        shown = [_ask_only(spec) if spec.name == ToolName.DELETE_EXPENSE else spec for spec in specs]
-        return [*shown, a2ui.SHOW_FORM_TOOL]
+        """Domain tools (with destructive `confirmed` stripped), browser UI tools, and interactive form tools."""
+        shown = [
+            _ask_only(spec) if spec.name == ToolName.DELETE_EXPENSE else strip_confirm_for_web(spec) for spec in specs
+        ]
+        form_tools = [a2ui.SHOW_FORM_TOOL]
+        split_form = getattr(a2ui, "SHOW_SPLIT_FORM_TOOL", None)
+        if split_form is not None:
+            form_tools.append(split_form)
+        return [*shown, *UI_TOOL_SPECS, *form_tools]
 
     def call_handlers(self, tools: ExpenseTools) -> Mapping[str, CallHandler]:
-        """delete_expense becomes an approval check: whatever the model asked, nothing is deleted here."""
-        return {ToolName.DELETE_EXPENSE: partial(self._approval_check, tools)}
+        """Map destructive tools to approval checks and browser UI tools to `UI_EFFECT` emitters."""
+        handlers: dict[str, CallHandler] = {
+            ToolName.DELETE_EXPENSE: partial(self._approval_check, tools),
+            UPDATE_UI_APPEARANCE: self._wrap_pair(handle_update_appearance),
+            CONTROL_WORKSPACE_UI: self._wrap_pair(handle_control_workspace),
+            CREATE_GROUP_INVITE_WEB: self._wrap_pair(partial(handle_create_group_invite, self.bus, self.owner_id)),
+        }
+        for tool_name, builder in INTERCEPTED_BUILDERS.items():
+            handlers[tool_name] = partial(self._intercept_approval, builder)
+        return handlers
+
+    def _wrap_pair(
+        self, fn: Callable[[ToolCall], Generator[AgentEvent, None, tuple[ToolResult, ToolCallSummary]]]
+    ) -> CallHandler:
+        """Adapt a generator returning `(ToolResult, ToolCallSummary)` into a `CallOutcome` handler."""
+
+        def run(call: ToolCall) -> Generator[AgentEvent, None, CallOutcome]:
+            res, summ = yield from fn(call)
+            return CallOutcome(result=res, summary=summ, ends_turn=False)
+
+        return run
+
+    def _intercept_approval(self, builder: SnapshotBuilder, call: ToolCall) -> Generator[AgentEvent, None, CallOutcome]:
+        """Run a non-expense approval check against `self.bus` and emit `ApprovalRequested`."""
+        res, summ = yield from run_intercepted_approval(
+            self.bus, self.owner_id, self.thread_id, self.request_approval, builder, call
+        )
+        return CallOutcome(result=res, summary=summ, ends_turn=False)
 
     def _approval_check(self, tools: ExpenseTools, call: ToolCall) -> Generator[AgentEvent, None, CallOutcome]:
-        """A delete in the web panel: look the expense up, and ask the user. Nothing is deleted here.
-
-        Yields the check as a tool call (intent APPROVAL_CHECK, so no chip or card claims a delete), then an
-        ApprovalRequested with the card's id. The model is told the user now decides.
-        """
+        """Look up `expense_id` and ask the user via an Approve/Cancel card (nothing deleted yet)."""
         intent = ToolIntent.APPROVAL_CHECK
         yield ToolStarted(call_id=call.call_id, name=call.name, arguments=call.arguments, intent=intent)
         output = look_up(tools, call.arguments.get(EXPENSE_ID_ARGUMENT))
@@ -150,7 +180,7 @@ class WebPanel:
             ok=output.ok,
             output=output.text,
             data=output.data,
-            changed_data=False,  # only looked up: the pages needn't reload
+            changed_data=False,
             intent=intent,
         )
         if not output.ok:
@@ -158,21 +188,17 @@ class WebPanel:
         expense = expense_in(output)
         if expense is None:
             return CallOutcome.reported(call, ToolOutput(text=UNREADABLE_EXPENSE, ok=False))
-        yield ApprovalRequested(approval_id=self.request_approval(expense), expense=expense)
+        snapshot = ExpenseSnapshot.of(expense)
+        yield ApprovalRequested(approval_id=self.request_approval(snapshot), payload=snapshot)
         return CallOutcome.reported(call, ToolOutput(text=output.text + AWAITING_APPROVAL, ok=True, data=output.data))
 
 
 def _ask_only(spec: ToolSpec) -> ToolSpec:
-    """delete_expense as the web panel shows it: described as a request, with only the expense's id.
-
-    There, a delete only asks the user (Approve/Cancel), so the model has nothing to confirm, and isn't
-    even offered a way to delete by itself.
-    """
+    """`delete_expense` as the web panel shows it: only `expense_id`."""
     parameters = spec.parameters
     return spec.model_copy(
         update={
             "description": DELETE_IN_WEB_PANEL,
-            # Only which expense: the interlock and the version are the server's business here.
             "parameters": {
                 **parameters,
                 "properties": {k: v for k, v in parameters.get("properties", {}).items() if k == EXPENSE_ID_ARGUMENT},
