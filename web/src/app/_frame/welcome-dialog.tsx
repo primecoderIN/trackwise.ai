@@ -4,7 +4,7 @@
 // (1: Language & Region, 2: Budget, Assistant & explicit Terms consent) persisted on the server. Part of app/_frame/.
 
 import { Button, Dialog, useAppToast } from "@primecoderin/fast-ui-react"
-import { ArrowLeft, ArrowRight, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowRight } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 
@@ -13,6 +13,7 @@ import { useAssistant } from "@/features/assistant"
 import { useSignedInUser, type SignedInUser } from "@/features/auth"
 import { useSetBudget } from "@/features/budgets"
 import { ACCOUNT, DEFAULT_USER_CURRENCY } from "@/shared/api/contracts.gen"
+import { BrandMarkGlyph } from "@/shared/components/brand-logo"
 import { APP_NAME } from "@/shared/config/app"
 import { isLanguage, LANGUAGES, useLanguage, type Language } from "@/shared/i18n"
 import { isSupportedCurrency, type SupportedCurrency } from "@/shared/lib/currencies"
@@ -134,7 +135,7 @@ function WelcomeDialogBody({
       onOpenChange={() => {}}
       modalType="alert"
       size="narrow"
-      icon={<Wallet />}
+      icon={<BrandMarkGlyph />}
       eyebrow={t("welcome.stepOf", { step, total: TOTAL_STEPS })}
       title={t("welcome.title", { app: APP_NAME })}
       description={t("welcome.description")}

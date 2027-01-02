@@ -4,7 +4,6 @@
 // the user menu plus language and theme controls that collapse cleanly into the narrow icon rail. Part of app/_frame/.
 
 import { SideNav, type SideNavSection, useAppToast } from "@primecoderin/fast-ui-react"
-import { Wallet } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -12,6 +11,7 @@ import { useMemo } from "react"
 
 import { useUpdatePreferences } from "@/features/account"
 import { UserMenu } from "@/features/auth"
+import { BrandLogo } from "@/shared/components/brand-logo"
 import { APP_NAME } from "@/shared/config/app"
 import { ROUTES } from "@/shared/config/routes"
 import { LanguageMenu, type Language } from "@/shared/i18n"
@@ -73,9 +73,7 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
             collapsed && "justify-center px-0",
           )}
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary shadow-primary">
-            <Wallet className="size-4" aria-hidden="true" />
-          </span>
+          <BrandLogo size="xs" />
           {!collapsed && <span className="truncate text-[0.95rem] tracking-tight">{APP_NAME}</span>}
         </Link>
       </div>

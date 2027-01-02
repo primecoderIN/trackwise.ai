@@ -4,11 +4,12 @@
 // Part of app/_public/components/; used by public-frame.tsx.
 
 import { Button, Drawer } from "@primecoderin/fast-ui-react"
-import { Globe, Menu, Wallet } from "lucide-react"
+import { Globe, Menu } from "lucide-react"
 import { useState } from "react"
 
 import { InstallAppButton } from "@/app/_frame/install-app-button"
 import { PublicLink } from "@/i18n/navigation"
+import { BrandMarkGlyph } from "@/shared/components/brand-logo"
 import { APP_NAME } from "@/shared/config/app"
 import { LANGUAGE_CODES, LANGUAGES, type Language } from "@/shared/i18n/languages"
 
@@ -47,7 +48,7 @@ export function PublicMobileNav({ lang, currentPage, currentHref, menuLabel, ite
         open={open}
         onOpenChange={setOpen}
         title={APP_NAME}
-        icon={<Wallet className="size-4 text-primary-text" aria-hidden="true" />}
+        icon={<BrandMarkGlyph className="size-4 text-primary-text" />}
         side="end"
         padding="none"
         className="w-[min(18rem,calc(100vw-2rem))]"

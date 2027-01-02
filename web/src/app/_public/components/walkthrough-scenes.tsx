@@ -3,6 +3,7 @@
 
 import { FileBarChart, LayoutDashboard, ReceiptText, Users, Wallet } from "lucide-react"
 
+import { BrandMarkGlyph } from "@/shared/components/brand-logo"
 import { APP_NAME } from "@/shared/config/app"
 
 import type { WalkthroughSceneTexts, WalkthroughTexts } from "../texts"
@@ -51,7 +52,7 @@ export function WalkthroughStageCanvas({
     <div className="grid min-h-65 md:grid-cols-12">
       <aside className="hidden min-w-0 border-r bg-muted/20 p-3 lg:col-span-3 lg:flex lg:flex-col lg:gap-1 xl:hidden 2xl:col-span-3 2xl:flex">
         <div className="mb-2 flex items-center gap-1.5 px-2 py-1 text-xs font-semibold">
-          <Wallet className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <BrandMarkGlyph className="size-3.5 text-primary" />
           <span className="truncate">{APP_NAME}</span>
         </div>
         {navItems.map(({ key, label, icon: Icon, active }) => (

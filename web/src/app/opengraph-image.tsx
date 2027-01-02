@@ -4,6 +4,7 @@
 import { ImageResponse } from "next/og"
 
 import { APP_DESCRIPTION, APP_NAME } from "@/shared/config/app"
+import { BRAND_MARK_PATHS, BRAND_MARK_STROKES, BRAND_MARK_VIEWBOX } from "@/shared/theme/brand-mark"
 import { BRAND_HERO_GRADIENT, DEFAULT_BRAND_PALETTE } from "@/shared/theme/theme-constants"
 
 /** Alt text for the generated social preview image. */
@@ -44,18 +45,22 @@ export default function Image() {
             justifyContent: "center",
           }}
         >
-          <svg
-            width="30"
-            height="30"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke={DEFAULT_BRAND_PALETTE.iconStroke}
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          <svg width="30" height="30" viewBox={BRAND_MARK_VIEWBOX} fill="none">
+            <path
+              d={BRAND_MARK_PATHS.pulse}
+              stroke={DEFAULT_BRAND_PALETTE.iconStroke}
+              strokeWidth={BRAND_MARK_STROKES.pulse}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d={BRAND_MARK_PATHS.arrow}
+              stroke={DEFAULT_BRAND_PALETTE.iconStroke}
+              strokeWidth={BRAND_MARK_STROKES.arrow}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path d={BRAND_MARK_PATHS.spark} fill={DEFAULT_BRAND_PALETTE.iconStroke} />
           </svg>
         </div>
         <span>{APP_NAME}</span>

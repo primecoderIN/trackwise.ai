@@ -2,10 +2,12 @@
 // controls, auth provider widget slot (or honest unconfigured notice), privacy note, and public/legal links.
 
 import { Card } from "@primecoderin/fast-ui-react"
-import { ShieldCheck, Wallet } from "lucide-react"
+import { ShieldCheck } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import type { ReactNode } from "react"
+
+import { BrandLogo } from "@/shared/components/brand-logo"
 
 import { CardContent, CardDescription, CardHeader } from "@/shared/components/card-parts"
 import { APP_NAME } from "@/shared/config/app"
@@ -36,9 +38,7 @@ export function AuthPageShell({ title, description, children }: AuthPageShellPro
 
       <div className="flex w-full max-w-md flex-col items-center gap-6">
         <div className="flex flex-col items-center text-center">
-          <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-primary">
-            <Wallet aria-hidden className="size-5" />
-          </span>
+          <BrandLogo size="md" className="mb-3" />
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>

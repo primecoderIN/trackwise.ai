@@ -3,7 +3,7 @@
 // connection shows a clean offline state. Never caches API responses, MCP endpoints, auth flows, or user pages
 // (preserving D192 session boundaries and D193 Cache-Control: no-store).
 
-const OFFLINE_CACHE = "trackwise-offline-v2"
+const OFFLINE_CACHE = "trackwise-offline-v3"
 const OFFLINE_URL = "/offline.html"
 const PRECACHE_URLS = [OFFLINE_URL, "/favicon.svg"]
 const BYPASS_PREFIXES = ["/api/", "/mcp/", "/__/"]

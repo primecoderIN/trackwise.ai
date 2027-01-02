@@ -2,11 +2,12 @@
 // Adds light/dark theme toggle, compact slide-out mobile nav, and Privacy Policy / Terms of Service footer links.
 
 import { BackToTop } from "@primecoderin/fast-ui-react"
-import { Globe, Wallet } from "lucide-react"
+import { Globe } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { InstallAppButton } from "@/app/_frame/install-app-button"
 import { PublicLink } from "@/i18n/navigation"
+import { BrandLogo } from "@/shared/components/brand-logo"
 import { linkButtonClass } from "@/shared/components/link-button"
 import { NavProgressBar } from "@/shared/components/nav-progress-bar"
 import { APP_NAME } from "@/shared/config/app"
@@ -51,9 +52,7 @@ function PublicHeader({ texts, currentPage }: { texts: PublicSiteTexts; currentP
           href={ROUTES.landing}
           className="flex min-w-0 items-center gap-2 font-semibold tracking-tight sm:gap-2.5"
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary shadow-primary">
-            <Wallet className="size-4" aria-hidden="true" />
-          </span>
+          <BrandLogo size="sm" className="rounded-md" />
           <span className="truncate text-sm sm:text-base">{APP_NAME}</span>
         </PublicLink>
 
@@ -151,9 +150,7 @@ function PublicFooter({ texts, currentPage }: { texts: PublicSiteTexts; currentP
       <div className={`${PUBLIC_CONTAINER} grid gap-8 py-10 text-sm sm:grid-cols-2 sm:gap-10 sm:py-12 lg:grid-cols-5`}>
         <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-1">
           <PublicLink href={ROUTES.landing} className="flex items-center gap-2 font-semibold text-foreground">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-on-primary shadow-primary">
-              <Wallet className="size-3.5" aria-hidden="true" />
-            </span>
+            <BrandLogo size="xs" />
             <span>{APP_NAME}</span>
           </PublicLink>
           <p className="text-xs leading-relaxed text-muted-foreground">{footer.tagline}</p>

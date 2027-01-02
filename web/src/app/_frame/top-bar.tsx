@@ -4,10 +4,12 @@
 // global Add Expense CTA, and Assistant toggle. Part of app/_frame/.
 
 import { Button, Kbd, Separator } from "@primecoderin/fast-ui-react"
-import { ChevronRight, Eye, EyeOff, PanelLeft, Plus, Search, Sparkles, Wallet } from "lucide-react"
+import { ChevronRight, Eye, EyeOff, PanelLeft, Plus, Search, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
+
+import { BrandLogo } from "@/shared/components/brand-logo"
 
 import { linkButtonClass } from "@/shared/components/link-button"
 import { NavProgressBar } from "@/shared/components/nav-progress-bar"
@@ -49,9 +51,9 @@ export function TopBar({ chatOpen, isMac, onToggleSidebar, onToggleChat, onOpenP
       <Link
         href={ROUTES.dashboard}
         aria-label={t("topBar.brandHome", { app: APP_NAME })}
-        className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none md:hidden"
+        className="rounded-xl focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none md:hidden"
       >
-        <Wallet className="size-4" aria-hidden="true" />
+        <BrandLogo size="sm" className="rounded-xl" />
       </Link>
 
       <Button
