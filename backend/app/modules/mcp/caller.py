@@ -11,7 +11,7 @@ anyio's worker threads copy the context they start in, so the value set around a
 function that serves it, and two requests at once each see their own.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -42,7 +42,7 @@ def _lookup_for(who: CallerIdentity | CallerLookup) -> CallerLookup:
 
 
 @contextmanager
-def acting_for(who: CallerIdentity | CallerLookup) -> Iterator[None]:
+def acting_for(who: CallerIdentity | CallerLookup) -> Generator[None]:
     """Serve the MCP requests started inside the block for `who`: a user id, TokenCaller, or a lookup.
 
     The previous caller (usually none) is back when the block ends, even if it raises.
@@ -55,7 +55,7 @@ def acting_for(who: CallerIdentity | CallerLookup) -> Iterator[None]:
 
 
 @contextmanager
-def act_for_request(who: CallerIdentity | CallerLookup | None) -> Iterator[None]:
+def act_for_request(who: CallerIdentity | CallerLookup | None) -> Generator[None]:
     """Mark an HTTP request context for `who`, ensuring an unauthenticated HTTP request never falls back to
     `_process_resolver`."""
     http_token = _in_http_request.set(True)
@@ -106,3 +106,9 @@ def current_currency() -> str:
     """The ISO 4217 default currency code for the current MCP caller."""
     resolved = _resolved_caller()
     return DEFAULT_USER_CURRENCY if isinstance(resolved, int) else resolved.default_currency
+
+
+def current_display_currency() -> str:
+    """The ISO 4217 locked display/reporting currency code for the current MCP caller (D235)."""
+    resolved = _resolved_caller()
+    return DEFAULT_USER_CURRENCY if isinstance(resolved, int) else resolved.display_currency

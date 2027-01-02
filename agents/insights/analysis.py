@@ -16,7 +16,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from app.core.money import BASE_CURRENCY, major_to_minor, minor_to_major
+from app.core.money import DEFAULT_CURRENCY, major_to_minor, minor_to_major
 from app.core.months import YearMonth
 from insights.contract import CategoryTrend, ExpenseRow, Forecast, Insights, UnusualSpend
 
@@ -30,7 +30,7 @@ ONE_DECIMAL = Decimal("0.1")
 PERCENT = 100
 
 
-def analyse(expenses: list[ExpenseRow], month: YearMonth, today: date) -> Insights:
+def analyse(expenses: list[ExpenseRow], month: YearMonth, today: date, *, currency: str = DEFAULT_CURRENCY) -> Insights:
     """Everything about `month` but the tips (left empty): totals, trends, unusual spends, and the forecast if `month`
     is today's."""
     this = [row for row in expenses if YearMonth.of(row.spent_on) == month]
@@ -39,7 +39,7 @@ def analyse(expenses: list[ExpenseRow], month: YearMonth, today: date) -> Insigh
     total = sum(_minor(row) for row in this)
     return Insights(
         month=str(month),
-        currency=BASE_CURRENCY,
+        currency=currency,
         total=_money(total),
         previous_total=_money(sum(_minor(row) for row in before)),
         expense_count=len(this),

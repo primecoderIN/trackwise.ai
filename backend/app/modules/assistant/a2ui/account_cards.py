@@ -47,7 +47,7 @@ def _profile_card(
         Divider(id="divider"),
         Row(id="prefs", children=["pref_lang", "pref_curr", "pref_tz"], justify="spaceBetween"),
         Text(id="pref_lang", text=lang_label, variant="caption"),
-        Text(id="pref_curr", text=profile.default_currency, variant="caption"),
+        Text(id="pref_curr", text=f"{profile.default_currency} / {profile.display_currency}", variant="caption"),
         Text(id="pref_tz", text=profile.timezone, variant="caption"),
     ]
     return surface(new_surface_id("account_profile"), components)

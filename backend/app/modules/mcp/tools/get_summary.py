@@ -14,10 +14,9 @@ from typing import Annotated
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
-from app.core.money import BASE_CURRENCY
 from app.core.months import YearMonth
 from app.modules import expenses
-from app.modules.mcp.caller import current_caller
+from app.modules.mcp.caller import current_caller, current_display_currency
 from app.modules.mcp.contracts import MonthSpending, ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import READS_ONLY, tool_errors
@@ -33,8 +32,8 @@ def register_get_summary(server: MCPServer, context: ToolContext) -> None:
         name=ToolName.GET_SUMMARY,
         annotations=READS_ONLY,
         description=(
-            f"Get one month's total spending in {BASE_CURRENCY} (expenses in other currencies count at their "
-            f"{BASE_CURRENCY} amount) and the total for each category, biggest first, plus the previous month's "
+            "Get one month's total spending in the user's display currency (expenses in other currencies count at "
+            "their converted amount) and the total for each category, biggest first, plus the previous month's "
             'total for comparison. Use it for questions like "where did my money go?".'
         ),
     )
@@ -44,10 +43,15 @@ def register_get_summary(server: MCPServer, context: ToolContext) -> None:
         with tool_errors():
             # The caller's spending only (caller.py, D191).
             owner = current_caller()
+            display_currency = current_display_currency()
             this_month = YearMonth.parse(month)
-            summary = bus.ask(expenses.GetMonthlySummary(owner_id=owner, month=this_month))
+            summary = bus.ask(
+                expenses.GetMonthlySummary(owner_id=owner, month=this_month, display_currency=display_currency)
+            )
             earlier = this_month.shift(-1)
-            previous = bus.ask(expenses.GetMonthlySummary(owner_id=owner, month=earlier))
+            previous = bus.ask(
+                expenses.GetMonthlySummary(owner_id=owner, month=earlier, display_currency=display_currency)
+            )
             return MonthSpending(
                 **summary.model_dump(exclude={"total"}),
                 previous_month=expenses.MonthTotal(

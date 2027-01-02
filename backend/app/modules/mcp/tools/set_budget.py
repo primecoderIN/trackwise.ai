@@ -16,10 +16,9 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from app.core.clock import clock_today
-from app.core.money import BASE_CURRENCY
 from app.core.months import YearMonth
 from app.modules import budgets
-from app.modules.mcp.caller import current_caller, current_timezone
+from app.modules.mcp.caller import current_caller, current_display_currency, current_timezone
 from app.modules.mcp.contracts import ResourceUri, ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import ADDS_DATA, given, tool_errors
@@ -35,13 +34,15 @@ def register_set_budget(server: MCPServer, context: ToolContext) -> None:
         name=ToolName.SET_BUDGET,
         annotations=ADDS_DATA,
         description=(
-            f"Set the user's monthly budget (a spending limit in {BASE_CURRENCY} that applies every month until "
+            "Set the user's monthly budget (a spending limit in their display currency that applies every month until "
             "changed): for one category, or with no category for all spending together. Replaces that budget's old "
             "limit. Answers with this month's budgets, which the user sees as a card."
         ),
     )
     def set_budget(
-        limit: Annotated[str | float, Field(description=f"The monthly limit in {BASE_CURRENCY}, e.g. '2000'.")],
+        limit: Annotated[
+            str | float, Field(description="The monthly limit in the user's display currency, e.g. '2000'.")
+        ],
         category: Annotated[
             str, Field(description=f"Category name (see {ResourceUri.CATEGORIES}); leave empty for the overall budget.")
         ] = "",
@@ -51,10 +52,23 @@ def register_set_budget(server: MCPServer, context: ToolContext) -> None:
                 raise ValueError("limit must be a number")
             # The caller's own budget (caller.py, D191); never a person named in the arguments.
             owner = current_caller()
+            display_currency = current_display_currency()
             today = clock_today(clock, current_timezone())
             category_id = views.category_id(category) if given(category) else None
             command = budgets.SetBudget.model_validate(
-                {"owner_id": owner, "category_id": category_id, "limit": str(limit)}
+                {
+                    "owner_id": owner,
+                    "category_id": category_id,
+                    "limit": str(limit),
+                    "display_currency": display_currency,
+                }
             )
             bus.execute(command)
-            return bus.ask(budgets.GetBudgetStatus(owner_id=owner, month=YearMonth.of(today), today=today))
+            return bus.ask(
+                budgets.GetBudgetStatus(
+                    owner_id=owner,
+                    month=YearMonth.of(today),
+                    today=today,
+                    display_currency=display_currency,
+                )
+            )

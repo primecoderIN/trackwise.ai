@@ -25,6 +25,7 @@ from uuid import uuid4
 from app.core.agents import AgentTask, AgentUnavailableError, RemoteAgents, TaskOutcome, TaskRef, TextPart
 from app.core.cqrs import MessageBus
 from app.core.llm import ToolCall, ToolResult, ToolSpec
+from app.core.money import DEFAULT_USER_CURRENCY
 from app.core.months import YearMonth
 from app.modules.assistant.agent.events import AgentEvent, ToolCallSummary, ToolFinished, ToolStarted
 from app.modules.assistant.agent.prompts import DELEGATE_RULE
@@ -65,6 +66,7 @@ class Delegator:
     owner_id: int
     thread_id: str
     today: date
+    display_currency: str = DEFAULT_USER_CURRENCY
 
     def __post_init__(self) -> None:
         """Read the offered skills once for the turn (the directory re-reads agents that were missing)."""
@@ -119,7 +121,13 @@ class Delegator:
             parsed = YearMonth.parse(month) if isinstance(month, str) and month else None
         except ValueError:
             return None, None
-        return skill, DelegationRequest(owner_id=self.owner_id, request=text.strip(), month=parsed, today=self.today)
+        return skill, DelegationRequest(
+            owner_id=self.owner_id,
+            request=text.strip(),
+            month=parsed,
+            today=self.today,
+            display_currency=self.display_currency,
+        )
 
     def _ask(
         self,

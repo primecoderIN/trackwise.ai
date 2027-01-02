@@ -98,7 +98,7 @@ class InsightsExecutor(AgentExecutor):
     async def _answer(self, updater: TaskUpdater, request: InsightsRequest, month: YearMonth) -> None:
         """Work out the month's figures, have the tips written, and publish them as the artifact."""
         await updater.start_work()
-        figures = analyse(list(request.expenses), month, request.today)
+        figures = analyse(list(request.expenses), month, request.today, currency=request.currency)
         try:
             # The model port is synchronous: write in a worker thread, so the server keeps answering meanwhile.
             tips = await asyncio.to_thread(self._writer.tips, figures, request.question)

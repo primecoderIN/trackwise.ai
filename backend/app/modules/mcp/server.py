@@ -11,7 +11,6 @@ from mcp.server.mcpserver import MCPServer
 
 from app.core.clock import Clock
 from app.core.cqrs import MessageBus
-from app.core.money import BASE_CURRENCY
 from app.modules import budgets, expenses, reports, splits
 from app.modules.mcp.contracts import SERVER_NAME
 from app.modules.mcp.resources import register_resources
@@ -62,9 +61,10 @@ from app.modules.mcp.tools.void_settlement import register_void_settlement
 from app.modules.mcp.views import ExpenseViews
 
 INSTRUCTIONS = (
-    f"Tools and resources for trackwise.ai: personal expenses, summaries, trends, categories, budgets, monthly "
-    f"reports, personal & shared bill splits, settlements, and account preferences. Personal totals, budgets, and "
-    f"reports are in {BASE_CURRENCY}; splits track balances independently per currency and per group/contact."
+    "Tools and resources for trackwise.ai: personal expenses, summaries, trends, categories, budgets, monthly "
+    "reports, personal & shared bill splits, settlements, and account preferences. Personal totals, budgets, and "
+    "reports use the caller's locked display currency; splits track balances independently per currency and per "
+    "group/contact."
 )
 
 ToolRegistrar = Callable[[MCPServer, ToolContext], None]

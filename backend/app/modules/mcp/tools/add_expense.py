@@ -17,9 +17,9 @@ from typing import Annotated
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
-from app.core.money import BASE_CURRENCY, CURRENCY_PATTERN, DEFAULT_USER_CURRENCY
+from app.core.money import CURRENCY_PATTERN, DEFAULT_USER_CURRENCY
 from app.modules import expenses
-from app.modules.mcp.caller import current_caller, current_currency
+from app.modules.mcp.caller import current_caller, current_currency, current_display_currency
 from app.modules.mcp.contracts import ExpenseSaved, ResourceUri, ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import ADDS_DATA, BUDGET_ALERTS_NOTE, PAYMENT_METHODS, given, tool_errors
@@ -57,7 +57,7 @@ def register_add_expense(server: MCPServer, context: ToolContext) -> None:
             Field(
                 description=(
                     "ISO currency code; leave empty for the caller's default currency "
-                    f"(default {DEFAULT_USER_CURRENCY}). Other currencies are also stored in {BASE_CURRENCY}."
+                    f"(default {DEFAULT_USER_CURRENCY}). Other currencies convert to the user's display currency."
                 ),
                 pattern=CURRENCY_OR_EMPTY,
             ),
@@ -82,5 +82,11 @@ def register_add_expense(server: MCPServer, context: ToolContext) -> None:
             )
             # Saved between two looks at the month's budgets, so the answer can say which ones it pushed near or over
             # their limit (D211).
-            expense_id, alerts = context.budget_watch.around(owner, new.spent_on, lambda: recorder.create(owner, new))
+            display_currency = current_display_currency()
+            expense_id, alerts = context.budget_watch.around(
+                owner,
+                new.spent_on,
+                lambda: recorder.create(owner, new, base_currency=display_currency),
+                display_currency=display_currency,
+            )
             return ExpenseSaved(saved=views.find(owner, expense_id), budget_alerts=alerts)

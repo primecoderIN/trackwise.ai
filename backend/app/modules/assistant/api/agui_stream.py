@@ -97,6 +97,7 @@ def _events_for(
     *,
     timezone: str = DEFAULT_TIMEZONE,
     default_currency: str = DEFAULT_USER_CURRENCY,
+    display_currency: str = DEFAULT_USER_CURRENCY,
 ) -> Iterator[AgentEvent]:
     """Dispatch the checked run to `decide`, `read_receipt`, or `run_turn`."""
     thread = request.thread_id
@@ -110,6 +111,7 @@ def _events_for(
             language=language,
             timezone=timezone,
             default_currency=default_currency,
+            display_currency=display_currency,
         )
     assert request.text is not None
     if request.receipt_id is not None:
@@ -122,6 +124,7 @@ def _events_for(
             language,
             timezone=timezone,
             default_currency=default_currency,
+            display_currency=display_currency,
         )
     return assistant.run_turn(
         owner_id,
@@ -132,6 +135,7 @@ def _events_for(
         is_user_text=not request.is_form_submission,
         timezone=timezone,
         default_currency=default_currency,
+        display_currency=display_currency,
         ui_context=request.ui_context,
     )
 
@@ -227,13 +231,21 @@ def stream(
     *,
     timezone: str = DEFAULT_TIMEZONE,
     default_currency: str = DEFAULT_USER_CURRENCY,
+    display_currency: str = DEFAULT_USER_CURRENCY,
 ) -> Iterator[BaseEvent]:
     """Stream the complete AG-UI SSE run for `owner_id`."""
     yield RunStartedEvent(thread_id=request.thread_id, run_id=request.run_id)
     writer = _Writer(request.data_version, language)
     try:
         for event in _events_for(
-            request, owner_id, assistant, today, language, timezone=timezone, default_currency=default_currency
+            request,
+            owner_id,
+            assistant,
+            today,
+            language,
+            timezone=timezone,
+            default_currency=default_currency,
+            display_currency=display_currency,
         ):
             yield from writer.write(event)
     except AppError as exc:

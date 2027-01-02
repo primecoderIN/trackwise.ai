@@ -139,6 +139,7 @@ class Agent:
         language: Language,
         *,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
         ui_context: UiContextSnapshot | None = None,
     ) -> Iterator[AgentEvent]:
         """Answer one user message, as events: TextDelta pieces, tool events, cards and forms, and finally a
@@ -151,7 +152,14 @@ class Agent:
         logger.info("user message (%d characters, %d earlier messages)", len(message), len(history))
         logger.debug("  message: %s", message)
         try:
-            setup = self._prepare(today, surface, language, default_currency=default_currency, ui_context=ui_context)
+            setup = self._prepare(
+                today,
+                surface,
+                language,
+                default_currency=default_currency,
+                display_currency=display_currency,
+                ui_context=ui_context,
+            )
         except ToolsUnavailableError as exc:
             # Without tools the model could only guess, so answer honestly without asking it.
             logger.warning("tools unavailable, not calling the model: %s", exc)
@@ -166,6 +174,7 @@ class Agent:
         language: Language,
         *,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
         ui_context: UiContextSnapshot | None = None,
     ) -> _Setup:
         """What this turn offers the model: the tools, the system instruction, and calls handled in place."""
@@ -184,6 +193,7 @@ class Agent:
             language,
             extra,
             default_currency=default_currency,
+            display_currency=display_currency,
         )
         form = partial(_show_form, category_names, today, language, default_currency)
         split_form = partial(_show_split_form, category_names, today, language, default_currency)

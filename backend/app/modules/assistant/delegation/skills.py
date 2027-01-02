@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.agents import DataPart, Part, TextPart
 from app.core.cqrs import MessageBus
-from app.core.money import BASE_CURRENCY
+from app.core.money import DEFAULT_USER_CURRENCY
 from app.core.months import YearMonth
 from app.modules import categories, expenses
 
@@ -41,6 +41,7 @@ class DelegationRequest:
     request: str
     month: YearMonth | None
     today: date
+    display_currency: str = DEFAULT_USER_CURRENCY
 
 
 class DelegatedSkill(Protocol):
@@ -83,7 +84,7 @@ class _Insights(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     month: str = Field(max_length=MAX_TEXT)
-    currency: str = Field(default=BASE_CURRENCY, max_length=MAX_TEXT)
+    currency: str = Field(default=DEFAULT_USER_CURRENCY, max_length=MAX_TEXT)
     total: str = Field(max_length=MAX_TEXT)
     previous_total: str = Field(max_length=MAX_TEXT)
     expense_count: int
@@ -138,14 +139,15 @@ class InsightsSkill:
         end = min(anchor.last_day(), request.today)
         data = {
             "today": request.today.isoformat(),
+            "currency": request.display_currency,
             "month": None if request.month is None else str(request.month),
             "question": request.request,
-            "expenses": self._rows(request.owner_id, start, end),
+            "expenses": self._rows(request.owner_id, start, end, request.display_currency),
         }
         return [DataPart(data={key: value for key, value in data.items() if value is not None})]
 
-    def _rows(self, owner_id: int, start: date, end: date) -> list[dict[str, str]]:
-        """The owner's expenses in [start, end] with a USD amount, as the agent's rows (no note, id or person)."""
+    def _rows(self, owner_id: int, start: date, end: date, display_currency: str) -> list[dict[str, str]]:
+        """The owner's expenses in [start, end] matching `display_currency` (no note, id or person)."""
         names = {category.id: category.name for category in self.bus.ask(categories.ListCategories())}
         rows: list[dict[str, str]] = []
         while len(rows) < MAX_INSIGHT_ROWS:
@@ -162,7 +164,7 @@ class InsightsSkill:
                     "payment_method": e.payment_method.value,
                 }
                 for e in page
-                if e.base_amount is not None
+                if e.base_amount is not None and e.base_currency == display_currency
             ]
             if len(page) < expenses.MAX_LIST_LIMIT:
                 break

@@ -39,6 +39,7 @@ class ExpenseTools(Protocol):
         owner_id: int,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
     ) -> ExpenseTools:
         """The same tools, acting for one person: every call reads and changes only `owner_id`'s expenses."""
         ...

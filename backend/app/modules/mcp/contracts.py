@@ -18,6 +18,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
+from app.core.money import DEFAULT_CURRENCY
 from app.modules.accounts import AccessTokenRead, CurrentUser
 from app.modules.budgets import BudgetAlert
 from app.modules.conversations import ThreadSummaryRead
@@ -113,9 +114,9 @@ class ExpenseView(BaseModel):
     id: int
     amount: Decimal
     currency: str
-    # The same amount in the base currency (D204): what totals count. Equal to `amount` when already in the base
-    # currency; null only for an expense in another currency saved before it could be converted.
+    # The same amount in the owner's locked display currency (`base_currency`, D204, D235): what totals count.
     base_amount: Decimal | None
+    base_currency: str = DEFAULT_CURRENCY
     category: str
     merchant: str
     note: str | None

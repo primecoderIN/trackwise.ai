@@ -72,6 +72,7 @@ class McpExpenseTools:
         listed: _ToolList | None = None,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
     ) -> None:
         """`server` is the MCP server object; `owner_id` the person the tools act for (None until bound: no tool can
         run then). `listed` is the tool list shared with the copy this one was bound from."""
@@ -80,16 +81,23 @@ class McpExpenseTools:
         self._listed = _ToolList() if listed is None else listed
         self._timezone = timezone
         self._default_currency = default_currency
+        self._display_currency = display_currency
 
     def acting_for(
         self,
         owner_id: int,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
     ) -> McpExpenseTools:
         """A copy acting for `owner_id`: every tool call reads and changes only their expenses."""
         return McpExpenseTools(
-            self._server, owner_id, self._listed, timezone=timezone, default_currency=default_currency
+            self._server,
+            owner_id,
+            self._listed,
+            timezone=timezone,
+            default_currency=default_currency,
+            display_currency=display_currency,
         )
 
     async def _with_client(self, operation: Callable[[Client], Awaitable[T]]) -> T:
@@ -105,6 +113,7 @@ class McpExpenseTools:
                         TokenCaller(
                             user_id=self._owner_id,
                             default_currency=self._default_currency,
+                            display_currency=self._display_currency,
                             timezone=self._timezone,
                         )
                     )

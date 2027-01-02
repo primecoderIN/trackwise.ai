@@ -14,7 +14,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.core.i18n import LANGUAGES, Language
-from app.core.money import BASE_CURRENCY, DEFAULT_USER_CURRENCY, format_money
+from app.core.money import DEFAULT_USER_CURRENCY, format_money
 from app.modules.assistant import a2ui
 from app.modules.mcp import CONFIRM_ARGUMENT
 
@@ -88,6 +88,7 @@ def system_instruction(
     extra: Sequence[str] = (),
     *,
     default_currency: str = DEFAULT_USER_CURRENCY,
+    display_currency: str = DEFAULT_USER_CURRENCY,
 ) -> str:
     """The whole system instruction for one turn, one rule per line, without trailing blank lines.
 
@@ -98,10 +99,12 @@ def system_instruction(
     example = a2ui.expense_ref(EXAMPLE_EXPENSE_ID)
     example_amount = format_money(Decimal("24.50"), default_currency, Language.EN)
     currency_rule = (
-        f"Use {default_currency} for new expenses unless the user says otherwise (show them like {example_amount})."
-        if default_currency == BASE_CURRENCY
+        f"Use {default_currency} for new expenses unless the user says otherwise (show them like {example_amount}). "
+        f"The user's locked display currency for totals, budgets, and monthly reports is {display_currency}."
+        if default_currency == display_currency
         else f"Use {default_currency} as the default currency for new expenses unless the user says otherwise "
-        f"(e.g. {example_amount}); totals, budgets, and monthly reports are in {BASE_CURRENCY}."
+        f"(e.g. {example_amount}); totals, budgets, and monthly reports are in the user's locked display currency "
+        f"({display_currency})."
     )
     return "\n".join(
         [

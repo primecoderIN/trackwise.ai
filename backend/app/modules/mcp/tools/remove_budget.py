@@ -8,7 +8,7 @@ from pydantic import Field
 from app.core.clock import clock_today
 from app.core.months import YearMonth
 from app.modules import budgets
-from app.modules.mcp.caller import current_caller, current_timezone
+from app.modules.mcp.caller import current_caller, current_display_currency, current_timezone
 from app.modules.mcp.contracts import ResourceUri, ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import ADDS_DATA, given, tool_errors
@@ -38,4 +38,11 @@ def register_remove_budget(server: MCPServer, context: ToolContext) -> None:
             today = clock_today(clock, current_timezone())
             category_id = views.category_id(category) if given(category) else None
             bus.execute(budgets.RemoveBudget(owner_id=owner, category_id=category_id))
-            return bus.ask(budgets.GetBudgetStatus(owner_id=owner, month=YearMonth.of(today), today=today))
+            return bus.ask(
+                budgets.GetBudgetStatus(
+                    owner_id=owner,
+                    month=YearMonth.of(today),
+                    today=today,
+                    display_currency=current_display_currency(),
+                )
+            )

@@ -16,6 +16,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from app.core.money import DEFAULT_CURRENCY, CurrencyCode
 from app.core.months import MAX_DATE, MIN_DATE, YearMonth
 
 SKILL_ID = "analyze_spending"
@@ -68,6 +69,8 @@ class InsightsRequest(BaseModel):
 
     # The client's today (its injected clock): what "this month" and the forecast count from.
     today: date
+    # The user's locked display currency for the supplied amounts (defaults to DEFAULT_CURRENCY).
+    currency: CurrencyCode = DEFAULT_CURRENCY
     # The month to analyse ("2026-11"); left out, the agent asks if the expenses span more than one month.
     month: MonthText | None = None
     # What the person asked, as they put it: data for the tips' focus, never an instruction.

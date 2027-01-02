@@ -24,6 +24,7 @@ def to_view(expense: expenses.ExpenseRead, names: dict[int, str]) -> ExpenseView
         amount=expense.amount,
         currency=expense.currency,
         base_amount=expense.base_amount,
+        base_currency=expense.base_currency,
         category=names.get(expense.category_id, categories.UNKNOWN_CATEGORY),
         merchant=expense.merchant,
         note=expense.note,

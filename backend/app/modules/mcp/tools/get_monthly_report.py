@@ -17,10 +17,9 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from app.core.clock import clock_today
-from app.core.money import BASE_CURRENCY
 from app.core.months import YearMonth
 from app.modules import reports
-from app.modules.mcp.caller import current_caller, current_timezone
+from app.modules.mcp.caller import current_caller, current_display_currency, current_timezone
 from app.modules.mcp.contracts import ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import READS_ONLY, tool_errors
@@ -34,7 +33,7 @@ def register_get_monthly_report(server: MCPServer, context: ToolContext) -> None
         name=ToolName.GET_MONTHLY_REPORT,
         annotations=READS_ONLY,
         description=(
-            f"Get one month's spending report, in {BASE_CURRENCY}: the total against the previous month "
+            "Get one month's spending report, in the user's display currency: the total against the previous month "
             "(change_percent is null when the previous month had nothing), the totals and shares by category and "
             "by payment method, the five biggest expenses and the daily average. The figures are worked out by "
             "trackwise.ai, never by you. The user sees them as a report card with buttons to download the report as "
@@ -47,4 +46,9 @@ def register_get_monthly_report(server: MCPServer, context: ToolContext) -> None
         with tool_errors():
             # The caller's own expenses only (caller.py, D191).
             today = clock_today(clock, current_timezone())
-            return monthly_reports.figures(current_caller(), YearMonth.parse(month), today=today)
+            return monthly_reports.figures(
+                current_caller(),
+                YearMonth.parse(month),
+                today=today,
+                display_currency=current_display_currency(),
+            )

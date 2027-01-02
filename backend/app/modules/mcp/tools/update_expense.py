@@ -20,7 +20,7 @@ from pydantic import Field
 from app.core.errors import BusinessRuleError
 from app.core.money import DEFAULT_CURRENCY
 from app.modules import expenses
-from app.modules.mcp.caller import current_caller
+from app.modules.mcp.caller import current_caller, current_display_currency
 from app.modules.mcp.contracts import CLEAR_NOTE_ARGUMENT, EXPENSE_ID_ARGUMENT, ExpenseUpdated, ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import (
@@ -88,8 +88,14 @@ def register_update_expense(server: MCPServer, context: ToolContext) -> None:
             checked = expenses.ExpenseChanges.model_validate(changes)
             # The month whose budgets can only go up: the new date's, or the expense's own (D211).
             day = checked.spent_on or views.find(owner, expense_id).spent_on
-            # Through the recorder: a new amount, currency or date is converted to USD again (D204, D223).
-            _, alerts = context.budget_watch.around(owner, day, lambda: recorder.update(owner, expense_id, checked))
+            # Through the recorder: a new amount, currency or date is converted to the user's display currency (D235).
+            display_currency = current_display_currency()
+            _, alerts = context.budget_watch.around(
+                owner,
+                day,
+                lambda: recorder.update(owner, expense_id, checked, base_currency=display_currency),
+                display_currency=display_currency,
+            )
             return ExpenseUpdated(updated=views.find(owner, expense_id), budget_alerts=alerts)
 
     require_arguments(update_expense, EXPENSE_ID_ARGUMENT, CLEAR_NOTE_ARGUMENT)

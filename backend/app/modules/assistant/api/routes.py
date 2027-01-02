@@ -80,6 +80,7 @@ def create_router(assistant: Assistant, parser: ExpenseParser) -> APIRouter:
             language,
             timezone=principal.timezone,
             default_currency=principal.default_currency,
+            display_currency=principal.display_currency,
         )
         return ChatResponse(thread_id=thread_id, reply=finished.reply, tool_calls=finished.tool_calls)
 
@@ -106,6 +107,7 @@ def create_router(assistant: Assistant, parser: ExpenseParser) -> APIRouter:
             language,
             timezone=principal.timezone,
             default_currency=principal.default_currency,
+            display_currency=principal.display_currency,
         ):
             # AG-UI's JSON (camelCase field names) as the event's `data:` line.
             yield ServerSentEvent(raw_data=event.model_dump_json(by_alias=True, exclude_none=True))

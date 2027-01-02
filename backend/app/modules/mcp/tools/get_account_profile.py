@@ -22,7 +22,7 @@ def register_get_account_profile(server: MCPServer, context: ToolContext) -> Non
         name=ToolName.GET_ACCOUNT_PROFILE,
         annotations=READS_ONLY,
         description="Get the signed-in user's account profile and stored preferences (language, default currency, "
-        "and IANA timezone).",
+        "permanently locked display currency, and IANA timezone).",
     )
     def get_account_profile() -> AccountProfileFound:
         with tool_errors():

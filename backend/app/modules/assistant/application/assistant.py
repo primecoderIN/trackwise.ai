@@ -109,6 +109,7 @@ class Assistant:
         is_user_text: bool = True,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
         ui_context: UiContextSnapshot | None = None,
     ) -> Iterator[AgentEvent]:
         """Answer one message in the owner's thread on `surface`, saving the turn when it finishes. Yields its
@@ -123,17 +124,34 @@ class Assistant:
         # Whole turns, so a tool call is never cut off from its result.
         since = turn - MAX_HISTORY_TURNS
         history = self.bus.ask(conversations.GetHistory(owner_id=owner_id, thread_id=thread_id, from_turn=since))
-        delegator = Delegator(self.directory, self.agents, self.bus, owner_id, thread_id, today)
+        delegator = Delegator(
+            self.directory,
+            self.agents,
+            self.bus,
+            owner_id,
+            thread_id,
+            today,
+            display_currency=display_currency,
+        )
         # An agent waiting for this person's answer here gets this message first, on its own task (D206); the
         # model then reads the message with what came of it. Only plain user text answers a waiting question
         # (a form submission does not consume the pending delegation).
         text = yield from delegator.resume(text, can_resume=is_user_text)
         # Beside the expense tools: other agents to delegate to, and the skills to read (each offers nothing if empty).
         extensions = (delegator, SkillTool(self.skills))
-        tools = self.tools.acting_for(owner_id, timezone=timezone, default_currency=default_currency)
+        tools = self.tools.acting_for(
+            owner_id, timezone=timezone, default_currency=default_currency, display_currency=display_currency
+        )
         agent = Agent(llm=self.llm, tools=tools, extensions=extensions)
         for event in agent.run(
-            text, today, history, surface, language, default_currency=default_currency, ui_context=ui_context
+            text,
+            today,
+            history,
+            surface,
+            language,
+            default_currency=default_currency,
+            display_currency=display_currency,
+            ui_context=ui_context,
         ):
             if isinstance(event, TurnFinished):
                 self._save(owner_id, thread_id, turn, event)
@@ -150,6 +168,7 @@ class Assistant:
         is_user_text: bool = True,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
         ui_context: UiContextSnapshot | None = None,
     ) -> Iterator[AgentEvent]:
         """Answer one of the owner's messages in the web panel, in `language`."""
@@ -170,6 +189,7 @@ class Assistant:
             is_user_text=is_user_text,
             timezone=timezone,
             default_currency=default_currency,
+            display_currency=display_currency,
             ui_context=ui_context,
         )
 
@@ -184,6 +204,7 @@ class Assistant:
         *,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
     ) -> Iterator[AgentEvent]:
         """A receipt attached in the web panel (with `message`, possibly empty): read it and offer it as the expense
         form, pre-filled, saving the turn when it finishes. No agent loop: a person confirms the form first.
@@ -192,7 +213,9 @@ class Assistant:
         be reached or can't read it (receipt_turn.py).
         """
         turn = self._next_turn(owner_id, thread_id)
-        tools = self.tools.acting_for(owner_id, timezone=timezone, default_currency=default_currency)
+        tools = self.tools.acting_for(
+            owner_id, timezone=timezone, default_currency=default_currency, display_currency=display_currency
+        )
         files, reader = self.receipt_files, self.receipt_reader
         for event in receipt_turn(
             files, reader, tools, owner_id, receipt_id, message, today, language, default_currency=default_currency
@@ -211,6 +234,7 @@ class Assistant:
         *,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
     ) -> Iterator[AgentEvent]:
         """Approve or Cancel on a delete card. WHAT gets deleted is the server's snapshot of that card.
 
@@ -222,7 +246,9 @@ class Assistant:
         card = self.bus.execute(TakeApproval(owner_id=owner_id, thread_id=thread_id, approval_id=approval_id))
         try:
             turn = self._next_turn(owner_id, thread_id)
-            tools = self.tools.acting_for(owner_id, timezone=timezone, default_currency=default_currency)
+            tools = self.tools.acting_for(
+                owner_id, timezone=timezone, default_currency=default_currency, display_currency=display_currency
+            )
             events = list(
                 approval_turn(
                     card.payload if card else None,
@@ -270,6 +296,7 @@ class Assistant:
         *,
         timezone: str = DEFAULT_TIMEZONE,
         default_currency: str = DEFAULT_USER_CURRENCY,
+        display_currency: str = DEFAULT_USER_CURRENCY,
     ) -> tuple[str, TurnFinished]:
         """POST /chat: the whole reply at once, in text only. Unlike AG-UI, the server names threads here.
 
@@ -292,6 +319,7 @@ class Assistant:
             language,
             timezone=timezone,
             default_currency=default_currency,
+            display_currency=display_currency,
         ):
             if isinstance(event, TurnFinished):
                 finished = event

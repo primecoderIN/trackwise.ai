@@ -14,10 +14,9 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from app.core.clock import clock_today
-from app.core.money import BASE_CURRENCY
 from app.core.months import YearMonth
 from app.modules import budgets
-from app.modules.mcp.caller import current_caller, current_timezone
+from app.modules.mcp.caller import current_caller, current_display_currency, current_timezone
 from app.modules.mcp.contracts import ToolName
 from app.modules.mcp.tools.context import ToolContext
 from app.modules.mcp.tools.support import READS_ONLY, given, tool_errors
@@ -34,7 +33,7 @@ def register_get_budgets(server: MCPServer, context: ToolContext) -> None:
         name=ToolName.GET_BUDGETS,
         annotations=READS_ONLY,
         description=(
-            f"Get the user's monthly budgets and how a month's spending (in {BASE_CURRENCY}) compares: "
+            "Get the user's monthly budgets and how a month's spending (in their display currency) compares: "
             "the overall budget and one line per category, each with spent and, when it has a limit, limit, "
             "remaining (negative when over), used_percent and state (on_track; near_limit from 80%; over_limit). "
             "Also how much of the month has gone by. Use it for questions like 'how are my budgets?' or 'can I "
@@ -50,4 +49,11 @@ def register_get_budgets(server: MCPServer, context: ToolContext) -> None:
             today = clock_today(clock, current_timezone())
             which = YearMonth.parse(month) if given(month) else YearMonth.of(today)
             # The caller's own budgets only (caller.py, D191).
-            return bus.ask(budgets.GetBudgetStatus(owner_id=current_caller(), month=which, today=today))
+            return bus.ask(
+                budgets.GetBudgetStatus(
+                    owner_id=current_caller(),
+                    month=which,
+                    today=today,
+                    display_currency=current_display_currency(),
+                )
+            )
