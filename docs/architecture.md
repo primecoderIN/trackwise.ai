@@ -238,7 +238,7 @@ files, so importing a module's package also loads its handlers and tables (not i
 The earlier layout, where the package loaded only a `contracts.py`, gave the lighter import; co-location was judged
 worth more. It can't cause an import cycle, because module dependencies run one way: expenses → categories; budgets →
 expenses, categories; reports → expenses, categories; splits → expenses, categories; mcp → expenses, categories,
-reports, budgets; assistant → the rest; accounts and receipts depend on none. The mcp package still exports only its `contracts.py` and loads no server
+reports, budgets, splits, accounts, conversations; assistant → the rest; accounts and receipts depend on none. The mcp package still exports only its `contracts.py` and loads no server
 code (D166, D175).
 
 ### Why each module owns its tables

@@ -50,7 +50,8 @@ erDiagram
         VARCHAR_64 approval_id PK "the card's surface id"
         BIGINT owner_id "the person; indexed"
         VARCHAR_32 thread_id "indexed"
-        JSON expense "snapshot shown on the card"
+        VARCHAR_48 kind "ApprovalKind discriminator"
+        JSON payload "typed snapshot shown on the card"
         DATETIME created_at "indexed"
     }
     pending_delegation {
@@ -247,7 +248,7 @@ conversations, also without a key.
 | `expense` | expenses | every expense |
 | `budget` | budgets | standing monthly limits, overall and per category |
 | `conversation_message` | conversations | chat history, one row per message |
-| `pending_approval` | assistant | delete cards waiting for Approve or Cancel |
+| `pending_approval` | assistant | confirmation cards waiting for Approve or Cancel (`kind` + typed `payload`) |
 | `pending_delegation` | assistant | A2A agent tasks waiting for the person's follow-up answer |
 | `receipt_file` | receipts | uploaded receipts (the files themselves are in Backblaze B2, not the database) |
 | `app_user` | accounts | the people who use trackwise.ai, by trackwise.ai's own id |
@@ -340,9 +341,10 @@ provider's private data (Gemini's thought signature, needed to continue after a 
 | Column | Type | Notes |
 |---|---|---|
 | `approval_id` | VARCHAR(64), primary key | the Approve/Cancel card's surface id, what the browser sends back |
-| `owner_id` | INTEGER, not null | index; only the card's owner can answer it |
+| `owner_id` | BIGINT, not null | index; only the card's owner can answer it |
 | `thread_id` | VARCHAR(32), not null | index; a card can only be answered in its own conversation |
-| `expense` | JSON, not null | the expense exactly as the card showed it, including its `version` |
+| `kind` | VARCHAR(48), not null | `ApprovalKind` discriminator (`delete_expense`, `delete_split_expense`, `void_settlement`, `revoke_access_token`, …) |
+| `payload` | JSON, not null | typed `ApprovalPayload` snapshot exactly as the card showed it (including `version` for `delete_expense`) |
 | `created_at` | DATETIME with time zone, not null | index; cards expire after 15 minutes |
 
 At most 200 are kept per person (their oldest forgotten first). Taking a card removes it, so each card decides once; if the decision
@@ -537,6 +539,7 @@ The tables are created and changed only by **Alembic migrations** in `backend/mi
 | `0012_user_onboarding_and_terms` | adds `app_user.welcomed_at`, `terms_version` and `terms_accepted_at` for the first-run welcome flow and terms acceptance (Phase 29, D220) |
 | `0013_user_preferences` | adds `app_user.preferred_language` (`'en'`), `default_currency` (`'USD'`), and `timezone` (`'UTC'`) with `NOT NULL` defaults |
 | `0014_splits` | adds the nine `splits` tables (`split_profile`, `split_contact`, `split_group`, `split_group_member`, `split_group_invite`, `split_expense`, `split_share`, `split_settlement`, `split_expense_link`), check constraints, and partial unique indexes (D226); downgrade drops all nine tables cleanly |
+| `0015_generalized_approvals` | replaces `pending_approval.expense` with discriminated `kind` (`VARCHAR(48)`) and `payload` (`JSON`) columns (backfilling existing rows as `delete_expense`, D233); downgrade removes non-expense pending cards and restores `expense` |
 
 - `.\run.ps1` runs `alembic upgrade head` before starting; `seed.py` and `mcp_stdio.py` do too. The app itself only
   checks, and refuses to start on an out-of-date database with the command to fix it.

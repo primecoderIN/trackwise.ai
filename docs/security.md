@@ -139,7 +139,9 @@ behaving:
 
 | Risk | Defence |
 |---|---|
-| The model deletes something you didn't mean to | In the web panel it **can't delete**: its delete becomes an Approve/Cancel card, and only your click deletes (server-enforced) |
+| The model deletes something you didn't mean to | In the web panel it **can't execute destructive or shared-ledger removals directly**: deleting expenses/contacts/groups/splits/chat history, leaving or transferring group ownership, voiding settlements, and revoking invites or access tokens become persisted `pending_approval` (`kind` + typed `payload`, `D233`) Approve/Cancel cards, and only your click executes them |
+| One-time tokens or passwords leaking into LLM context or chat history | Passwords and PAT creation never run in tool outputs: `WebPanel` opens native browser modals (`open_account_security`, `open_create_token_dialog`, `open_join_invite_dialog`), and `create_split_group_invite` delivers the raw `spwi_` link exclusively over a transient `UI_EFFECT` modal while Gemini and `conversation_message` receive only redacted metadata (`D233`) |
+| Arbitrary URLs in UI navigation effects | `UI_EFFECT` navigation accepts only fixed `UiDestination` enum keys mapped client-side via `pick()` to internal `ROUTES`; arbitrary URLs cannot be emitted or followed |
 | A forged or replayed Approve | The server decides what's deleted from its own record of the card; each card works once, only in its own conversation, for 15 minutes; the browser's other data is ignored |
 | The expense changes between the card and Approve | Approve deletes only the **version** the card showed; the check is part of the `DELETE` statement itself |
 | A client sending `confirmed: "true"`, `1` or the old `confirmed=false` "preview" | The MCP tool requires `confirmed` to be the boolean `true`; anything else (or nothing) deletes nothing |

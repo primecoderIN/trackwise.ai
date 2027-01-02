@@ -59,8 +59,8 @@ router and the use cases.
 | `application/assistant.py` | use cases | `Assistant.run_turn` (answer a message in the web panel), `decide` (Approve/Cancel), `chat` (`/chat`); loads history, saves turns, records approvals |
 | `application/decisions.py` | use case | Approve/Cancel carried out without the model: stale card, cancelled, or approved (a version-checked delete) |
 | `application/expense_parser.py` | use case | `ExpenseParser`, with its `ParsedExpense` and `ParseResponse`: `/parse` as one structured-output call, with no database session open meanwhile |
-| `agent/agent.py` | application | `Agent.run`: ask the model, run tools, repeat; at most 5 model calls |
-| `agent/surfaces.py` | application | what differs between the web panel (`WebPanel`: cards, forms, deletes become approval cards) and plain text (`TextChat`): prompt rules, the tools offered, the calls handled specially |
+| `agent/agent.py` | application | `Agent.run`: ask the model, run tools, repeat; at most 8 model calls |
+| `agent/surfaces.py`, `agent/ui_tools.py`, `agent/approval_interceptors.py` | application | what differs between the web panel (`WebPanel`: cards, forms, browser `UI_EFFECT` tools, destructive actions become approval cards) and plain text (`TextChat`) |
 | `agent/prompts.py` | application | the system instruction: the shared rules plus a surface's `PromptRules` |
 | `agent/tool_runs.py` | application | running one tool call over the port, with its timing, logging and error handling |
 | `agent/events.py` | shapes | the events a turn yields (`TextDelta`, `ToolStarted`, ..., `TurnFinished`) |
@@ -101,10 +101,10 @@ flowchart TD
   (`core/llm/messages.py`). The Gemini adapter (`infrastructure/llm/gemini.py`) translates to Gemini's steps,
   simplifies tool schemas to the subset Gemini accepts, and hands back its private reasoning (thought signatures) for
   the next step.
-- **Limits:** at most **5** model calls per message; reasoning effort **low** (deeper took 40–60 s per step in tests);
+- **Limits:** at most **8** model calls per message; reasoning effort **low** (deeper took 40–60 s per step in tests);
   each Gemini attempt gives up after 60 s, at most 2 attempts, retrying only 5xx errors, never a 429 (quota).
 - **The result** is a stream of events (`agent/events.py`): `TextDelta`, `ToolStarted`, `ToolFinished`,
-  `ApprovalRequested`, `FormRequested`, and finally `TurnFinished`. The use case saves the turn when it arrives:
+  `ApprovalRequested`, `FormRequested`, `UiEffectRequested`, and finally `TurnFinished`. The use case saves the turn when it arrives:
   a failed run saves nothing.
 
 ## Tools: everything goes through MCP
@@ -123,9 +123,12 @@ those tools to the model, and runs every call through MCP (`call_tool`).
 The tool list is cached for the app's lifetime (restart to pick up new tools). Each call opens a short MCP session
 in its own event loop, because the agent runs in a worker thread (FastAPI runs sync routes there).
 
-One tool is the assistant's own: `show_expense_form` (`a2ui/form_tool.py`; the form itself is built in
-`a2ui/forms.py`). It changes no data; it only puts a form on screen, so it's declared next to the form, not on the MCP
-server.
+Two interactive form tools and three browser UI tools are `WebPanel`-only: `show_expense_form` (`a2ui/form_tool.py`),
+`show_split_form` (`a2ui/split_form.py`), `update_ui_appearance`, `control_workspace_ui`, and secret-safe
+`create_split_group_invite` (`agent/ui_tools.py`, `D233`). Browser UI actions emit AG-UI `CUSTOM "ui_effect"` events
+and read validated `RunAgentInput.state.ui` snapshots (`theme`, `resolved_theme`, `accent`, `privacy_hidden`,
+`current_page`, `browser_timezone`), while `STATE_SNAPSHOT` carries `{dataVersion, changedScopes}` so the web app
+invalidates exact TanStack Query scopes (`expenses`, `budgets`, `splits`, `account`, `accessTokens`).
 
 ## Streaming: AG-UI over Server-Sent Events
 

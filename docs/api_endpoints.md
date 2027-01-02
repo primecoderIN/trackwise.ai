@@ -568,10 +568,14 @@ curl.exe -N -X POST http://127.0.0.1:8000/api/v1/agent -H "Content-Type: applica
 
 The full event flow, cards and approvals: [assistant_architecture.md](assistant_architecture.md).
 
-### `GET /api/v1/threads/{thread_id}`
+### `GET /api/v1/threads`, `DELETE /api/v1/threads`, `GET /api/v1/threads/{thread_id}`, `DELETE /api/v1/threads/{thread_id}`
 
-A stored conversation, readable: user messages, replies, tool calls (`name({...})`) and tool results, oldest first.
-The model's private reasoning is stored but not shown. 404 if the person has no such thread.
+- **`GET /api/v1/threads?limit=20`**: Summarizes the signed-in person's stored chat threads (`thread_id`, `turn_count`,
+  `updated_at`), most recently active first.
+- **`GET /api/v1/threads/{thread_id}`**: A stored conversation, readable: user messages, replies, tool calls (`name({...})`)
+  and tool results, oldest first. The model's private reasoning is stored but not shown. 404 if the person has no such thread.
+- **`DELETE /api/v1/threads/{thread_id}` (204)**, **`DELETE /api/v1/threads` (204)**: Permanently deletes one stored
+  conversation thread (404 if missing) or all stored threads belonging to the signed-in person.
 
 ```json
 {"thread_id": "9f1c…", "messages": [{"turn": 1, "kind": "user_text", "text": "hi", "created_at": "…"}]}
@@ -597,6 +601,17 @@ change only that person's expenses. Every tool returns a typed result: its JSON 
 | `get_monthly_report` | read-only | `month` (YYYY-MM) | the month's report, as `GET /reports/monthly/{month}` (D209) |
 | `get_budgets` | read-only | `month?` (YYYY-MM; empty: this month) | the budgets' status, as `GET /budgets` (D211) |
 | `set_budget` | adds data | `limit` (major units), `category?` (name; empty: overall) | this month's budgets' status |
+| `remove_budget` | changes data | `category?` (name; empty: overall) | this month's updated budgets' status |
+| `get_spending_trend` | read-only | `months?` (1–24, default 6) | `MonthlyTrend` in `BASE_CURRENCY` (D233) |
+| `list_categories` | read-only | `month?` (YYYY-MM) | categories with icons and caller's month spend |
+| `get_splits_overview`, `get_split_profile`, `update_split_profile` | read / write | `include_archived?`, `upi_id?`, `clear_upi_id?`, `share_upi_with_groups?` | Splits overview & UPI receive profile (D233) |
+| `list_split_contacts`, `save_split_contact`, `delete_split_contact` | read / write / destructive | contact fields, `confirmed` on delete | private 1-on-1 contacts CRUD |
+| `list_split_groups`, `get_split_group`, `create_split_group`, `update_split_group`, `delete_split_group`, `leave_split_group`, `transfer_split_group_ownership` | read / write / destructive | group fields, `confirmed` on delete/leave/transfer | Personal & Shared split groups CRUD |
+| `list_group_invites`, `revoke_group_invite` | read / destructive | `group_id`, `invite_id`, `confirmed` | Shared-group invite listing & revocation |
+| `list_split_expenses`, `get_split_expense`, `create_split_expense`, `update_split_expense`, `delete_split_expense`, `manage_split_expense_link` | read / write / destructive | equal/exact split arguments, `record_my_share_category?`, `confirmed` on delete | direct & group split expenses + private personal expense linking |
+| `list_settlements`, `record_settlement`, `void_settlement` | read / write / destructive | settlement arguments, `confirmed` on void | auditable repayments & soft-voiding |
+| `get_account_profile`, `update_account_preferences`, `list_access_tokens`, `revoke_access_token` | read / write / destructive | `preferred_language?`, `default_currency?`, `timezone?`, `token_id`, `confirmed` | account profile, persisted preferences, and PAT management |
+| `list_conversation_threads`, `delete_conversation_history` | read / destructive | `limit?`, `thread_id?`, `delete_all?`, `confirmed` | stored AI chat thread listing & deletion |
 
 - `ExpenseView`: `id`, `amount` (major units), `currency`, `base_amount` (major units in `BASE_CURRENCY`, nullable), `category` (name), `merchant`, `note`, `spent_on`,
   `payment_method`, `version`.
