@@ -148,10 +148,10 @@ export const HI_SITE_TEXTS: SiteCoreTexts = {
     intro: `${APP_NAME} के बारे में कोई प्रश्न है, अपने खाते में मदद चाहिए, या डेटा गोपनीयता के संबंध में हमारी टीम से बात करनी है? नीचे सीधे संपर्क करें।`,
     supportHeading: "उत्पाद सहायता",
     supportBody: "सुविधाओं से जुड़े प्रश्नों, खाता सहायता, सुझावों या बग रिपोर्ट के लिए:",
-    supportEmail: "support@trackwise.ai",
+    supportEmail: "contact@sanjeev-kumar.dev",
     privacyHeading: "गोपनीयता और डेटा अनुरोध",
     privacyBody: "गोपनीयता संबंधी प्रश्नों, डेटा पहुँच, सुधार या खाता हटाने के अनुरोधों के लिए:",
-    privacyEmail: "privacy@trackwise.ai",
+    privacyEmail: "contact@sanjeev-kumar.dev",
     responseNote: "हम सभी सहायता और गोपनीयता अनुरोधों की तुरंत समीक्षा करते हैं और शीघ्र उत्तर देने का प्रयास करते हैं।",
   },
 }

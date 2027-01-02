@@ -37,7 +37,7 @@ export const EN_PRIVACY_TEXTS: LegalPageTexts = {
     },
     {
       heading: "6. Your Data Rights and Contact",
-      body: "Wherever you live, you can view and edit your expenses, manage your split groups and UPI sharing preference, review or revoke active sessions and access tokens in Settings, and contact us at privacy@trackwise.ai to request data access, correction, or account deletion.",
+      body: "Wherever you live, you can view and edit your expenses, manage your split groups and UPI sharing preference, review or revoke active sessions and access tokens in Settings, and contact us at contact@sanjeev-kumar.dev to request data access, correction, or account deletion.",
     },
   ],
 }
