@@ -52,7 +52,7 @@ export function ReportsPage() {
   const canExport = Boolean(report.data && report.data.expense_count > 0 && downloading === null)
 
   const actions = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap items-center justify-between gap-2 md:w-auto md:justify-end">
       <MonthPicker month={month} onChange={setMonth} />
       <SplitButton
         variant="secondary"
@@ -85,7 +85,7 @@ export function ReportsPage() {
   )
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader
         title={t("page.title")}
         description={t("page.description", { currency: report.data?.currency ?? DEFAULT_CURRENCY })}

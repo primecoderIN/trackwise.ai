@@ -44,13 +44,14 @@ export function DashboardPage() {
     <PageHeader
       title={t("page.title")}
       description={t("page.description", { currency: summary.data?.currency ?? DEFAULT_CURRENCY })}
+      mobileMode="inline-description"
       actions={<MonthPicker month={month} onChange={setMonth} maxMonth={currentMonth()} />}
     />
   )
 
   if (!summary.data || !trend.data || !recent.data || !categories.data) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3.5 md:gap-6">
         {header}
         {failed ? (
           <SectionError
@@ -70,7 +71,7 @@ export function DashboardPage() {
   const prevMonthPoint = trend.data.months.find((entry) => entry.month === prevMonthKey)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       {header}
       {failed && <RefreshNotice message={messageOf(failed.error)} onRetry={retry} retrying={retrying} />}
       <StatCards summary={summary.data} previousTotalMinor={prevMonthPoint?.total_minor ?? null} />

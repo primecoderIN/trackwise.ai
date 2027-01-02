@@ -111,25 +111,25 @@ export function SplitsPage() {
   ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader
         title={t("page.title")}
         description={t("page.description")}
         actions={
-          <>
-            <Button variant="secondary" size="small" onClick={() => setMyUpiOpen(true)}>
+          <div className="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:flex-wrap md:items-center">
+            <Button variant="secondary" size="small" onClick={() => setMyUpiOpen(true)} className="max-md:w-full">
               <QrCode className="size-4" />
-              {t("page.myUpi")}
+              <span className="truncate">{t("page.myUpi")}</span>
             </Button>
-            <Button variant="secondary" size="small" onClick={() => openSettle(null)}>
+            <Button variant="secondary" size="small" onClick={() => openSettle(null)} className="max-md:w-full">
               <HandCoins className="size-4" />
-              {t("page.settleUp")}
+              <span className="truncate">{t("page.settleUp")}</span>
             </Button>
-            <Button variant="primary" size="small" onClick={() => openNewSplit(null)}>
+            <Button variant="primary" size="small" onClick={() => openNewSplit(null)} className="max-md:w-full">
               <Plus className="size-4" />
-              {t("page.addSplit")}
+              <span className="truncate">{t("page.addSplit")}</span>
             </Button>
-          </>
+          </div>
         }
       />
 

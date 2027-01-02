@@ -29,10 +29,11 @@ export function BudgetsPage() {
   const retry = () => void status.refetch()
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader
         title={t("page.title")}
         description={t("page.description", { currency: status.data?.currency ?? DEFAULT_CURRENCY })}
+        mobileMode="inline-description"
         actions={<MonthPicker month={month} onChange={setMonth} />}
       />
       {status.data ? (

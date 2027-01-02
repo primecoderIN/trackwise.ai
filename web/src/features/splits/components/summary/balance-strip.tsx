@@ -26,25 +26,25 @@ export function BalanceStrip({ totals }: BalanceStripProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1">
             <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               {t("summary.owedToYou")}
             </CardTitle>
-            <span className="flex size-9 items-center justify-center rounded-xl bg-positive-soft text-positive-foreground">
+            <span className="hidden size-9 items-center justify-center rounded-xl bg-positive-soft text-positive-foreground sm:flex">
               <ArrowDownLeft className="size-4" aria-hidden="true" />
             </span>
           </CardHeader>
           <CardContent>
             {owedItems.length === 0 ? (
-              <p className="text-lg font-semibold text-muted-foreground">{t("summary.allSettled")}</p>
+              <p className="text-base font-semibold text-muted-foreground sm:text-lg">{t("summary.allSettled")}</p>
             ) : (
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {owedItems.map((row) => (
                   <span
                     key={row.currency}
-                    className="text-2xl font-bold tracking-tight text-positive-foreground tabular-nums"
+                    className="text-lg font-bold tracking-tight text-positive-foreground tabular-nums sm:text-2xl"
                   >
                     <SensitiveAmount>{formatMoney(row.owed_to_you, row.currency)}</SensitiveAmount>
                   </span>
@@ -59,19 +59,19 @@ export function BalanceStrip({ totals }: BalanceStripProps) {
             <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               {t("summary.youOwe")}
             </CardTitle>
-            <span className="flex size-9 items-center justify-center rounded-xl bg-warning-soft text-warning-foreground">
+            <span className="hidden size-9 items-center justify-center rounded-xl bg-warning-soft text-warning-foreground sm:flex">
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </span>
           </CardHeader>
           <CardContent>
             {oweItems.length === 0 ? (
-              <p className="text-lg font-semibold text-muted-foreground">{t("summary.allSettled")}</p>
+              <p className="text-base font-semibold text-muted-foreground sm:text-lg">{t("summary.allSettled")}</p>
             ) : (
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {oweItems.map((row) => (
                   <span
                     key={row.currency}
-                    className="text-2xl font-bold tracking-tight text-warning-foreground tabular-nums"
+                    className="text-lg font-bold tracking-tight text-warning-foreground tabular-nums sm:text-2xl"
                   >
                     <SensitiveAmount>{formatMoney(row.you_owe, row.currency)}</SensitiveAmount>
                   </span>

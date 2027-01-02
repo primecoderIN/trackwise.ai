@@ -71,7 +71,7 @@ export function CategoriesPage() {
   }, [categories.data, summary.data, sortBy])
 
   const headerActions = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap items-center justify-between gap-2 md:w-auto md:justify-end">
       <div className="inline-flex rounded-lg border border-border/80 bg-card p-0.5 shadow-2xs">
         <Button
           type="button"
@@ -99,7 +99,7 @@ export function CategoriesPage() {
   const headerDescription = t("page.description", { currency: summary.data?.currency ?? DEFAULT_CURRENCY })
   if (!rows || !summary.data) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3.5 md:gap-6">
         <PageHeader title={t("page.title")} description={headerDescription} actions={headerActions} />
         {failed ? (
           <SectionError
@@ -122,7 +122,7 @@ export function CategoriesPage() {
   const monthLabel = formatMonth(month)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       <PageHeader title={t("page.title")} description={headerDescription} actions={headerActions} />
       {failed && <RefreshNotice message={messageOf(failed.error)} onRetry={retry} retrying={retrying} />}
       {rows.length === 0 ? (

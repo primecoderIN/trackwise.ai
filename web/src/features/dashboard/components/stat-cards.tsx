@@ -62,8 +62,8 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
   const topShare = top && summary.total_minor > 0 ? Math.round((top.total_minor / summary.total_minor) * 100) : 0
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <Card>
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <Card className="col-span-2 sm:col-span-1">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-1">
           <div className="grid min-w-0 gap-1.5">
             <CardDescription className="text-xs font-medium tracking-wide uppercase">
@@ -91,11 +91,11 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
             <CardDescription className="text-xs font-medium tracking-wide uppercase">
               {t("stats.expensesThisMonth")}
             </CardDescription>
-            <CardTitle className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+            <CardTitle className="text-xl font-bold tracking-tight tabular-nums sm:text-3xl">
               {formatCount(summary.expense_count)}
             </CardTitle>
           </div>
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-foreground">
+          <span className="hidden size-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-foreground sm:flex">
             <ReceiptText className="size-4.5" aria-hidden="true" />
           </span>
         </CardHeader>
@@ -120,12 +120,12 @@ export function StatCards({ summary, previousTotalMinor }: StatCardsProps) {
             <CardDescription className="text-xs font-medium tracking-wide uppercase">
               {t("stats.topCategory")}
             </CardDescription>
-            <CardTitle className="truncate text-xl font-bold tracking-tight sm:text-2xl" title={top?.category_name}>
+            <CardTitle className="truncate text-lg font-bold tracking-tight sm:text-2xl" title={top?.category_name}>
               {top ? top.category_name : "—"}
             </CardTitle>
           </div>
           <span
-            className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+            className={`hidden size-10 shrink-0 items-center justify-center rounded-xl sm:flex ${
               topVisual ? topVisual.tileClass : "bg-muted text-muted-foreground"
             }`}
           >

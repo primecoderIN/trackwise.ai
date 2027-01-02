@@ -73,8 +73,8 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("page.title")} description={t("page.description")} />
+    <div className="flex flex-col gap-3.5 md:gap-6">
+      <PageHeader title={t("page.title")} description={t("page.description")} mobileMode="sr-only" />
       <div className="grid gap-6 lg:grid-cols-[13.5rem_1fr] lg:items-start">
         <div
           role="tablist"
