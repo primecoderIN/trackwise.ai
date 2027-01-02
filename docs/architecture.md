@@ -528,14 +528,16 @@ web/
                       [lang]/        SSG localized routes (`generateStaticParams` + `setRequestLocale`): layout.tsx
                                      (`BOOT_MESSAGE_NAMESPACES`), (public)/ pages, sign-in/ (`auth`), not-found.tsx
                       (client)/      interactive workspace shell: layout.tsx (cookie/`Accept-Language` SSR `<html
-                                     lang dir>`, `WORKSPACE_MESSAGE_NAMESPACES`, `ClientRoot`); (app)/ holds signed-in
-                                     routes (each exporting `generateMetadata` and `<MessageScope namespaces={[...]} />`)
+                                     lang dir>`, `WORKSPACE_MESSAGE_NAMESPACES`, `ClientRoot`), loading.tsx
+                                     (`BrandBootLoader`); (app)/ holds signed-in routes (each exporting
+                                     `generateMetadata` and `<MessageScope namespaces={[...]} />`)
                     and the rest in private folders (a leading "_" is never a route):
                       _shell/        client-root.tsx (root error boundary + providers), message-scope.tsx (route
                                      namespace scoping), pwa-registrar.tsx + install-prompt.ts (D230), providers.tsx,
                                      query-client.ts, app-crashed.tsx
                       _frame/        app-layout.tsx, app-sidebar.tsx, top-bar.tsx, install-app-button.tsx,
-                                     mobile/ (mobile-bottom-nav.tsx, mobile-more-drawer.tsx for < 768px, D232),
+                                     mobile/ (mobile-bottom-nav.tsx, mobile-more-drawer.tsx,
+                                     mobile-quick-add-drawer.tsx for < 768px, D232/D234),
                                      pages.tsx (menu entries), welcome-dialog.tsx, command-palette.tsx
                       _views/        client-pages.ts (lazy client boundaries drawn by `(client)/(app)/` routes)
                       _public/       components/ + texts/ (server-rendered marketing pages and catalogs)
@@ -559,9 +561,10 @@ web/
     shared/         knows no feature: api/ (typed HTTP client, generated contract), config/ (app name, routes, data
                     scopes), i18n/ (languages, NEXT_LOCALE cookie/header helpers, `useLanguage`, language menu,
                     `Translation<T>`, shared "common" texts), lib/ (formatting, `useFormatters`, guards, errors,
-                    `useMessageOf`, ids, `toast` bridge, `cn`), components/ (empty state, error boundary, section
-                    error, refresh notice, placeholder page, labeled field, card parts, link button styles,
-                    `ToastBridge`, `CurrencySelect`, `DatePicker`, `MonthPicker`, `TimezonePicker`), hooks/, theme/
+                    `useMessageOf`, ids, `toast` bridge, `cn`), components/ (brand-logo, brand-boot-loader,
+                    empty state, error boundary, section error, refresh notice, placeholder page, labeled field,
+                    card parts, link button styles, `ToastBridge`, `CurrencySelect`, `DatePicker`, `MonthPicker`,
+                    `TimezonePicker`), hooks/, theme/ (brand-mark.ts, favicon-sync.ts, theme-constants.ts)
 ```
 
 ### The rules

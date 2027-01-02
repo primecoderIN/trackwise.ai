@@ -34,7 +34,8 @@ src/
     _shell/             client-root.tsx (root error boundary + providers), message-scope.tsx (route namespace scoping),
                         providers.tsx, query-client.ts, app-crashed.tsx
     _frame/             app-layout.tsx, app-sidebar.tsx, top-bar.tsx, mobile/ (mobile-bottom-nav.tsx,
-                        mobile-more-drawer.tsx), pages.tsx (the menu), install-app-button.tsx, welcome-dialog.tsx
+                        mobile-more-drawer.tsx, mobile-quick-add-drawer.tsx), pages.tsx (the menu),
+                        install-app-button.tsx, welcome-dialog.tsx
     _views/             client-pages.ts (lazy client boundaries for signed-in pages & SignInPage)
     _public/            server-rendered marketing components (`components/`) and catalogs (`texts/`)
     _i18n/              the app frame's own typed texts (`app` namespace)
@@ -52,7 +53,7 @@ src/
     account/            the Settings page: profile, preferences, sessions, access tokens
   shared/               used by any feature; knows none of them
     api/                typed HTTP client (http.ts) + generated contract (*.gen.ts)
-    components/         error boundary, section error, refresh notice, empty state, placeholder page, labeled field, card parts, link button styles, toast bridge, month picker, date picker, currency select, timezone picker, page skeleton
+    components/         brand logo, theme-aware animated boot loader, error boundary, section error, refresh notice, empty state, placeholder page, labeled field, card parts, link button styles, toast bridge, month picker, date picker, currency select, timezone picker, page skeleton
     config/             app name, routes, data scopes
     i18n/               languages and locales, NEXT_LOCALE helpers, `useLanguage`, language menu, `common` texts
     hooks/, lib/        use-mobile, use-debounced-value; `useFormatters`, `useMessageOf`, format, guards, errors, ids
