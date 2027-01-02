@@ -540,6 +540,7 @@ The tables are created and changed only by **Alembic migrations** in `backend/mi
 | `0013_user_preferences` | adds `app_user.preferred_language` (`'en'`), `default_currency` (`'USD'`), and `timezone` (`'UTC'`) with `NOT NULL` defaults |
 | `0014_splits` | adds the nine `splits` tables (`split_profile`, `split_contact`, `split_group`, `split_group_member`, `split_group_invite`, `split_expense`, `split_share`, `split_settlement`, `split_expense_link`), check constraints, and partial unique indexes (D226); downgrade drops all nine tables cleanly |
 | `0015_generalized_approvals` | replaces `pending_approval.expense` with discriminated `kind` (`VARCHAR(48)`) and `payload` (`JSON`) columns (backfilling existing rows as `delete_expense`, D233); downgrade removes non-expense pending cards and restores `expense` |
+| `0016_display_currency_and_fx_cache` | adds `app_user.display_currency` (`'USD'`), `app_user.display_currency_locked_at` (nullable), `expense.base_currency` (`'USD'`), `budget.currency` (`'USD'`), and the shared `exchange_rate_cache` reference table (D235); downgrade drops `exchange_rate_cache` and the four columns |
 
 - `.\run.ps1` runs `alembic upgrade head` before starting; `seed.py` and `mcp_stdio.py` do too. The app itself only
   checks, and refuses to start on an out-of-date database with the command to fix it.

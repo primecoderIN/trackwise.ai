@@ -29,6 +29,9 @@ All backend settings are one Pydantic `Settings` class in `backend/app/infrastru
 | `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME` | not set | Backblaze B2 storage for uploaded receipts when `STORAGE_PROVIDER=b2` (required for receipt uploads and reads, D221). Until all three are set, receipt operations fail closed (no local fallback). Keep the bucket **private** and scope the application key to `readFiles`, `writeFiles`, `listFiles`, `deleteFiles` (and `listBuckets`, unless `B2_BUCKET_ID` is set or the key is restricted to that single bucket) |
 | `B2_BUCKET_ID` | not set | Optional Backblaze B2 bucket id; avoids a `b2_list_buckets` lookup when using a multi-bucket key |
 | `B2_PREFIX` | `receipts/` | Optional object-name prefix inside the Backblaze B2 bucket (normalized with trailing `/`, or empty for bucket root); stored `receipt_file.storage_key` values remain 32-hex UUIDs |
+| `FX_PROVIDER` | `frankfurter` | Which `RateProvider` the currency agent builds (`frankfurter` for live historical rates via Frankfurter v2, or `mock` for offline dev/checks; D235) |
+| `FX_API_BASE_URL` | `https://api.frankfurter.dev/v2` | Base URL for `FrankfurterRateProvider` (no API key needed; supports all 9 `SUPPORTED_CURRENCIES` including `AED`) |
+| `FX_TIMEOUT_SECONDS` | `5.0` | HTTP timeout (1–30 s) for live exchange-rate lookups |
 
 ### Sign-in
 
